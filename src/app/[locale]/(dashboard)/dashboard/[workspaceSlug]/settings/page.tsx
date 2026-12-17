@@ -13,6 +13,7 @@ import type { Locale } from "@/lib/locale";
 import { isLocale } from "@/lib/locale";
 import { isAvatarPreset } from "@/lib/avatars/user-avatar-presets";
 import { requireAuth } from "@/server/auth/require-auth";
+import { isPlatformAdmin } from "@/server/permissions/require-workspace";
 import { resolveWorkspaceBySlug } from "@/server/workspaces/active-workspace";
 import { resolveRequestLocale } from "@/i18n/request-locale";
 import { prisma } from "@/db/client";
@@ -80,7 +81,7 @@ export default async function WorkspaceSettingsPage({
     deleteEligibility,
   } = data;
 
-  const isOwner = workspace.ownerId === user.id;
+  const isOwner = workspace.ownerId === user.id || isPlatformAdmin(user);
 
   const referralClaim = isOwner
     ? await import("@/features/referrals/server/get-workspace-referral-claim-view").then((m) =>

@@ -8,6 +8,7 @@ import { dashboardPageNarrowClass } from "@/lib/dashboard-page-layout";
 import type { Locale } from "@/lib/locale";
 import { isLocale } from "@/lib/locale";
 import { requireAuth } from "@/server/auth/require-auth";
+import { isPlatformAdmin } from "@/server/permissions/require-workspace";
 import { resolveWorkspaceBySlug } from "@/server/workspaces/active-workspace";
 
 export default async function PartnerProgramPage({
@@ -27,7 +28,7 @@ export default async function PartnerProgramPage({
     redirect(`/${resolvedLocale}/dashboard`);
   }
 
-  const isOwner = resolved.workspace.ownerId === user.id;
+  const isOwner = resolved.workspace.ownerId === user.id || isPlatformAdmin(user);
   if (!isOwner) {
     redirect(dashboardEstimatesHref(resolvedLocale, resolved.canonicalSlug));
   }

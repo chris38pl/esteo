@@ -54,7 +54,10 @@ export async function requireWorkspace(
 
     const membership = await getWorkspaceMembership(user.id, workspaceId);
 
-    if (membership) {
+    // A real membership must not downgrade browse access. Platform admins are
+    // invited into customer workspaces as MEMBER; that row used to fail
+    // requireRole(OWNER) and bounce configuration/settings to estimates.
+    if (membership && hasMinimumRole(membership.role, "OWNER")) {
       return { user, membership };
     }
 
@@ -70,8 +73,8 @@ export async function requireWorkspace(
         suspendedAt: null,
         invitedById: null,
         deletedAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: membership?.createdAt ?? new Date(),
+        updatedAt: membership?.updatedAt ?? new Date(),
       },
     };
   }

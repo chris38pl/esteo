@@ -237,13 +237,40 @@ export type ResolvedWorkspaceForBilling = {
   permissions: WorkspaceBillingPermissions;
 };
 
+/**
+ * Platform admins can open billing pages while browsing a workspace they do not own.
+ * Mutation flags stay unchanged, so checkout and the customer portal remain owner/payer only.
+ */
+async function withPlatformAdminBillingView(
+  userId: string,
+  permissions: WorkspaceBillingPermissions | null,
+): Promise<WorkspaceBillingPermissions | null> {
+  if (!permissions || permissions.canViewBilling) {
+    return permissions;
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { platformRole: true },
+  });
+
+  if (user?.platformRole !== "PLATFORM_ADMIN") {
+    return permissions;
+  }
+
+  return { ...permissions, canViewBilling: true };
+}
+
 export async function resolveWorkspaceForBilling(
   slug: string,
   userId: string,
 ): Promise<ResolvedWorkspaceForBilling | null> {
   const resolved = await resolveWorkspaceBySlug(slug, userId);
   if (resolved) {
-    const permissions = await resolveWorkspaceBillingPermissions(userId, resolved.workspace.id);
+    const permissions = await withPlatformAdminBillingView(
+      userId,
+      await resolveWorkspaceBillingPermissions(userId, resolved.workspace.id),
+    );
     if (!permissions?.canViewBilling) {
       return null;
     }
@@ -270,7 +297,10 @@ export async function resolveWorkspaceForBilling(
       return null;
     }
 
-    const permissions = await resolveWorkspaceBillingPermissions(userId, alias.workspace.id);
+    const permissions = await withPlatformAdminBillingView(
+      userId,
+      await resolveWorkspaceBillingPermissions(userId, alias.workspace.id),
+    );
     if (!permissions?.canViewBilling) {
       return null;
     }
@@ -283,7 +313,10 @@ export async function resolveWorkspaceForBilling(
     };
   }
 
-  const permissions = await resolveWorkspaceBillingPermissions(userId, workspace.id);
+  const permissions = await withPlatformAdminBillingView(
+    userId,
+    await resolveWorkspaceBillingPermissions(userId, workspace.id),
+  );
   if (!permissions?.canViewBilling) {
     return null;
   }

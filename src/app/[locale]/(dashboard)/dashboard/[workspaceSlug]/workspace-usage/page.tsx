@@ -7,7 +7,7 @@ import { dashboardEstimatesHref } from "@/lib/dashboard-routes";
 import type { Locale } from "@/lib/locale";
 import { isLocale } from "@/lib/locale";
 import { requireAuth } from "@/server/auth/require-auth";
-import { requireRole } from "@/server/permissions/require-workspace";
+import { isPlatformAdmin, requireRole } from "@/server/permissions/require-workspace";
 import { resolveWorkspaceBySlug } from "@/server/workspaces/active-workspace";
 
 export default async function WorkspaceUsagePage({
@@ -27,7 +27,7 @@ export default async function WorkspaceUsagePage({
     redirect(`/${resolvedLocale}/dashboard`);
   }
 
-  if (resolved.workspace.ownerId !== user.id) {
+  if (resolved.workspace.ownerId !== user.id && !isPlatformAdmin(user)) {
     redirect(dashboardEstimatesHref(resolvedLocale, resolved.canonicalSlug));
   }
 
