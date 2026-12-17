@@ -538,13 +538,13 @@ export function EstimateAttachmentsPanel({
       </Dialog>
 
       <Dialog open={previewAttachment !== null} onOpenChange={(open) => !open && closePreview()}>
-        <DialogContent className="max-h-[90vh] max-w-4xl overflow-hidden p-0">
+        <DialogContent className="max-h-[90dvh] max-w-4xl overflow-hidden p-0">
           <DialogHeader className="border-b px-4 py-3">
             <DialogTitle className="truncate pr-8 text-sm font-semibold">
               {previewAttachment?.originalFileName ?? t("previewImage")}
             </DialogTitle>
           </DialogHeader>
-          <div className="flex max-h-[calc(90vh-4rem)] min-h-[12rem] items-center justify-center bg-muted/30 p-4">
+          <div className="flex max-h-[calc(90dvh-4rem)] min-h-[12rem] items-center justify-center bg-muted/30 p-4">
             {previewLoading ? (
               <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="size-6 animate-spin" />
@@ -555,7 +555,7 @@ export function EstimateAttachmentsPanel({
               <img
                 src={previewFullUrl}
                 alt={previewAttachment?.originalFileName ?? ""}
-                className="max-h-[calc(90vh-6rem)] w-auto max-w-full object-contain"
+                className="max-h-[calc(90dvh-6rem)] w-auto max-w-full object-contain"
               />
             ) : null}
           </div>

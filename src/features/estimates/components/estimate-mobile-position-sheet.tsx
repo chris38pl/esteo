@@ -34,6 +34,7 @@ import { devTime, devTimeEnd, devPerfLog } from "@/features/estimates/lib/dev-pe
 import { estimatePrimaryButtonClassName } from "./estimate-action-button-styles";
 import { estimateOutlineButtonClassName } from "./estimate-action-button-styles";
 import type { LineItemData } from "./estimate-line-item-row";
+import { focusNextFieldOnEnter } from "@/lib/form-field-navigation";
 import { cn } from "@/lib/utils";
 
 interface EstimateMobilePositionSheetProps {
@@ -93,6 +94,7 @@ function NameEditRow({
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           disabled={disabled}
+          enterKeyHint="next"
           className={cn(fieldInputClassName, "mt-0.5 w-full")}
         />
       </div>
@@ -249,7 +251,8 @@ export function EstimateMobilePositionSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
-        className="z-[80] inset-0 h-dvh max-h-dvh gap-0 rounded-none border-0 bg-card/95 p-0 shadow-none"
+        side="fullscreen"
+        className="z-[80] gap-0 bg-card/95 p-0 shadow-none"
         overlayClassName="z-[80]"
         showCloseButton={false}
       >
@@ -295,7 +298,7 @@ export function EstimateMobilePositionSheet({
           </Button>
         </div>
 
-        <div className="flex-1 overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-y-auto" onKeyDown={focusNextFieldOnEnter}>
           <div className="divide-y divide-border/40">
           <NameEditRow
             label={t("editor.columns.name")}
@@ -311,6 +314,7 @@ export function EstimateMobilePositionSheet({
               onChange={(e) => patch({ unit: e.target.value || null })}
               placeholder={t("editor.unitPlaceholder")}
               disabled={readOnly}
+              enterKeyHint="next"
               className={cn(fieldInputClassName, fieldValueClassName)}
             />
           </ValueEditRow>
@@ -324,6 +328,7 @@ export function EstimateMobilePositionSheet({
                 patch({ quantity: roundEstimateDecimal(effectiveDraft.quantity) })
               }
               disabled={readOnly}
+              enterKeyHint="next"
               className={cn(fieldInputClassName, fieldValueClassName)}
             />
           </ValueEditRow>
@@ -338,6 +343,7 @@ export function EstimateMobilePositionSheet({
                   patch({ baseUnitPrice: roundEstimateDecimal(effectiveDraft.baseUnitPrice) })
                 }
                 disabled={readOnly}
+                enterKeyHint="next"
                 className={cn(fieldInputClassName, fieldValueClassName)}
               />
             </ValueEditRow>
@@ -357,6 +363,7 @@ export function EstimateMobilePositionSheet({
                   patch({ unitPrice: roundEstimateDecimal(effectiveDraft.unitPrice) })
                 }
                 disabled={readOnly}
+                enterKeyHint="next"
                 className={cn(fieldInputClassName, fieldValueClassName)}
               />
             )}
@@ -368,6 +375,7 @@ export function EstimateMobilePositionSheet({
               onValueChange={(vatRate) => patch({ vatRate })}
               emptyZero={false}
               disabled={readOnly}
+              enterKeyHint="done"
               className={cn(fieldInputClassName, fieldValueClassName)}
             />
           </ValueEditRow>
@@ -411,8 +419,9 @@ export function EstimateMobilePositionSheet({
         </div>
 
         {!readOnly ? (
-          <SheetFooter className="flex-col gap-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <div className="flex w-full gap-2">
+          <SheetFooter className="flex-col gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] keyboard-open:py-2">
+            {/* Secondary actions give their space to the fields while the keyboard is open. */}
+            <div className="flex w-full gap-2 keyboard-open:hidden">
               <Button
                 type="button"
                 variant="outline"

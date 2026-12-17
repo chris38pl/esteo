@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition, type CSSProperties } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -25,7 +25,6 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useEstimateMobileLayout } from "@/features/estimates/hooks/use-estimate-mobile-layout";
-import { useMobileKeyboardViewportInset } from "@/features/estimates/hooks/use-mobile-keyboard-viewport-inset";
 import {
   createMobileDismissGuardedOpenChange,
   getMobileSheetOutsideDismissHandlers,
@@ -57,7 +56,6 @@ export function EstimateRenameDialog({
   const router = useRouter();
   const isMobile = useEstimateMobileLayout();
   const ignoreOutsideDismissRef = useIgnoreInitialOutsideDismiss(open && isMobile);
-  const keyboardInset = useMobileKeyboardViewportInset(open && isMobile);
   const [title, setTitle] = useState(initialTitle ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -77,14 +75,6 @@ export function EstimateRenameDialog({
     ignoreOutsideDismissRef,
     onOpenChange,
   );
-
-  function scrollTitleInputIntoView() {
-    requestAnimationFrame(() => {
-      document
-        .getElementById("estimate-rename-title")
-        ?.scrollIntoView({ block: "center", behavior: "smooth" });
-    });
-  }
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -141,7 +131,6 @@ export function EstimateRenameDialog({
           maxLength={ESTIMATE_TITLE_MAX_LENGTH}
           disabled={pending}
           autoFocus={!isMobile}
-          onFocus={scrollTitleInputIntoView}
           className="h-11 rounded-xl"
         />
       </div>
@@ -170,22 +159,13 @@ export function EstimateRenameDialog({
     ignoreOutsideDismissRef,
   );
 
-  const mobileSheetStyle: CSSProperties | undefined =
-    keyboardInset > 0
-      ? {
-          bottom: keyboardInset,
-          maxHeight: `calc(100dvh - ${keyboardInset}px)`,
-        }
-      : undefined;
-
   if (isMobile) {
     return (
       <Sheet open={open} onOpenChange={handleOpenChange}>
         <SheetContent
-          className="z-[80] h-auto max-h-[min(90dvh,100%)] gap-0 p-0"
+          className="z-[80] h-auto gap-0 p-0"
           overlayClassName="z-[80]"
           showCloseButton
-          style={mobileSheetStyle}
           onOpenAutoFocus={(event) => event.preventDefault()}
           {...sheetOutsideHandlers}
         >

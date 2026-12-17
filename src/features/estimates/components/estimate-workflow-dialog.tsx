@@ -197,8 +197,8 @@ export function EstimateWorkflowDialog({
             <SheetDescription>{description}</SheetDescription>
           </SheetHeader>
 
-          <form onSubmit={handleSubmit} className="flex flex-col">
-            <div className="space-y-4 px-5 py-4">{formFields}</div>
+          <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">{formFields}</div>
             <SheetFooter className="pb-[max(1rem,env(safe-area-inset-bottom))]">
               {actionButtons}
             </SheetFooter>

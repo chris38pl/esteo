@@ -190,8 +190,9 @@ export function ReportIssueDialog({
     >
       <DialogContent
         showCloseButton
+        mobileFullscreen
         overlayClassName="z-[80]"
-        className="z-[80] flex max-h-[min(90vh,880px)] w-[calc(100%-2rem)] max-w-[min(92vw,56rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(92vw,56rem)] max-sm:fixed max-sm:inset-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0"
+        className="z-[80] flex max-h-[min(90dvh,880px)] w-[calc(100%-2rem)] max-w-[min(92vw,56rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(92vw,56rem)]"
       >
         <DialogHeader className="shrink-0 border-b px-4 py-4 text-left sm:px-6 sm:py-5">
           <div className="flex items-start gap-3 pr-8">

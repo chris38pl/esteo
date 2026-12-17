@@ -440,6 +440,10 @@ export function getEstimateEditorResponsiveCss(): string {
   [data-estimate-ai-floating] .estimate-ai-floating-panel {
     bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));
   }
+  /* Keyboard open: sticky bar and FAB are hidden, the panel sits right above the keyboard. */
+  [data-keyboard-open] [data-estimate-ai-floating] .estimate-ai-floating-panel {
+    bottom: calc(0.5rem + var(--keyboard-inset, 0px));
+  }
 }
 @media ${mediaQueryMin(breakpoints.headerActionsDivider)} {
   .estimate-header {

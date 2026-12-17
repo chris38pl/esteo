@@ -22,6 +22,7 @@ import {
   normalizeTemplateDecimalInput,
   normalizeTemplateTextInput,
 } from "@/features/estimate-templates/lib/template-pricing";
+import { focusNextFieldOnEnter } from "@/lib/form-field-navigation";
 import { cn } from "@/lib/utils";
 
 type TemplateItemEditableFields = Pick<
@@ -76,6 +77,7 @@ function NameEditRow({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
+          enterKeyHint="next"
           className={cn(fieldInputClassName, "mt-0.5 w-full")}
         />
       </div>
@@ -167,7 +169,8 @@ export function TemplateMobilePositionSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
-        className="z-[80] inset-0 h-dvh max-h-dvh gap-0 rounded-none border-0 bg-card/95 p-0 shadow-none"
+        side="fullscreen"
+        className="z-[80] gap-0 bg-card/95 p-0 shadow-none"
         overlayClassName="z-[80]"
         showCloseButton={false}
       >
@@ -207,7 +210,7 @@ export function TemplateMobilePositionSheet({
             </Button>
           </div>
 
-          <div className="flex-1 overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto" onKeyDown={focusNextFieldOnEnter}>
             <div className="divide-y divide-border/40">
               <NameEditRow
                 label={t("columnName")}
@@ -236,6 +239,7 @@ export function TemplateMobilePositionSheet({
                     void onBlur();
                   }}
                   placeholder={t("unitPlaceholder")}
+                  enterKeyHint="next"
                   className={cn(fieldInputClassName, fieldValueClassName)}
                 />
               </ValueEditRow>
@@ -258,6 +262,7 @@ export function TemplateMobilePositionSheet({
                     void onBlur();
                   }}
                   placeholder={t("unitPricePlaceholder")}
+                  enterKeyHint="next"
                   className={cn(fieldInputClassName, fieldValueClassName)}
                 />
                 <span className="text-xs font-medium tabular-nums text-muted-foreground">
@@ -283,19 +288,22 @@ export function TemplateMobilePositionSheet({
                     void onBlur();
                   }}
                   placeholder={t("vatRatePlaceholder")}
+                  enterKeyHint="done"
                   className={cn(fieldInputClassName, fieldValueClassName)}
                 />
               </ValueEditRow>
             </div>
           </div>
 
-          <SheetFooter className="flex-col gap-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+          <SheetFooter className="flex-col gap-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 keyboard-open:py-2">
             <Button
               type="button"
               variant="outline"
               className={cn(
                 estimateOutlineButtonClassName,
                 "w-full border-destructive/40 text-destructive hover:bg-destructive/5 hover:text-destructive",
+                // Gives its space to the fields while the keyboard is open.
+                "keyboard-open:hidden",
               )}
               onClick={handleDelete}
               disabled={isBusy}

@@ -161,7 +161,7 @@ export function CompanyProfileCompletionModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent showCloseButton className="sm:max-w-2xl">
         <DialogHeader className="space-y-3 pb-3">
           <DialogTitle className="mb-1">{t("title")}</DialogTitle>
           <DialogDescription className="space-y-2">

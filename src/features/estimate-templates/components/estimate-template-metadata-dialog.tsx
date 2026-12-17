@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { AlignLeft, FileText } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -17,7 +17,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useEstimateMobileLayout } from "@/features/estimates/hooks/use-estimate-mobile-layout";
-import { useMobileKeyboardViewportInset } from "@/features/estimates/hooks/use-mobile-keyboard-viewport-inset";
 import {
   createMobileDismissGuardedOpenChange,
   getMobileSheetOutsideDismissHandlers,
@@ -59,7 +58,6 @@ export function EstimateTemplateMetadataDialog({
   const tToast = useTranslations("workspaces.configuration.templates.toast");
   const isMobile = useEstimateMobileLayout();
   const ignoreOutsideDismissRef = useIgnoreInitialOutsideDismiss(open && isMobile);
-  const keyboardInset = useMobileKeyboardViewportInset(open && isMobile);
   const [name, setName] = useState(initialName);
   const [description, setDescription] = useState(initialDescription);
   const [currency, setCurrency] = useState(initialCurrency);
@@ -87,12 +85,6 @@ export function EstimateTemplateMetadataDialog({
     ignoreOutsideDismissRef,
     onOpenChange,
   );
-
-  function scrollFieldIntoView(id: string) {
-    requestAnimationFrame(() => {
-      document.getElementById(id)?.scrollIntoView({ block: "center", behavior: "smooth" });
-    });
-  }
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -127,7 +119,6 @@ export function EstimateTemplateMetadataDialog({
             placeholder={t("namePlaceholder")}
             maxLength={ESTIMATE_TEMPLATE_NAME_MAX_LENGTH}
             autoFocus={!isMobile}
-            onFocus={() => scrollFieldIntoView("template-metadata-name")}
             onChange={(event) => setName(event.target.value)}
             className="h-11 rounded-md pl-10"
           />
@@ -147,7 +138,6 @@ export function EstimateTemplateMetadataDialog({
             placeholder={t("descriptionPlaceholder")}
             maxLength={ESTIMATE_TEMPLATE_DESCRIPTION_MAX_LENGTH}
             rows={4}
-            onFocus={() => scrollFieldIntoView("template-metadata-description")}
             onChange={(event) => setDescription(event.target.value)}
             className="min-h-28 resize-none rounded-md py-2.5 pl-10"
           />
@@ -164,7 +154,6 @@ export function EstimateTemplateMetadataDialog({
           disabled={readOnly || pending}
           placeholder={t("metadataCurrencyPlaceholder")}
           maxLength={TEMPLATE_CURRENCY_LENGTH}
-          onFocus={() => scrollFieldIntoView("template-metadata-currency")}
           onChange={(event) => setCurrency(event.target.value.toUpperCase())}
           className="h-11 rounded-md uppercase"
         />
@@ -192,22 +181,13 @@ export function EstimateTemplateMetadataDialog({
 
   const sheetOutsideHandlers = getMobileSheetOutsideDismissHandlers(ignoreOutsideDismissRef);
 
-  const mobileSheetStyle: CSSProperties | undefined =
-    keyboardInset > 0
-      ? {
-          bottom: keyboardInset,
-          maxHeight: `calc(100dvh - ${keyboardInset}px)`,
-        }
-      : undefined;
-
   if (isMobile) {
     return (
       <Sheet open={open} onOpenChange={handleOpenChange}>
         <SheetContent
-          className="z-[80] h-auto max-h-[min(90dvh,100%)] gap-0 rounded-t-md p-0"
+          className="z-[80] h-auto gap-0 rounded-t-md p-0"
           overlayClassName="z-[80]"
           showCloseButton
-          style={mobileSheetStyle}
           onOpenAutoFocus={(event) => event.preventDefault()}
           {...sheetOutsideHandlers}
         >

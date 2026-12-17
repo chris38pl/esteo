@@ -174,7 +174,7 @@ export function AdminWorkspaceBrowserDialog({
           side="bottom"
           showCloseButton={false}
           overlayClassName="z-[90]"
-          className="z-[90] h-[92dvh] max-h-[92dvh] overflow-hidden p-0"
+          className="z-[90] h-[92dvh] overflow-hidden p-0 [--sheet-max-h:92dvh]"
         >
           <SheetHeader className="sr-only">
             <SheetTitle>{t("title")}</SheetTitle>
@@ -191,7 +191,7 @@ export function AdminWorkspaceBrowserDialog({
       <DialogContent
         showCloseButton={false}
         overlayClassName="z-[90]"
-        className="z-[90] flex h-[min(78vh,620px)] w-[calc(100%-2rem)] max-w-[min(94vw,46rem)] flex-col gap-0 overflow-hidden p-0 outline-none focus:outline-none focus-visible:ring-0 sm:max-w-[min(94vw,46rem)]"
+        className="z-[90] flex h-[min(78dvh,620px)] w-[calc(100%-2rem)] max-w-[min(94vw,46rem)] flex-col gap-0 overflow-hidden p-0 outline-none focus:outline-none focus-visible:ring-0 sm:max-w-[min(94vw,46rem)]"
       >
         <DialogHeader className="sr-only">
           <DialogTitle>{t("title")}</DialogTitle>
@@ -229,6 +229,7 @@ function BrowserContent({
   onRemoveSearch: (term: string) => void;
 }) {
   const t = useTranslations("workspaceAdminBrowser");
+  const isMobile = useIsMobile();
   const hasResults = showSearchResults && results.length > 0;
   const hasRecents = recentSearches.length > 0 || recentWorkspaces.length > 0;
 
@@ -252,7 +253,7 @@ function BrowserContent({
             onValueChange={setQuery}
             placeholder={t("placeholder")}
             className="h-full min-h-0 flex-1 pr-12"
-            autoFocus
+            autoFocus={!isMobile}
           />
           {query ? (
             <Button

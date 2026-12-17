@@ -46,14 +46,19 @@ export function EstimateAiFloating({
       {open ? (
         <div
           id="estimate-ai-floating-dialog"
-          className="estimate-ai-floating-panel pointer-events-auto fixed bottom-20 right-4 z-[70] flex w-[min(22rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] flex-col"
+          className={cn(
+            "estimate-ai-floating-panel pointer-events-auto fixed inset-x-2 bottom-20 z-[70] flex flex-col",
+            "sm:left-auto sm:right-4 sm:w-[min(22rem,calc(100vw-2rem))] sm:max-w-[calc(100vw-2rem)]",
+            // With the keyboard open the FAB is hidden, so the panel takes the space right above the keyboard.
+            "keyboard-open:bottom-[calc(0.5rem_+_var(--keyboard-inset,0px))]",
+          )}
           role="dialog"
           aria-label={t("editor.aiAssistant")}
         >
           <EstimateAiPanel
             {...panelProps}
             onClose={() => onOpenChange(false)}
-            className="estimate-ai-panel--floating max-h-[min(70dvh,calc(100dvh-6rem))] shadow-xl"
+            className="estimate-ai-panel--floating max-h-[min(70dvh,calc(100dvh-6rem))] shadow-xl keyboard-open:max-h-[calc(100dvh_-_1rem_-_var(--keyboard-inset,0px))]"
           />
         </div>
       ) : null}
@@ -66,7 +71,7 @@ export function EstimateAiFloating({
           aria-controls={open ? "estimate-ai-floating-dialog" : undefined}
           aria-label={open ? t("editor.closeAi") : t("editor.aiAssistant")}
           className={cn(
-            "pointer-events-auto fixed bottom-4 right-4 z-[70] size-14 rounded-full shadow-lg",
+            "pointer-events-auto fixed bottom-4 right-4 z-[70] size-14 rounded-full shadow-lg keyboard-open:hidden",
             "bg-primary text-primary-foreground hover:bg-primary/90",
             open && "ring-2 ring-ring ring-offset-2 ring-offset-background",
           )}

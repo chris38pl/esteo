@@ -55,6 +55,8 @@ export function EstimateMobileStickyBar({
       className={cn(
         estimateMobileStickyBarClass,
         "fixed inset-x-0 bottom-0 z-50 flex items-center justify-between gap-4 border-t border-border/80 bg-card px-4 pt-3",
+        // The keyboard lifts fixed bars; this one would cover the field being edited.
+        "keyboard-open:hidden",
         sendSheetOpen && "pointer-events-none",
       )}
       style={{

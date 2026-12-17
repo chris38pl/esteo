@@ -82,7 +82,7 @@ export function IssuesListFilterSheet({
         side={isMobile ? "bottom" : "right"}
         className={cn(
           "flex flex-col gap-0 p-0",
-          isMobile ? "h-[min(92dvh,40rem)] rounded-t-2xl" : "w-full max-w-md",
+          isMobile ? "h-[min(92dvh,40rem)] rounded-t-2xl [--sheet-max-h:92dvh]" : "w-full max-w-md",
         )}
       >
         <SheetHeader className="border-b border-border/60 px-4 py-4 text-left">

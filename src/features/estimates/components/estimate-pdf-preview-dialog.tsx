@@ -82,7 +82,7 @@ export function EstimatePdfPreviewDialog({
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent
         showCloseButton={state.status !== "loading"}
-        className="flex h-[min(90vh,56rem)] max-w-[min(96vw,64rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(96vw,64rem)]"
+        className="flex h-[min(90dvh,56rem)] max-w-[min(96vw,64rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(96vw,64rem)]"
         {...dialogOutsideHandlers}
       >
         <DialogHeader className="shrink-0 border-b border-border/60 px-5 py-4 text-left">
