@@ -20,34 +20,35 @@ function AppleIcon() {
   );
 }
 
+/**
+ * When `blocked`, the button stays clickable but is not wired to Clerk:
+ * the click calls `onBlockedClick` instead of starting OAuth.
+ * (Clerk.Connection starts OAuth in its own onClick and ignores preventDefault.)
+ */
 export function AppleOAuthButton({
   label,
-  disabled = false,
+  blocked = false,
+  onBlockedClick,
 }: {
   label: string;
-  disabled?: boolean;
+  blocked?: boolean;
+  onBlockedClick?: () => void;
 }) {
   const t = useTranslations("auth.oauth");
-  const isDisabled = disabled || !AUTH_APPLE_SIGN_IN_ENABLED;
-
-  const button = (
-    <Button
-      type="button"
-      variant="outline"
-      disabled={isDisabled}
-      className="h-11 w-full gap-2 rounded-lg border-border/40 text-muted-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
-    >
-      <AppleIcon />
-      {label}
-    </Button>
-  );
+  const className =
+    "h-11 w-full gap-2 rounded-lg border-border/40 text-muted-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-50";
 
   if (!AUTH_APPLE_SIGN_IN_ENABLED) {
     return (
       <TooltipProvider delayDuration={200}>
         <Tooltip>
           <TooltipTrigger asChild>
-            <span className="block w-full">{button}</span>
+            <span className="block w-full">
+              <Button type="button" variant="outline" disabled className={className}>
+                <AppleIcon />
+                {label}
+              </Button>
+            </span>
           </TooltipTrigger>
           <TooltipContent side="top">{t("appleComingSoon")}</TooltipContent>
         </Tooltip>
@@ -55,9 +56,26 @@ export function AppleOAuthButton({
     );
   }
 
+  if (blocked) {
+    return (
+      <Button
+        type="button"
+        variant="outline"
+        className={className}
+        onClick={onBlockedClick}
+      >
+        <AppleIcon />
+        {label}
+      </Button>
+    );
+  }
+
   return (
     <Clerk.Connection name="apple" asChild>
-      {button}
+      <Button type="button" variant="outline" className={className}>
+        <AppleIcon />
+        {label}
+      </Button>
     </Clerk.Connection>
   );
 }
