@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
 import type { TemplateItemDraft } from "@/features/estimate-templates/lib/template-editor-draft";
+import { normalizeTemplateDecimalInput } from "@/features/estimate-templates/lib/template-pricing";
 
 interface TemplateMobilePositionCardProps {
   item: TemplateItemDraft;
@@ -21,10 +22,8 @@ function TemplateMobilePositionCardComponent({
 }: TemplateMobilePositionCardProps) {
   const t = useTranslations("workspaces.configuration.templates.editor");
 
-  const priceLabel =
-    item.unitPrice.trim().length > 0
-      ? `${item.unitPrice} ${currency}`
-      : t("unitPricePlaceholder");
+  const price = normalizeTemplateDecimalInput(item.unitPrice);
+  const priceLabel = price.length > 0 ? `${price} ${currency}` : t("unitPricePlaceholder");
 
   return (
     <div

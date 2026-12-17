@@ -333,8 +333,8 @@ export async function createEstimateTemplate(
             items: {
               create: section.items.map((item, itemIndex) => ({
                 name: item.name,
-                unit: item.unit,
-                unitPrice: item.unitPrice,
+                unit: item.unit || null,
+                unitPrice: item.unitPrice || null,
                 vatRate: item.vatRate || null,
                 note: item.note || null,
                 guidance: item.guidance || null,
@@ -395,8 +395,8 @@ export async function updateEstimateTemplate(
             items: {
               create: section.items.map((item, itemIndex) => ({
                 name: item.name,
-                unit: item.unit,
-                unitPrice: item.unitPrice,
+                unit: item.unit || null,
+                unitPrice: item.unitPrice || null,
                 vatRate: item.vatRate || null,
                 note: item.note || null,
                 guidance: item.guidance || null,

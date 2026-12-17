@@ -23,7 +23,11 @@ function truncate(value: string, maxLength: number): string {
 }
 
 function nullableToString(value: string | null): string {
-  return value?.trim() ?? "";
+  const trimmed = value?.trim() ?? "";
+  if (!trimmed || /^(null|undefined)$/i.test(trimmed)) {
+    return "";
+  }
+  return trimmed;
 }
 
 export function normalizeTemplateGenerationOutput(

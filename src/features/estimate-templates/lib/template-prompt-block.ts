@@ -1,4 +1,9 @@
 import type { TemplateGenerationMode } from "@/features/estimate-templates/lib/template-generation-mode";
+import {
+  isTemplateDecimalValue,
+  normalizeTemplateDecimalInput,
+  normalizeTemplateTextInput,
+} from "@/features/estimate-templates/lib/template-pricing";
 
 export type PromptTemplateItem = {
   name: string;
@@ -73,14 +78,19 @@ export function formatEstimateTemplateBlock(
       lines.push(`   Guidance: ${section.guidance.trim()}`);
     }
     section.items.forEach((item) => {
-      const unit = item.unit?.trim() ? ` [unit: ${item.unit.trim()}]` : "";
-      const price = item.unitPrice?.trim()
-        ? ` [unitPrice: ${item.unitPrice.trim()} ${template.currency}]`
-        : "";
-      const vat = item.vatRate?.trim() ? ` [vatRate: ${item.vatRate.trim()}]` : "";
+      const unit = normalizeTemplateTextInput(item.unit);
+      const unitLabel = unit ? ` [unit: ${unit}]` : "";
+      const priceValue = normalizeTemplateDecimalInput(item.unitPrice);
+      const price =
+        priceValue && isTemplateDecimalValue(priceValue, true)
+          ? ` [unitPrice: ${priceValue} ${template.currency}]`
+          : "";
+      const vatValue = normalizeTemplateDecimalInput(item.vatRate);
+      const vat =
+        vatValue && isTemplateDecimalValue(vatValue, true) ? ` [vatRate: ${vatValue}]` : "";
       const note = item.note?.trim() ? ` - ${item.note.trim()}` : "";
       const guidance = item.guidance?.trim() ? ` - ${item.guidance.trim()}` : "";
-      lines.push(`   - ${item.name}${unit}${price}${vat}${note}${guidance}`);
+      lines.push(`   - ${item.name}${unitLabel}${price}${vat}${note}${guidance}`);
     });
   });
 

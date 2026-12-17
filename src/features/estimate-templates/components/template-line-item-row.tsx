@@ -18,7 +18,11 @@ import {
   estimateLineItemRowClassName,
 } from "@/features/estimates/components/estimate-table-input-styles";
 import type { TemplateItemDraft } from "@/features/estimate-templates/lib/template-editor-draft";
-import { normalizeTemplateDecimalInput } from "@/features/estimate-templates/lib/template-pricing";
+import {
+  isTemplateNullToken,
+  normalizeTemplateDecimalInput,
+  normalizeTemplateTextInput,
+} from "@/features/estimate-templates/lib/template-pricing";
 
 type TemplateItemEditableFields = Pick<
   TemplateItemDraft,
@@ -116,13 +120,20 @@ export function TemplateLineItemRow({
       </td>
       <td className={`${cellClass} max-w-0`}>
         <Input
-          value={local.unit}
+          value={isTemplateNullToken(local.unit) ? "" : local.unit}
           onChange={(event) => {
             const unit = event.target.value;
             setLocal((prev) => ({ ...prev, unit }));
             onUpdate(item.id, { unit });
           }}
-          onBlur={onBlur}
+          onBlur={() => {
+            const unit = normalizeTemplateTextInput(local.unit);
+            if (unit !== local.unit) {
+              setLocal((prev) => ({ ...prev, unit }));
+              onUpdate(item.id, { unit });
+            }
+            void onBlur();
+          }}
           placeholder={t("unitPlaceholder")}
           className={cn(estimateLineItemFlatInputClassName, "w-full min-w-0 px-0.5")}
         />
@@ -130,7 +141,7 @@ export function TemplateLineItemRow({
       <td className={`${cellClass} max-w-0`}>
         <div className="relative min-w-0">
           <Input
-            value={local.unitPrice}
+            value={isTemplateNullToken(local.unitPrice) ? "" : local.unitPrice}
             inputMode="decimal"
             onChange={(event) => {
               const unitPrice = event.target.value;
@@ -155,7 +166,7 @@ export function TemplateLineItemRow({
       </td>
       <td className={`${cellClass} max-w-0`}>
         <Input
-          value={local.vatRate}
+          value={isTemplateNullToken(local.vatRate) ? "" : local.vatRate}
           inputMode="decimal"
           onChange={(event) => {
             const vatRate = event.target.value;

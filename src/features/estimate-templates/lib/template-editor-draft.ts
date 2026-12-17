@@ -1,9 +1,10 @@
 import type { SystemEstimateTemplate } from "@/features/estimate-templates/config/system-templates";
 import type { TemplateGenerationMode } from "@/features/estimate-templates/lib/template-generation-mode";
 import {
-  isTemplateDecimalValue,
   normalizeTemplateDecimalInput,
+  normalizeTemplateTextInput,
   TEMPLATE_CURRENCY_LENGTH,
+  TEMPLATE_DECIMAL_PATTERN,
 } from "@/features/estimate-templates/lib/template-pricing";
 import type { SerializedTemplate } from "@/features/workspace-configuration/server/service";
 
@@ -68,11 +69,22 @@ export function emptyTemplateDraft(defaultName = ""): TemplateEditorDraft {
 }
 
 function nullableString(value: string | null | undefined): string {
-  return value?.trim() ?? "";
+  return normalizeTemplateTextInput(value);
 }
 
 function decimalToDraftString(value: string | null | undefined): string {
-  return nullableString(value);
+  return normalizeTemplateDecimalInput(value);
+}
+
+function payloadDecimal(value: string | null | undefined): string | null {
+  let normalized = normalizeTemplateDecimalInput(value);
+  if (normalized.endsWith(".")) {
+    normalized = normalized.slice(0, -1);
+  }
+  if (!normalized || !TEMPLATE_DECIMAL_PATTERN.test(normalized)) {
+    return null;
+  }
+  return normalized;
 }
 
 export function templateToEditorDraft(
@@ -91,7 +103,7 @@ export function templateToEditorDraft(
       items: section.items.map((item, itemIndex) => ({
         id: "id" in item && item.id ? item.id : createTemplateDraftId(),
         name: item.name,
-        unit: item.unit ?? "",
+        unit: nullableString(item.unit),
         unitPrice: decimalToDraftString(item.unitPrice),
         vatRate: decimalToDraftString(item.vatRate),
         note: item.note ?? "",
@@ -101,13 +113,9 @@ export function templateToEditorDraft(
   };
 }
 
+/** A named line is kept even when unit or price is empty. Blank rows stay local-only. */
 export function isTemplateItemSavable(item: TemplateItemDraft): boolean {
-  return Boolean(
-    item.name.trim() &&
-      item.unit.trim() &&
-      isTemplateDecimalValue(item.unitPrice, true) &&
-      isTemplateDecimalValue(item.vatRate, false),
-  );
+  return Boolean(item.name.trim());
 }
 
 export function buildTemplatePayload(draft: TemplateEditorDraft) {
@@ -125,11 +133,9 @@ export function buildTemplatePayload(draft: TemplateEditorDraft) {
           .filter(isTemplateItemSavable)
           .map((item, itemIndex) => ({
             name: item.name.trim(),
-            unit: item.unit.trim(),
-            unitPrice: normalizeTemplateDecimalInput(item.unitPrice),
-            vatRate: item.vatRate.trim()
-              ? normalizeTemplateDecimalInput(item.vatRate)
-              : null,
+            unit: normalizeTemplateTextInput(item.unit) || null,
+            unitPrice: payloadDecimal(item.unitPrice),
+            vatRate: payloadDecimal(item.vatRate),
             note: item.note.trim() || null,
             guidance: null,
             sortOrder: itemIndex,
@@ -153,31 +159,33 @@ export function mergeTemplateDraftAfterSave(
   saved: SerializedTemplate,
 ): TemplateEditorDraft {
   const savedDraft = templateToEditorDraft(saved);
-  const trailingSections = draft.sections
-    .map((section) => {
-      const savedSection = savedDraft.sections.find(
-        (candidate) => candidate.title === section.title.trim(),
-      );
-      const incompleteItems = section.items.filter((item) => !isTemplateItemSavable(item));
-      if (incompleteItems.length === 0) {
-        return null;
-      }
-      return {
-        ...(savedSection ?? section),
-        items: [...(savedSection?.items ?? []), ...incompleteItems],
-      };
-    })
-    .filter((section): section is TemplateSectionDraft => section !== null);
+  const savedTitles = new Set(savedDraft.sections.map((section) => section.title));
 
-  if (trailingSections.length === 0) {
-    return savedDraft;
-  }
+  const mergedSaved = savedDraft.sections.map((savedSection) => {
+    const source = draft.sections.find((section) => section.title.trim() === savedSection.title);
+    if (!source) {
+      return savedSection;
+    }
+    const incompleteItems = source.items.filter((item) => !isTemplateItemSavable(item));
+    if (incompleteItems.length === 0) {
+      return savedSection;
+    }
+    return {
+      ...savedSection,
+      items: [...savedSection.items, ...incompleteItems],
+    };
+  });
+
+  const unsavedSections = draft.sections
+    .filter((section) => !savedTitles.has(section.title.trim()))
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => !isTemplateItemSavable(item)),
+    }))
+    .filter((section) => section.items.length > 0 || section.title.trim().length === 0);
 
   return {
     ...savedDraft,
-    sections: savedDraft.sections.map((section) => {
-      const trailing = trailingSections.find((candidate) => candidate.id === section.id);
-      return trailing ?? section;
-    }),
+    sections: [...mergedSaved, ...unsavedSections],
   };
 }

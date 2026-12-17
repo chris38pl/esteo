@@ -71,9 +71,10 @@ function formatOutputRulesBlock(locale: Locale): string {
     "## Output rules",
     `All section titles and item names must be in ${lang}.`,
     "Return JSON only - no prices, quantities, or VAT.",
+    "Never write the text \"null\" into a field. Omit unknown prices; use JSON null only for an unknown unit.",
     "Maximum 20 sections, maximum 20 items per section, maximum 200 items total.",
     "Use sortOrder starting at 0 within sections and items.",
-    "Set unit to null when not obvious; use kpl, m², h, szt. when clear from context.",
+    "Set unit to JSON null when not obvious; use kpl, m², h, szt. when clear from context.",
     "Section guidance: short optional hints only when helpful.",
   ].join("\n");
 }

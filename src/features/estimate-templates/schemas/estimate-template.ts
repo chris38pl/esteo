@@ -9,9 +9,11 @@ import {
 } from "@/features/estimate-templates/lib/template-limits";
 import {
   ESTIMATE_TEMPLATE_ITEM_NOTE_MAX_LENGTH,
+  isTemplateDecimalValue,
+  normalizeTemplateDecimalInput,
+  normalizeTemplateTextInput,
   TEMPLATE_CURRENCY_LENGTH,
 } from "@/features/estimate-templates/lib/template-pricing";
-import { isTemplateDecimalValue, normalizeTemplateDecimalInput } from "@/features/estimate-templates/lib/template-pricing";
 import { TEMPLATE_GENERATION_MODES } from "@/features/estimate-templates/lib/template-generation-mode";
 
 const decimalStringSchema = z
@@ -19,16 +21,33 @@ const decimalStringSchema = z
   .trim()
   .regex(/^\d+(\.\d{1,4})?$/);
 
-const optionalDecimalStringSchema = z.preprocess(
-  (value) => (value === "" || value === undefined ? null : value),
-  decimalStringSchema.nullable().optional(),
-);
+const optionalDecimalStringSchema = z.preprocess((value) => {
+  if (value == null) {
+    return null;
+  }
+  if (typeof value !== "string") {
+    return value;
+  }
+  const normalized = normalizeTemplateDecimalInput(value);
+  return normalized === "" ? null : normalized;
+}, decimalStringSchema.nullable().optional());
+
+const optionalUnitSchema = z.preprocess((value) => {
+  if (value == null) {
+    return null;
+  }
+  if (typeof value !== "string") {
+    return value;
+  }
+  const normalized = normalizeTemplateTextInput(value);
+  return normalized === "" ? null : normalized;
+}, z.string().max(24).nullable().optional());
 
 export const estimateTemplateItemInputSchema = z.object({
   id: z.string().optional(),
   name: z.string().trim().min(1).max(ESTIMATE_TEMPLATE_ITEM_NAME_MAX_LENGTH),
-  unit: z.string().trim().min(1).max(24),
-  unitPrice: decimalStringSchema,
+  unit: optionalUnitSchema,
+  unitPrice: optionalDecimalStringSchema,
   vatRate: optionalDecimalStringSchema,
   note: z.string().trim().max(ESTIMATE_TEMPLATE_ITEM_NOTE_MAX_LENGTH).optional().nullable(),
   guidance: z
@@ -74,21 +93,22 @@ export const estimateTemplateInputSchema = z.object({
 export type EstimateTemplateInput = z.infer<typeof estimateTemplateInputSchema>;
 
 export function parseTemplateItemDecimals(item: {
-  unitPrice: string;
+  unitPrice?: string | null;
   vatRate?: string | null;
 }) {
+  const unitPrice = normalizeTemplateDecimalInput(item.unitPrice);
+  const vatRate = normalizeTemplateDecimalInput(item.vatRate);
   return {
-    unitPrice: normalizeTemplateDecimalInput(item.unitPrice),
-    vatRate: item.vatRate ? normalizeTemplateDecimalInput(item.vatRate) || null : null,
+    unitPrice: unitPrice || null,
+    vatRate: vatRate || null,
   };
 }
 
 export function isValidTemplateItemDecimals(item: {
-  unitPrice: string;
+  unitPrice?: string | null;
   vatRate?: string | null;
 }): boolean {
   return (
-    isTemplateDecimalValue(item.unitPrice, true) &&
-    isTemplateDecimalValue(item.vatRate ?? "", false)
+    isTemplateDecimalValue(item.unitPrice, false) && isTemplateDecimalValue(item.vatRate, false)
   );
 }
