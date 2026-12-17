@@ -8,11 +8,23 @@ import {
   markNotificationReadForUser,
 } from "@/features/notifications/server/notification-repository";
 import { reconcileStaleInvitationNotifications } from "@/features/notifications/server/reconcile-invitation-notifications";
+import { runAfterResponse } from "@/server/after-response";
 
+/**
+ * Counts only. Stale invitation notifications are reconciled when the panel opens
+ * (`fetchNotificationPanelAction`) and after a dashboard response
+ * (`reconcileInvitationNotificationsAfterResponse`).
+ */
 export const getNotificationCounts = cache(async (userId: string) => {
-  await reconcileStaleInvitationNotifications(userId);
   return countNotificationsForUser(userId);
 });
+
+/** Resolves notifications for invitations that are no longer pending, without delaying the page. */
+export function reconcileInvitationNotificationsAfterResponse(userId: string): void {
+  runAfterResponse("reconcileStaleInvitationNotifications", () =>
+    reconcileStaleInvitationNotifications(userId),
+  );
+}
 
 export async function getNotificationsList(input: {
   userId: string;

@@ -1,4 +1,4 @@
-import { currentUser } from "@clerk/nextjs/server";
+import { auth, clerkClient, currentUser } from "@clerk/nextjs/server";
 import { isClerkAPIResponseError } from "@clerk/nextjs/errors";
 import type { AvatarSource, User } from "@prisma/client";
 import { cache } from "react";
@@ -7,6 +7,7 @@ import { prisma } from "@/db/client";
 import { isAvatarPreset, pickDefaultAvatarPreset } from "@/lib/avatars/user-avatar-presets";
 import { isUniqueConstraintError } from "@/lib/database/is-unique-constraint-error";
 import { resolveUserDisplayName } from "@/server/auth/resolve-user-display-name";
+import { runAfterResponse } from "@/server/after-response";
 import { throwIfDatabaseUnavailable } from "@/server/db/log-database-unavailable";
 
 function getPrimaryEmail(
@@ -147,15 +148,37 @@ async function syncUserRecord(input: {
   }
 }
 
-export const syncUserFromClerk = cache(async (): Promise<User | null> => {
+type ClerkUser = NonNullable<Awaited<ReturnType<typeof currentUser>>>;
+
+/** How often one server instance re-reads a signed-in user's profile from Clerk. */
+const PROFILE_REFRESH_INTERVAL_MS = 60_000;
+const MAX_TRACKED_PROFILE_REFRESHES = 5_000;
+const lastProfileRefreshAt = new Map<string, number>();
+
+function isClerkUserNotFound(error: unknown): boolean {
+  return (
+    isClerkAPIResponseError(error) &&
+    (error.status === 404 || error.errors?.[0]?.code === "resource_not_found")
+  );
+}
+
+async function linkPendingTransfers(userId: string, email: string): Promise<void> {
+  const { linkPendingTransfersToUser } = await import(
+    "@/features/workspaces/server/ownership-transfer"
+  );
+  await linkPendingTransfersToUser(userId, email);
+}
+
+/**
+ * First visit, or a Clerk id the database does not know yet: read the user from Clerk,
+ * then create the row or relink it by email.
+ */
+async function createOrRelinkFromClerk(): Promise<User | null> {
   let clerkUser: Awaited<ReturnType<typeof currentUser>>;
   try {
     clerkUser = await currentUser();
   } catch (error) {
-    if (
-      isClerkAPIResponseError(error) &&
-      (error.status === 404 || error.errors?.[0]?.code === "resource_not_found")
-    ) {
+    if (isClerkUserNotFound(error)) {
       return null;
     }
     throw error;
@@ -180,14 +203,98 @@ export const syncUserFromClerk = cache(async (): Promise<User | null> => {
       return null;
     }
 
-    const { linkPendingTransfersToUser } = await import(
-      "@/features/workspaces/server/ownership-transfer"
-    );
-    await linkPendingTransfersToUser(user.id, email);
+    await linkPendingTransfers(user.id, email);
 
     // Billing is provisioned per workspace at creation time, not per user at login.
     return user;
   } catch (error) {
     throwIfDatabaseUnavailable(error, "syncUserFromClerk");
   }
+}
+
+/**
+ * Brings email, name and avatar in line with Clerk, writing only when something differs.
+ * Runs after the response, so a profile change shows from the next request on.
+ */
+async function refreshUserFromClerk(user: User, clerkId: string): Promise<void> {
+  const client = await clerkClient();
+
+  let clerkUser: ClerkUser;
+  try {
+    clerkUser = await client.users.getUser(clerkId);
+  } catch (error) {
+    if (isClerkUserNotFound(error)) {
+      return;
+    }
+    throw error;
+  }
+
+  const email = getPrimaryEmail(clerkUser);
+  if (!email) {
+    return;
+  }
+
+  const name = resolveUserDisplayName(clerkUser);
+  const avatarFields = resolveAvatarFields(clerkUser, user);
+  const changed =
+    user.email !== email ||
+    user.name !== name ||
+    user.avatarUrl !== avatarFields.avatarUrl ||
+    user.avatarPreset !== avatarFields.avatarPreset ||
+    user.avatarSource !== avatarFields.avatarSource;
+
+  if (changed) {
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { email, name, ...avatarFields },
+    });
+  }
+
+  await linkPendingTransfers(user.id, email);
+}
+
+function scheduleProfileRefresh(user: User, clerkId: string): void {
+  const now = Date.now();
+  const last = lastProfileRefreshAt.get(clerkId);
+  if (last !== undefined && now - last < PROFILE_REFRESH_INTERVAL_MS) {
+    return;
+  }
+
+  if (lastProfileRefreshAt.size >= MAX_TRACKED_PROFILE_REFRESHES) {
+    lastProfileRefreshAt.clear();
+  }
+  lastProfileRefreshAt.set(clerkId, now);
+
+  runAfterResponse("refreshUserFromClerk", () => refreshUserFromClerk(user, clerkId));
+}
+
+/**
+ * Resolves the signed-in user from the session token, without calling the Clerk API.
+ * Clerk is read only for a user the database does not know yet; known users are
+ * refreshed from Clerk after the response.
+ */
+export const syncUserFromClerk = cache(async (): Promise<User | null> => {
+  const { userId: clerkId } = await auth();
+
+  if (!clerkId) {
+    return null;
+  }
+
+  let user: User | null;
+  try {
+    user = await prisma.user.findUnique({ where: { clerkId } });
+  } catch (error) {
+    throwIfDatabaseUnavailable(error, "syncUserFromClerk");
+  }
+
+  if (!user) {
+    return createOrRelinkFromClerk();
+  }
+
+  if (user.deletedAt) {
+    return null;
+  }
+
+  scheduleProfileRefresh(user, clerkId);
+  return user;
 });

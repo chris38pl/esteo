@@ -104,15 +104,16 @@ export async function getEstimateRequestFormDataForWorkspace(input: {
     return null;
   }
 
-  const fields = await getIndustryFieldsForDocument({
-    workspaceId: workspace.id,
-    documentType: BusinessDocumentType.ESTIMATE_REQUEST,
-    locale: input.locale,
-    intakeSurface: "internal",
-  });
-
-  const attachmentAvailability = await getPublicAttachmentAvailability(workspace.id);
-  const portalAccess = await getClientPortalAccess(workspace.id);
+  const [fields, attachmentAvailability, portalAccess] = await Promise.all([
+    getIndustryFieldsForDocument({
+      workspaceId: workspace.id,
+      documentType: BusinessDocumentType.ESTIMATE_REQUEST,
+      locale: input.locale,
+      intakeSurface: "internal",
+    }),
+    getPublicAttachmentAvailability(workspace.id),
+    getClientPortalAccess(workspace.id),
+  ]);
 
   return {
     workspace,

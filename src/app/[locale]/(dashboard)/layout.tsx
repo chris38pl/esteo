@@ -21,7 +21,10 @@ import {
   getNextModalInboxItem,
   toModalInboxItemView,
 } from "@/features/workspaces/server/inbox-modal";
-import { getNotificationCounts } from "@/features/notifications/server/get-notifications";
+import {
+  getNotificationCounts,
+  reconcileInvitationNotificationsAfterResponse,
+} from "@/features/notifications/server/get-notifications";
 import { countPendingInboxItems } from "@/features/workspaces/server/inbox-state";
 import { RESERVED_DASHBOARD_SLUGS } from "@/features/workspaces/server/slug-availability";
 import { toCurrentUserProfile } from "@/lib/avatars/user-avatar-presets";
@@ -71,13 +74,8 @@ export default async function DashboardLayout({
   const user = await requireAuth(resolvedLocale);
   const currentUser = toCurrentUserProfile(user);
   const userIsPlatformAdmin = isPlatformAdmin(user);
-  const [workspaces, billingPayerWorkspaceIds] = await Promise.all([
-    getAccessibleWorkspaces(user.id),
-    getBillingPayerWorkspaceIdsForUser(user.id),
-  ]);
   const issueTrackerEnabled = isIssueTrackerEnabled();
   const canViewProductTeam = hasProductPlatformRole(user);
-  const productTeamMembers = canViewProductTeam ? await listProductTeamMembers() : [];
 
   // Determine active workspace.
   // For workspace-scoped routes (/dashboard/[workspaceSlug]/...) we read the slug from the URL
@@ -93,21 +91,32 @@ export default async function DashboardLayout({
       ? possibleSlug
       : null;
 
-  let activeWorkspaceId: string | null = null;
-  let workspaceResolvedFromUrl: (typeof workspaces)[number] | null = null;
-  if (slugFromUrl) {
+  const resolveActiveWorkspaceForLayout = async () => {
+    if (!slugFromUrl) {
+      return { activeWorkspaceId: await resolveActiveWorkspace(user.id), workspaceResolvedFromUrl: null };
+    }
     const resolved = await resolveWorkspaceBySlug(slugFromUrl, user.id);
     if (resolved) {
-      activeWorkspaceId = resolved.workspace.id;
-      workspaceResolvedFromUrl = resolved.workspace;
-    } else {
-      const billingResolved = await resolveWorkspaceForBilling(slugFromUrl, user.id);
-      activeWorkspaceId = billingResolved?.workspace.id ?? null;
-      workspaceResolvedFromUrl = billingResolved?.workspace ?? null;
+      return { activeWorkspaceId: resolved.workspace.id, workspaceResolvedFromUrl: resolved.workspace };
     }
-  } else {
-    activeWorkspaceId = await resolveActiveWorkspace(user.id);
-  }
+    const billingResolved = await resolveWorkspaceForBilling(slugFromUrl, user.id);
+    return {
+      activeWorkspaceId: billingResolved?.workspace.id ?? null,
+      workspaceResolvedFromUrl: billingResolved?.workspace ?? null,
+    };
+  };
+
+  // Everything that depends only on the user loads in one wave.
+  const [workspaces, billingPayerWorkspaceIds, productTeamMembers, activeWorkspace] =
+    await Promise.all([
+      getAccessibleWorkspaces(user.id),
+      getBillingPayerWorkspaceIdsForUser(user.id),
+      canViewProductTeam ? listProductTeamMembers() : Promise.resolve([]),
+      resolveActiveWorkspaceForLayout(),
+    ]);
+  const activeWorkspaceId: string | null = activeWorkspace.activeWorkspaceId;
+  const workspaceResolvedFromUrl: (typeof workspaces)[number] | null =
+    activeWorkspace.workspaceResolvedFromUrl;
 
   // New users have no workspaces yet and will be immediately redirected to
   // onboarding by the child layout. Skip the remaining sidebar data fetches
@@ -143,25 +152,60 @@ export default async function DashboardLayout({
       </WorkspaceProvider>
     );
   }
-  const [canCreateWorkspace, ownedWorkspaceCount, billingSidebarState, pendingInvitationCount, nextModalInboxItem, notificationCounts] =
-    await Promise.all([
+  const sidebarWorkspaces =
+    workspaceResolvedFromUrl && !workspaces.some((workspace) => workspace.id === workspaceResolvedFromUrl?.id)
+      ? [...workspaces, workspaceResolvedFromUrl]
+      : workspaces;
+  const activeWorkspaceSlug =
+    sidebarWorkspaces.find((workspace) => workspace.id === activeWorkspaceId)?.slug ?? null;
+
+  const loadActiveWorkspaceData = async () => {
+    if (!activeWorkspaceId) {
+      return {
+        membersData: { previews: [], totalCount: 0 },
+        canInviteMembers: false,
+        activeWorkspaceStats: null,
+      };
+    }
+    const [membersData, canInviteMembers, activeWorkspaceStats] = await Promise.all([
+      getActiveWorkspaceMembersData(activeWorkspaceId),
+      canInviteWorkspaceMembers(activeWorkspaceId),
+      getActiveWorkspaceMenuStats(activeWorkspaceId),
+    ]);
+    return { membersData, canInviteMembers, activeWorkspaceStats };
+  };
+
+  reconcileInvitationNotificationsAfterResponse(user.id);
+
+  // The rest of the sidebar loads in a single wave once the active workspace is known.
+  const [
+    canCreateWorkspace,
+    ownedWorkspaceCount,
+    billingSidebarState,
+    pendingInvitationCount,
+    nextModalInboxItem,
+    notificationCounts,
+    logoUrlsByWorkspaceId,
+    { membersData, canInviteMembers, activeWorkspaceStats },
+    pinnedEstimates,
+  ] = await Promise.all([
     canUserCreateWorkspace(user.id),
     countOwnedWorkspaces(user.id),
     getBillingSidebarState(activeWorkspaceId),
     countPendingInboxItems(user.email),
     getNextModalInboxItem(user.email),
     getNotificationCounts(user.id),
+    getWorkspaceLogoUrlsByIds(sidebarWorkspaces.map((workspace) => workspace.id)),
+    loadActiveWorkspaceData(),
+    activeWorkspaceId && activeWorkspaceSlug
+      ? listPinnedEstimatesForSidebar({
+          userId: user.id,
+          workspaceId: activeWorkspaceId,
+          workspaceSlug: activeWorkspaceSlug,
+        })
+      : Promise.resolve([]),
   ]);
   const canCreateAdditionalWorkspace = canCreateWorkspace && ownedWorkspaceCount > 0;
-
-  const sidebarWorkspaces =
-    workspaceResolvedFromUrl && !workspaces.some((workspace) => workspace.id === workspaceResolvedFromUrl?.id)
-      ? [...workspaces, workspaceResolvedFromUrl]
-      : workspaces;
-
-  const logoUrlsByWorkspaceId = await getWorkspaceLogoUrlsByIds(
-    sidebarWorkspaces.map((workspace) => workspace.id),
-  );
 
   const workspaceSummaries = sidebarWorkspaces.map((workspace) => {
     const storage = getWorkspaceStorageSummary({
@@ -185,25 +229,8 @@ export default async function DashboardLayout({
     };
   });
 
-  const [membersData, canInviteMembers, activeWorkspaceStats] = activeWorkspaceId
-    ? await Promise.all([
-        getActiveWorkspaceMembersData(activeWorkspaceId),
-        canInviteWorkspaceMembers(activeWorkspaceId),
-        getActiveWorkspaceMenuStats(activeWorkspaceId),
-      ])
-    : [{ previews: [], totalCount: 0 }, false, null];
-
   const activeWorkspaceSummary = workspaceSummaries.find((w) => w.id === activeWorkspaceId);
   const partnerProgramVisible = Boolean(activeWorkspaceSummary?.isOwner);
-
-  const pinnedEstimates =
-    activeWorkspaceId && activeWorkspaceSummary
-      ? await listPinnedEstimatesForSidebar({
-          userId: user.id,
-          workspaceId: activeWorkspaceId,
-          workspaceSlug: activeWorkspaceSummary.slug,
-        })
-      : [];
 
   return (
     <WorkspaceProvider

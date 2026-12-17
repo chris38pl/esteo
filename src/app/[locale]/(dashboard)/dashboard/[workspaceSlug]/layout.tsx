@@ -6,6 +6,7 @@ import { resolveStaleBillingHandoff } from "@/features/billing/server/billing-ha
 import { dashboardEstimatesHref } from "@/lib/dashboard-routes";
 import { resolveRequestLocale } from "@/i18n/request-locale";
 import type { Locale } from "@/lib/locale";
+import { runAfterResponse } from "@/server/after-response";
 import { requireAuth } from "@/server/auth/require-auth";
 import { resolveWorkspaceBySlug } from "@/server/workspaces/active-workspace";
 
@@ -31,7 +32,10 @@ export default async function WorkspaceLayout({
     redirect(`/${resolvedLocale}/dashboard`);
   }
 
-  await resolveStaleBillingHandoff(resolved.workspace.id);
+  // Lazy 90-day handoff cleanup. Rarely writes, so it runs after the response
+  // instead of in front of every workspace page.
+  const workspaceId = resolved.workspace.id;
+  runAfterResponse("resolveStaleBillingHandoff", () => resolveStaleBillingHandoff(workspaceId));
 
   if (resolved.matchedViaAlias) {
     // The URL uses an old slug (alias). Redirect to the canonical current slug,

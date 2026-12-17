@@ -217,6 +217,9 @@ export async function listEstimates(workspaceId: string): Promise<EstimateListIt
           archivedAt: true,
           updatedAt: true,
           createdByUserId: true,
+          // Totals come with the list query; a second round trip used to fetch them.
+          totalNet: true,
+          totalGross: true,
         },
       },
       estimateRequest: {
@@ -235,54 +238,18 @@ export async function listEstimates(workspaceId: string): Promise<EstimateListIt
     },
   });
 
-  const versionIds = estimates
-    .map((estimate) => estimate.latestVersion?.id)
-    .filter((id): id is string => Boolean(id));
-
-  if (versionIds.length === 0) {
-    return estimates.map((estimate): EstimateListItem =>
-      estimate.latestVersion
-        ? {
-            ...estimate,
-            latestVersion: {
-              ...estimate.latestVersion,
-              totalNet: 0,
-              totalGross: 0,
-            },
-          }
-        : (estimate as EstimateListItem),
-    );
-  }
-
-  const totalsRows = await prisma.$queryRaw<
-    Array<{ id: string; totalNet: Prisma.Decimal; totalGross: Prisma.Decimal }>
-  >`
-    SELECT id, "totalNet", "totalGross"
-    FROM "EstimateVersion"
-    WHERE id IN (${Prisma.join(versionIds)})
-  `;
-
-  const totalsById = new Map(
-    totalsRows.map((row) => [
-      row.id,
-      {
-        totalNet: Number(row.totalNet),
-        totalGross: Number(row.totalGross),
-      },
-    ]),
-  );
-
   return estimates.map((estimate): EstimateListItem => {
-    if (!estimate.latestVersion) return estimate as EstimateListItem;
-    const totals = totalsById.get(estimate.latestVersion.id) ?? {
-      totalNet: 0,
-      totalGross: 0,
-    };
+    const { latestVersion, ...rest } = estimate;
+    if (!latestVersion) {
+      return { ...rest, latestVersion: null };
+    }
+    const { totalNet, totalGross, ...version } = latestVersion;
     return {
-      ...estimate,
+      ...rest,
       latestVersion: {
-        ...estimate.latestVersion,
-        ...totals,
+        ...version,
+        totalNet: Number(totalNet),
+        totalGross: Number(totalGross),
       },
     };
   });

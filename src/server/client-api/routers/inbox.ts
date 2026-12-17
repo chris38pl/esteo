@@ -5,6 +5,7 @@ import {
   getNotificationsList,
   markNotificationAsRead,
 } from "@/features/notifications/server/get-notifications";
+import { reconcileStaleInvitationNotifications } from "@/features/notifications/server/reconcile-invitation-notifications";
 import {
   inboxListSchema,
   inboxMarkReadResultSchema,
@@ -28,6 +29,8 @@ export const inboxRouter = router({
     )
     .output(inboxListSchema)
     .query(async ({ ctx, input }) => {
+      // Same as opening the panel on the web: resolve stale invitations before listing.
+      await reconcileStaleInvitationNotifications(ctx.user.id);
       const { items, nextCursor } = await getNotificationsList({
         userId: ctx.user.id,
         actionRequiredOnly: input?.actionRequiredOnly,

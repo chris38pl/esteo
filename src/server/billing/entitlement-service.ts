@@ -9,6 +9,7 @@ import {
 } from "@/server/billing/addon-catalog";
 import { resolvePlanLimits, type PlanLimits } from "@/server/billing/plan-catalog";
 import {
+  countEstimatesCreatedInPeriod,
   currentPeriodKey,
   getWorkspaceMeterUsage,
   reconcileEstimateUsageAggregate,
@@ -152,20 +153,34 @@ export async function getFeatureState(
 export const getWorkspaceEntitlements = cache(
   async (workspaceId: string): Promise<WorkspaceEntitlements> => {
     const periodKey = currentPeriodKey();
-    await reconcileEstimateUsageAggregate(workspaceId, periodKey);
 
-    const [{ plan, planVersion }, effectiveStatus, estimatesThisMonth, aiCallsThisMonth, seats, addonRows] =
-      await Promise.all([
-        loadWorkspacePlan(workspaceId),
-        getWorkspaceEffectiveStatus(workspaceId),
-        getWorkspaceMeterUsage(workspaceId, "ESTIMATE_CREATED", periodKey),
-        getWorkspaceMeterUsage(workspaceId, "AI_ASSISTANT_CALL", periodKey),
-        getSeatUsage(workspaceId),
-        prisma.workspaceAddon.findMany({
-          where: { workspaceId, status: "ACTIVE", quantity: { gt: 0 } },
-          select: { addonKey: true, quantity: true },
-        }),
-      ]);
+    const [
+      { plan, planVersion },
+      effectiveStatus,
+      recordedEstimates,
+      createdEstimates,
+      aiCallsThisMonth,
+      seats,
+      addonRows,
+    ] = await Promise.all([
+      loadWorkspacePlan(workspaceId),
+      getWorkspaceEffectiveStatus(workspaceId),
+      getWorkspaceMeterUsage(workspaceId, "ESTIMATE_CREATED", periodKey),
+      countEstimatesCreatedInPeriod(workspaceId, periodKey),
+      getWorkspaceMeterUsage(workspaceId, "AI_ASSISTANT_CALL", periodKey),
+      getSeatUsage(workspaceId),
+      prisma.workspaceAddon.findMany({
+        where: { workspaceId, status: "ACTIVE", quantity: { gt: 0 } },
+        select: { addonKey: true, quantity: true },
+      }),
+    ]);
+
+    // The meter can lag behind the estimate rows. Reading both in the same wave gives the
+    // reconciled count without an extra round trip; the healing write runs only on drift.
+    if (createdEstimates > recordedEstimates) {
+      await reconcileEstimateUsageAggregate(workspaceId, periodKey);
+    }
+    const estimatesThisMonth = Math.max(recordedEstimates, createdEstimates);
 
     const baseLimits = resolvePlanLimits(plan, planVersion);
     const addonDeltas = resolveAddonDeltas(plan, addonRows);

@@ -41,9 +41,9 @@ export async function loadEstimatesForListPage(
     .map((estimate) => estimate.estimateRequest?.id)
     .filter((id): id is string => Boolean(id));
 
-  const propertyRows =
+  const [propertyRows, userEmails] = await Promise.all([
     requestIds.length > 0
-      ? await prisma.documentFieldValue.findMany({
+      ? prisma.documentFieldValue.findMany({
           where: {
             workspaceId,
             documentType: BusinessDocumentType.ESTIMATE_REQUEST,
@@ -51,14 +51,14 @@ export async function loadEstimatesForListPage(
             fieldKey: "property_type",
           },
         })
-      : [];
+      : Promise.resolve([]),
+    resolveUserEmailsByIds(
+      estimates.map((estimate) => estimate.latestVersion?.createdByUserId),
+    ),
+  ]);
 
   const propertyByRequestId = new Map(
     propertyRows.map((row) => [row.documentId, readTypedFieldValue(row)]),
-  );
-
-  const userEmails = await resolveUserEmailsByIds(
-    estimates.map((estimate) => estimate.latestVersion?.createdByUserId),
   );
 
   return estimates.map((estimate) => {
