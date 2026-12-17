@@ -50,6 +50,7 @@
     "test:staging-attachments": "tsx scripts/verify-staging-attachments.ts",
     "test:async-thumbnail-helpers": "tsx scripts/test-async-thumbnail-helpers.ts",
     "test:compare-estimate-versions": "tsx scripts/verify-compare-estimate-versions.ts",
+    "test:assistant": "tsx src/features/estimates/lib/assistant/assistant.test.ts",
     "test:derive-estimate-workflow": "tsx scripts/verify-derive-estimate-workflow-status.ts",
     "test:estimate-pdf-size": "tsx scripts/verify-estimate-pdf-size.ts",
     "voice-intake:benchmark": "tsx scripts/voice-intake-benchmark/run-benchmark.mjs",

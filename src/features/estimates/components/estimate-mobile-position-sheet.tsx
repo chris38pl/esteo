@@ -11,6 +11,7 @@ import {
   Hash,
   Percent,
   Receipt,
+  Sparkles,
   Tag,
   Trash2,
   X,
@@ -28,6 +29,7 @@ import { DecimalInput, PercentInput } from "@/components/ui/decimal-input";
 import { calculateLineItem } from "@/features/estimates/lib/calculate-estimate";
 import { roundEstimateDecimal } from "@/features/estimates/lib/estimate-decimals";
 import { formatEstimateCurrency } from "@/features/estimates/lib/format-estimate-currency";
+import { useAssistantRowState } from "./estimate-ai-row-state-context";
 import { unitPriceFromBase } from "@/features/estimates/lib/margin-pricing";
 import type { AutoSaveStatus } from "@/features/estimates/hooks/use-estimate-autosave";
 import { devTime, devTimeEnd, devPerfLog } from "@/features/estimates/lib/dev-perf";
@@ -136,6 +138,7 @@ export function EstimateMobilePositionSheet({
   const t = useTranslations("estimates");
   const locale = useLocale();
   const [draft, setDraft] = useState<LineItemData | null>(item);
+  const { askAboutItem } = useAssistantRowState(item?.id ?? "");
   const [isSaveInProgress, setIsSaveInProgress] = useState(false);
   const [isDuplicateInProgress, setIsDuplicateInProgress] = useState(false);
   const [isDeleteInProgress, setIsDeleteInProgress] = useState(false);
@@ -439,6 +442,23 @@ export function EstimateMobilePositionSheet({
                 {isDeleteInProgress ? t("editor.mobile.removing") : t("editor.mobile.remove")}
               </Button>
             </div>
+            {askAboutItem && effectiveDraft ? (
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full gap-2"
+                onClick={async () => {
+                  if (isBusy) return;
+                  await onPersistItem(effectiveDraft.id, draftPayload());
+                  onOpenChange(false);
+                  askAboutItem(effectiveDraft.name);
+                }}
+                disabled={isBusy}
+              >
+                <Sparkles className="size-4" />
+                {t("ai.askAboutItem")}
+              </Button>
+            ) : null}
             <div className="flex w-full gap-2">
               <Button
                 type="button"

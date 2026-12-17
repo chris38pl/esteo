@@ -2,7 +2,7 @@ import {
   compareEstimateVersions,
   type VersionComparisonSummary,
 } from "@/features/estimates/lib/compare-estimate-versions";
-import type { EstimateVersionSnapshot } from "@/features/estimates/lib/estimate-agent-types";
+import type { EstimateVersionSnapshot } from "@/features/estimates/lib/compare-estimate-versions";
 
 const snapshot: EstimateVersionSnapshot = {
   marginPercent: 0,

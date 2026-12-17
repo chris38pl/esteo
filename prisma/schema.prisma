@@ -185,6 +185,24 @@ enum EstimateAiMessageRole {
   ASSISTANT
 }
 
+/// What the assistant returned for a turn.
+enum EstimateAiResponseType {
+  PATCH
+  ANSWER
+  CLARIFY
+}
+
+/// Lifecycle of an assistant proposal (only set when responseType = PATCH).
+enum EstimateAiProposalStatus {
+  PENDING
+  APPLIED
+  PARTIALLY_APPLIED
+  REJECTED
+  SUPERSEDED
+  STALE
+  UNDONE
+}
+
 enum AvatarSource {
   CLERK
   PRESET
@@ -1379,14 +1397,38 @@ model EstimateRevision {
 model EstimateAiMessage {
   id           String                @id @default(cuid())
   versionId    String
+  /// Always set for rows written by assistant v2; backfilled from the version for older rows.
+  workspaceId  String?
+  /// Author of a USER row, or the user whose turn produced an ASSISTANT row.
+  userId       String?
   role         EstimateAiMessageRole
   content      String                @db.Text
   proposalJson Json?
-  createdAt    DateTime              @default(now())
+
+  responseType            EstimateAiResponseType?
+  proposalStatus          EstimateAiProposalStatus?
+  /// Indexes into the stored proposal operations that were applied.
+  appliedOperationIndexes Json?
+  appliedRevisionId       String?
+  resolvedAt              DateTime?
+  resolvedByUserId        String?
+
+  model          String?
+  promptVersion  String?
+  inputTokens    Int?
+  outputTokens   Int?
+  latencyMs      Int?
+  repairAttempts Int?
+  /// 1 = helpful, -1 = not helpful.
+  feedback       Int?
+
+  createdAt DateTime @default(now())
 
   version EstimateVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
 
   @@index([versionId, createdAt])
+  @@index([workspaceId, createdAt])
+  @@index([userId, createdAt])
 }
 
 /// Internal threaded notes on an estimate (top-level + one-level replies).

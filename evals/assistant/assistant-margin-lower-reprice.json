@@ -1,0 +1,139 @@
+{
+  "id": "assistant-margin-lower-reprice",
+  "name": "margin: lower markup 15 -> 10% with reprice, not a percent budget cut",
+  "locale": "pl",
+  "quick": false,
+  "critical": false,
+  "workspace": {
+    "industry": "ELECTRICAL",
+    "companyDescription": "Instalacje elektryczne w lokalach usługowych i biurach.",
+    "subscriptionPlan": "PRO",
+    "rules": [],
+    "systemRules": {
+      "rounding": true,
+      "units": true
+    }
+  },
+  "currency": "PLN",
+  "estimateSnapshot": {
+    "marginPercent": 15,
+    "sections": [
+      {
+        "id": "sec-el-okablowanie",
+        "title": "Okablowanie",
+        "sortOrder": 0,
+        "items": [
+          {
+            "id": "it-el-bruzdy",
+            "name": "Wykucie bruzd pod przewody",
+            "unit": "mb",
+            "quantity": 120,
+            "unitPrice": 12,
+            "vatRate": 0.23,
+            "sortOrder": 0
+          },
+          {
+            "id": "it-el-przewody",
+            "name": "Ułożenie przewodów YDYp 3x2,5",
+            "unit": "mb",
+            "quantity": 250,
+            "unitPrice": 9,
+            "vatRate": 0.23,
+            "sortOrder": 1
+          },
+          {
+            "id": "it-el-puszki",
+            "name": "Montaż puszek podtynkowych",
+            "unit": "szt.",
+            "quantity": 45,
+            "unitPrice": 14,
+            "vatRate": 0.23,
+            "sortOrder": 2
+          }
+        ]
+      },
+      {
+        "id": "sec-el-osprzet",
+        "title": "Osprzęt",
+        "sortOrder": 1,
+        "items": [
+          {
+            "id": "it-el-gniazdo-poj",
+            "name": "Montaż gniazda pojedynczego",
+            "unit": "szt.",
+            "quantity": 18,
+            "unitPrice": 35,
+            "vatRate": 0.23,
+            "sortOrder": 0
+          },
+          {
+            "id": "it-el-gniazdo-podw",
+            "name": "Montaż gniazda podwójnego",
+            "unit": "szt.",
+            "quantity": 10,
+            "unitPrice": 45,
+            "vatRate": 0.23,
+            "sortOrder": 1
+          },
+          {
+            "id": "it-el-lacznik",
+            "name": "Montaż łącznika oświetlenia",
+            "unit": "szt.",
+            "quantity": 12,
+            "unitPrice": 30,
+            "vatRate": 0.23,
+            "sortOrder": 2
+          },
+          {
+            "id": "it-el-lampa",
+            "name": "Montaż punktu oświetleniowego",
+            "unit": "szt.",
+            "quantity": 9,
+            "unitPrice": 40,
+            "vatRate": 0.23,
+            "sortOrder": 3
+          }
+        ]
+      },
+      {
+        "id": "sec-el-rozdzielnica",
+        "title": "Rozdzielnica",
+        "sortOrder": 2,
+        "items": [
+          {
+            "id": "it-el-rozdzielnica",
+            "name": "Montaż rozdzielnicy z zabezpieczeniami",
+            "unit": "kpl.",
+            "quantity": 1,
+            "unitPrice": 1800,
+            "vatRate": 0.23,
+            "sortOrder": 0
+          }
+        ]
+      }
+    ]
+  },
+  "userMessage": "Obniż narzut do 10%",
+  "expectations": {
+    "responseType": [
+      "patch"
+    ],
+    "allowedTouchedItemIds": [],
+    "forbiddenOps": [
+      "add_item",
+      "update_item",
+      "delete_item"
+    ],
+    "requiredOps": [
+      {
+        "op": "set_margin"
+      }
+    ],
+    "targetMustBeNull": true,
+    "expectedMargin": {
+      "value": 10,
+      "mode": "reprice"
+    },
+    "maxOperations": 1
+  }
+}

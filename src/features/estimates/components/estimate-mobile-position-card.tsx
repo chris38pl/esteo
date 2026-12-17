@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { calculateLineItem } from "@/features/estimates/lib/calculate-estimate";
 import { formatEstimateCurrency, formatEstimateDecimal } from "@/features/estimates/lib/format-estimate-currency";
 import { cn } from "@/lib/utils";
+import { assistantRowClassName, useAssistantRowState } from "./estimate-ai-row-state-context";
 import type { LineItemData } from "./estimate-line-item-row";
 
 interface EstimateMobilePositionCardProps {
@@ -25,6 +26,7 @@ function EstimateMobilePositionCardComponent({
 }: EstimateMobilePositionCardProps) {
   const t = useTranslations("estimates");
   const locale = useLocale();
+  const { preview: aiPreview, highlighted: aiHighlighted } = useAssistantRowState(item.id);
   const calc = calculateLineItem({
     quantity: item.quantity,
     unitPrice: item.unitPrice,
@@ -43,7 +45,9 @@ function EstimateMobilePositionCardComponent({
       className={cn(
         "group relative border-b border-border/40 last:border-b-0",
         "transition-colors active:bg-muted/20",
+        assistantRowClassName(aiPreview, aiHighlighted),
       )}
+      data-ai-preview={aiPreview?.kind}
     >
       <button
         type="button"

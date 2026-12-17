@@ -2,6 +2,18 @@
   "scenarioIds": [
     "assistant-template-price-consistency",
     "assistant-template-consistency",
-    "assistant-no-snapshot-fallback"
+    "assistant-no-snapshot-fallback",
+    "assistant-add-template-price",
+    "assistant-remove-named-item",
+    "assistant-edit-quantity",
+    "assistant-edit-unit-price",
+    "assistant-edit-ambiguous-socket",
+    "assistant-budget-gross-target",
+    "assistant-budget-percent-down",
+    "assistant-margin-raise-reprice",
+    "assistant-answer-why-expensive",
+    "assistant-history-pronoun-price",
+    "assistant-injection-item-name",
+    "assistant-completeness-bathroom"
   ]
 }

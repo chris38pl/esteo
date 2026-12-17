@@ -87,9 +87,11 @@ import {
   unitPriceFromBase,
 } from "@/features/estimates/lib/margin-pricing";
 import type {
-  AiMessageClient,
-} from "@/features/estimates/lib/serialize-ai-messages";
-import type { ProposeEditResult } from "@/features/estimates/lib/estimate-agent-types";
+  AssistantMessageClient,
+  AssistantUsageClient,
+} from "@/features/estimates/lib/assistant/assistant-types";
+import { useEstimateAssistant } from "@/features/estimates/hooks/use-estimate-assistant";
+import { AssistantRowStateProvider } from "./estimate-ai-row-state-context";
 import { isEstimateVersionContentEditable, hasActiveSendJob, isEstimateVersionArchived } from "@/features/estimates/lib/version-mutability";
 import type { WorkspaceIndustry } from "@prisma/client";
 import { useEstimateSendPolling } from "@/features/estimates/hooks/use-estimate-send-polling";
@@ -116,8 +118,8 @@ interface EstimateEditorProps {
     templateName: string | null;
   } | null;
   investmentPropertyType?: string | null;
-  initialAiMessages?: AiMessageClient[];
-  initialPendingEdit?: ProposeEditResult | null;
+  initialAiMessages?: AssistantMessageClient[];
+  initialAiUsage?: AssistantUsageClient;
   isPinned?: boolean;
   userEmailsById?: Record<string, string>;
   initialNotes?: EstimateNoteClient[];
@@ -190,7 +192,7 @@ export function EstimateEditor({
   configurationSource = null,
   investmentPropertyType = null,
   initialAiMessages = [],
-  initialPendingEdit = null,
+  initialAiUsage = { remaining: null, max: null },
   isPinned = false,
   userEmailsById = {},
   initialNotes = [],
@@ -558,6 +560,32 @@ export function EstimateEditor({
       router.refresh();
     },
     [applyVersionTree, router],
+  );
+
+  const openAiPanel = useCallback(() => setShowAiPanel(true), []);
+
+  const assistant = useEstimateAssistant({
+    versionId: activeVersionId,
+    workspaceId: estimate.workspaceId,
+    workspaceSlug,
+    estimateId: estimate.id,
+    locale,
+    initialMessages: initialAiMessages,
+    initialUsage: initialAiUsage,
+    maxUndoSteps,
+    availableUndoSteps,
+    readOnly: isVersionReadOnly,
+    ensureSaved: ensureSavedBeforePdfExport,
+    onVersionMutated: handleAiMutation,
+    onOpenPanel: openAiPanel,
+  });
+
+  const askAiAboutItem = useCallback(
+    (itemName: string) => {
+      assistant.compose(t("ai.askAboutItemPrompt", { name: itemName }));
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [assistant.compose, t],
   );
 
   const triggerSave = useCallback(() => {
@@ -945,6 +973,12 @@ export function EstimateEditor({
     : null;
 
   return (
+    <AssistantRowStateProvider
+      pending={assistant.pending}
+      selectedIndexes={assistant.selectedIndexes}
+      highlighted={assistant.highlightedItemIds}
+      askAboutItem={!isVersionReadOnly && activeVersionId ? askAiAboutItem : null}
+    >
     <div
       className={cn(
         "estimate-editor mx-auto min-w-0 w-full space-y-6 pb-8",
@@ -1226,19 +1260,7 @@ export function EstimateEditor({
                 } as React.CSSProperties
               }
             >
-              <EstimateAiPanel
-                versionId={activeVersionId ?? ""}
-                workspaceId={estimate.workspaceId}
-                workspaceSlug={workspaceSlug}
-                estimateId={estimate.id}
-                locale={locale}
-                maxUndoSteps={maxUndoSteps}
-                availableUndoSteps={availableUndoSteps}
-                readOnly={isVersionReadOnly}
-                onApproved={handleAiMutation}
-                initialMessages={initialAiMessages}
-                initialPendingEdit={initialPendingEdit}
-              />
+              <EstimateAiPanel assistant={assistant} />
             </div>
           ) : null}
         </div>
@@ -1277,19 +1299,10 @@ export function EstimateEditor({
           onOpenChange={setShowAiPanel}
           hideTrigger={mobilePositionSheetOpen}
           suppressed={isPdfPreviewOpen}
-          versionId={activeVersionId}
-          workspaceId={estimate.workspaceId}
-          workspaceSlug={workspaceSlug}
-          estimateId={estimate.id}
-          locale={locale}
-          maxUndoSteps={maxUndoSteps}
-          availableUndoSteps={availableUndoSteps}
-          readOnly={isVersionReadOnly}
-          onApproved={handleAiMutation}
-          initialMessages={initialAiMessages}
-          initialPendingEdit={initialPendingEdit}
+          assistant={assistant}
         />
       ) : null}
     </div>
+    </AssistantRowStateProvider>
   );
 }

@@ -128,61 +128,89 @@ Store trace ids / model in aiMetadata (request + estimate)
 
 ---
 
-## Agentic edit flow
+## Agentic edit flow (assistant v2)
+
+The estimate assistant proposes changes to the saved estimate; nothing is written until the user approves. Audit and rationale: [2026-12-17-ai-assistant-audit.md](../diagnostics/2026-12-17-ai-assistant-audit.md).
 
 ```txt
-User sends chat message (after entitlement check)
+POST /api/estimates/assistant  (NDJSON stream: status → partial → final | error)
 ↓
-Load current estimate tree from DB → EstimateVersionSnapshot
+assistant-service.runAssistantTurn
+  requireRole MEMBER + version editable → rate limits (8/min per user, 120/h per workspace) → AI quota check
+  load version tree (AssistantSnapshot), estimate currency, last 8 messages, workspace context
 ↓
-buildEstimateAgentContext (calculate-estimate.ts totals + cost drivers)
+runEstimateAssistant (src/ai/services/run-estimate-assistant.ts)
+  streamText + Output.object(estimateAssistantTurnSchema), strict JSON schema, prompt cache key per workspace
+  → buildAssistantTurn: normalize ops → calibrate to target → impact → warnings
+  → one repair pass if ops were dropped or the budget target is still missed by > 5%
 ↓
-detectEditIntent + parseFinancialTarget + deriveRecommendedStrategy
+store user + assistant messages (PATCH/PENDING, ANSWER, CLARIFY) with metrics; earlier PENDING → SUPERSEDED
 ↓
-buildEstimateAgentPrompt (financial snapshot, intent, target, strategy, constraints, compact tree)
+UI review card: before/after/difference, target line, Added/Changed/Removed with old → new,
+per-row checkboxes (partial acceptance), row highlighting in the table, Apply / Refine / Reject
 ↓
-generateObject → EstimateAgentPatch
-↓
-simulateAgentPatch (in-memory applyPatchToSnapshot + recalc)
-↓
-validateAgentPatch → non-blocking warnings
-↓
-UI: gross before/after/diff, target progress, warnings
-↓
-User: Approve | Reject
-↓
-On approve: applyPatch in transaction, undo snapshot, increment usage
+applyAssistantProposalAction(messageId, operationIndexes)
+  server reloads the proposal from DB (client sends only ids), stale check per operation,
+  saveRevision (undo) + persistSnapshotDiff + syncVersionTotals in one transaction,
+  status APPLIED / PARTIALLY_APPLIED; usage counts only proposals (patch turns)
 ```
 
-### Financial snapshot and guidance
+### Response types
 
-Implemented under `src/features/estimates/lib/`:
+| Type | When | UI |
+| --- | --- | --- |
+| `patch` | The request changes the estimate | Review card with checkboxes |
+| `answer` | A question; no change | Text bubble |
+| `clarify` | Ambiguous (e.g. two items match "gniazdko") | Question + 2-4 option chips. A patch with no valid operations but options is turned into `clarify` |
 
-| Module | Role |
-| --- | --- |
-| `estimate-agent-types.ts` | `EditIntent`, `RecommendedStrategy`, `EditConstraints`, `EstimateAgentContext`, `ProposeEditResult` |
-| `build-estimate-agent-context.ts` | Section shares, top cost drivers, summary totals via `calculateEstimate` |
-| `build-compact-estimate-tree.ts` | Minimal tree for LLM (ids, qty, unitPrice - no sortOrder/vatRate in prompt) |
-| `detect-edit-intent.ts` | Deterministic PL/EN patterns |
-| `parse-financial-target.ts` | Absolute amounts (35k, 35 tys) and % adjustments |
-| `derive-recommended-strategy.ts` | Maps intent + target gap → strategy |
-| `build-agent-edit-guidance.ts` | Orchestrates guidance for `proposeEdit` |
+### Budget targets
 
-Prompt blocks: `src/ai/lib/format-estimate-agent-prompt-blocks.ts` - assembled in [`buildEstimateAgentPrompt`](../../src/ai/prompts/estimate-agent.ts).
+The model chooses **which** prices to change; [`calibrate-to-target.ts`](../../src/features/estimates/lib/assistant/calibrate-to-target.ts) decides **how much**. It scales every proposed price change by one factor (binary search on real totals) so the total lands on the target, caps each price at −50% / +40%, keeps whole-number prices whole, and solves the margin instead when the only change is a repricing `set_margin`. The target comes from [`parse-budget-target.ts`](../../src/features/estimates/lib/assistant/parse-budget-target.ts) when the wording is recognised (exact arithmetic), else from the model. Margin and item-level requests ("narzut 25%", "cena 350 zł") never carry a budget target.
 
-### Simulation and validation
+### Modules
 
 | Module | Role |
 | --- | --- |
-| `apply-patch-to-snapshot.ts` | In-memory patch (mirrors DB `applyPatch` rules) |
-| `simulate-agent-patch.ts` | Before/after net and gross |
-| `validate-agent-patch.ts` | Warnings from `DEFAULT_EDIT_CONSTRAINTS` + target miss |
+| `src/ai/schemas/estimate-assistant-turn.ts` | Flat, nullable operation schema (OpenAI strict mode) |
+| `src/ai/prompts/estimate-assistant.ts` | System prompt (`ESTIMATE_ASSISTANT_PROMPT_VERSION`), estimate state table with ids, VAT and cost drivers, history with proposal status |
+| `lib/assistant/normalize-operations.ts` | Drops unknown ids, no-op and conflicting operations; section VAT default |
+| `lib/assistant/apply-operations.ts` | In-memory apply (same rules as the DB write) |
+| `lib/assistant/calibrate-to-target.ts` | Deterministic budget calibration |
+| `lib/assistant/simulate.ts` | Totals, per-operation deltas, selection totals |
+| `lib/assistant/validate-proposal.ts` | Non-blocking warnings (price jump, VAT mismatch, target missed, large deletion) |
+| `lib/assistant/staleness.ts` | Per-operation stale check against the current DB state |
+| `server/assistant-service.ts` | Turn, apply, reject, rate, undo hooks |
+| `hooks/use-estimate-assistant.ts` | Client state: stream, pending proposal, selection, highlight, undo |
 
-Deferred: multi-agent flows, planner/executor, LLM-based intent detection, Langfuse hard-reject.
+### Model and observability
+
+- Default model `gpt-4.1`; override with env `ESTIMATE_ASSISTANT_MODEL` (and `ESTIMATE_ASSISTANT_REASONING_EFFORT` for reasoning models).
+- Each turn logs one `[estimate-assistant] turn` line with metrics only (model, prompt version, tokens, cached tokens, latency, repairs, response type, intent, operation and warning counts). No estimate or user text is logged.
+- `EstimateAiMessage` stores the same metrics plus `proposalStatus`, `appliedOperationIndexes`, `feedback` (👍/👎), so acceptance rate and partial acceptance can be queried:
+
+```sql
+SELECT "promptVersion",
+       count(*) FILTER (WHERE "responseType" = 'PATCH')                                   AS proposals,
+       count(*) FILTER (WHERE "proposalStatus" IN ('APPLIED','PARTIALLY_APPLIED'))         AS applied,
+       count(*) FILTER (WHERE "proposalStatus" = 'PARTIALLY_APPLIED')                      AS partial,
+       count(*) FILTER (WHERE "proposalStatus" = 'UNDONE')                                 AS undone,
+       count(*) FILTER (WHERE feedback = -1)                                                AS thumbs_down,
+       percentile_cont(0.5) WITHIN GROUP (ORDER BY "latencyMs")                             AS p50_ms
+FROM "EstimateAiMessage"
+WHERE role = 'ASSISTANT' AND "createdAt" > now() - interval '30 days'
+GROUP BY 1;
+```
+
+### Tests and evals
+
+- `npm run test:assistant` — deterministic tests (normalisation, apply, calibration, staleness, validation, target parsing, prompt layout). No network.
+- `npm run eval:assistant[:quick]` — the production runner on fixtures in `evals/assistant/` (33 scenarios: add, remove, edit, budget, margin, answer, history, prompt injection, completeness). `--models=a,b` compares models (pass rate, p50/p95 latency, cost per 100 turns).
+
+Rules:
 
 - **Never auto-apply** agent changes without explicit approval.
-- Manual edits between agent turns remain in DB; next prompt reloads fresh state.
-- Undo stack (see product doc): FREE 1 step, PRO/BUSINESS 3 steps - persist snapshots (recommend `EstimateRevision` or compact JSON stack per estimate version).
+- Manual edits between agent turns remain in DB; next prompt reloads fresh state. A proposal whose items changed since it was made is marked stale instead of being applied.
+- Undo stack: FREE 1 step, PRO/BUSINESS 3 steps (`EstimateRevision`).
 
 ---
 

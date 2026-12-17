@@ -1,5 +1,22 @@
-import type { EstimateVersionSnapshot } from "@/features/estimates/lib/estimate-agent-types";
 import type { VersionTreeClient } from "@/features/estimates/lib/serialize-estimate";
+
+export type EstimateVersionSnapshot = {
+  marginPercent: number;
+  sections: Array<{
+    id: string;
+    title: string;
+    sortOrder: number;
+    items: Array<{
+      id: string;
+      name: string;
+      unit?: string | null;
+      quantity: number;
+      unitPrice: number;
+      vatRate: number;
+      sortOrder: number;
+    }>;
+  }>;
+};
 
 export type VersionComparisonSummary = {
   baseVersionNumber: number;

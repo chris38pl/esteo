@@ -697,14 +697,19 @@ export async function reorderItems(
 // Revisions (undo snapshots)
 // ---------------------------------------------------------------------------
 
-export async function saveRevision(input: {
-  versionId: string;
-  workspaceId: string;
-  userId: string;
-  source: "AI_APPROVED" | "MANUAL";
-  maxRetainSteps?: number;
-}): Promise<void> {
-  const version = await prisma.estimateVersion.findUniqueOrThrow({
+export async function saveRevision(
+  input: {
+    versionId: string;
+    workspaceId: string;
+    userId: string;
+    source: "AI_APPROVED" | "MANUAL";
+    maxRetainSteps?: number;
+  },
+  /** Pass to save the revision in the same transaction as the change it protects. */
+  existingTx?: Prisma.TransactionClient,
+): Promise<{ revisionId: string }> {
+  const db = existingTx ?? prisma;
+  const version = await db.estimateVersion.findUniqueOrThrow({
     where: { id: input.versionId },
     include: {
       sections: {
@@ -738,8 +743,8 @@ export async function saveRevision(input: {
     })),
   };
 
-  await prisma.$transaction(async (tx) => {
-    await tx.estimateRevision.create({
+  const write = async (tx: Prisma.TransactionClient) => {
+    const created = await tx.estimateRevision.create({
       data: {
         versionId: input.versionId,
         workspaceId: input.workspaceId,
@@ -747,6 +752,7 @@ export async function saveRevision(input: {
         source: input.source,
         createdByUserId: input.userId,
       },
+      select: { id: true },
     });
 
     const revisions = await tx.estimateRevision.findMany({
@@ -761,7 +767,11 @@ export async function saveRevision(input: {
         where: { id: { in: toDelete.map((r) => r.id) } },
       });
     }
-  });
+
+    return { revisionId: created.id };
+  };
+
+  return existingTx ? write(existingTx) : prisma.$transaction(write);
 }
 
 export async function countRevisions(versionId: string): Promise<number> {

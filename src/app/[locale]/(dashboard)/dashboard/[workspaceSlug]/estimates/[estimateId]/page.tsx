@@ -25,14 +25,9 @@ import {
 import { getIndustryOptionLabel } from "@/features/estimate-requests/config/industry-option-labels";
 import { listDocumentFieldValues } from "@/features/industry-fields/server/repository";
 import { readTypedFieldValue } from "@/features/industry-fields/server/map-field-value";
-import {
-  deriveInitialPendingEdit,
-  serializeAiMessages,
-} from "@/features/estimates/lib/serialize-ai-messages";
-import {
-  getLatestAiApprovedRevisionAt,
-  listAiMessagesByVersionId,
-} from "@/features/estimates/server/ai-messages-repository";
+import { serializeAssistantMessages } from "@/features/estimates/lib/assistant/serialize-assistant-messages";
+import { listAiMessagesByVersionId } from "@/features/estimates/server/ai-messages-repository";
+import { getAssistantUsage } from "@/features/estimates/server/assistant-service";
 import { serializeEstimateActivityLogs } from "@/features/estimates/lib/serialize-estimate-activity";
 import { serializeEstimateNotes } from "@/features/estimates/lib/serialize-estimate-notes";
 import { listActivityLogsByEstimateId } from "@/features/estimates/server/activity-log-repository";
@@ -162,19 +157,13 @@ export default async function EstimateEditorPage({
         )
       : null;
 
-  const aiMessageRows =
+  const [aiMessageRows, aiUsage] = await Promise.all([
     activeVersionId != null
-      ? await listAiMessagesByVersionId(activeVersionId)
-      : [];
-  const latestAiApprovedRevisionAt =
-    activeVersionId != null
-      ? await getLatestAiApprovedRevisionAt(activeVersionId)
-      : null;
-  const initialAiMessages = serializeAiMessages(aiMessageRows);
-  const initialPendingEdit = deriveInitialPendingEdit(
-    aiMessageRows,
-    latestAiApprovedRevisionAt,
-  );
+      ? listAiMessagesByVersionId(activeVersionId, resolved.workspace.id)
+      : Promise.resolve([]),
+    getAssistantUsage(resolved.workspace.id),
+  ]);
+  const initialAiMessages = serializeAssistantMessages(aiMessageRows);
 
   const pinned = await isEstimatePinned({
     userId: user.id,
@@ -260,7 +249,7 @@ export default async function EstimateEditorPage({
         configurationSource={configurationSource}
         investmentPropertyType={investmentPropertyType}
         initialAiMessages={initialAiMessages}
-        initialPendingEdit={initialPendingEdit}
+        initialAiUsage={aiUsage}
         isPinned={pinned}
         userEmailsById={userEmailsById}
         initialNotes={initialNotes}

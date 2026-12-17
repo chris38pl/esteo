@@ -51,7 +51,7 @@ export function EstimateAiFloating({
           aria-label={t("editor.aiAssistant")}
         >
           <EstimateAiPanel
-            {...panelProps}
+            assistant={panelProps.assistant}
             onClose={() => onOpenChange(false)}
             className="estimate-ai-panel--floating max-h-[min(70dvh,calc(100dvh-6rem))] shadow-xl"
           />

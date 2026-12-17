@@ -746,34 +746,129 @@
     "profitabilityRate": "Profitability"
   },
   "ai": {
-    "placeholder": "Ask AI to modify the estimate…",
-    "panelHint": "Fast edits for this estimate",
+    "placeholder": "Describe what to change in the estimate…",
+    "placeholderRefine": "Describe what to adjust in the proposal…",
+    "panelHint": "It proposes, you decide",
     "send": "Send",
+    "stop": "Stop",
     "recordPrompt": "Dictate prompt",
     "stopRecording": "Stop recording",
-    "thinking": "Thinking…",
-    "proposed": "Proposed changes ready",
-    "approve": "Approve",
     "reject": "Reject",
     "undo": "Undo",
+    "undoDone": "Last AI change undone",
     "upgradeForMore": "Upgrade for more",
     "undoTooltipFree": "Free plan: 1 undo step. Upgrade to Pro or Business for 3.",
     "undoTooltipPaid": "Undo up to {steps} steps",
     "noUndoAvailable": "No AI changes to undo.",
-    "limitReached": "Monthly AI limit reached.",
-    "callsLeft": "{remaining} / {max} calls left",
-    "emptyHint": "Ask the AI to modify the estimate. E.g. \"Add 5 electrical outlets\" or \"Increase margin to 25%\".",
-    "proposedReasoning": "Here are the proposed changes. Review and approve or reject.",
-    "impactBefore": "Gross before: {gross}",
-    "impactAfter": "Gross after changes: {gross}",
-    "impactDiff": "Gross difference: {diff}",
-    "targetProgress": "Target: {target} - after changes: ~{after}",
-    "warnings": {
-      "unit_price_change_exceeds_limit": "Unit price increase on \"{itemName}\" exceeds {limitPercent}% (+{changePercent}%).",
-      "target_gross_missed": "Simulated gross ({afterGross}) is more than 15% away from target ({targetGross}).",
-      "large_value_deleted": "Deletions remove about {deletedPercent}% of gross value.",
-      "budget_price_only_large_gap": "Large budget gap but changes only update existing lines — consider scope additions.",
-      "too_many_price_updates": "Budget adjustment changes unit prices on {count} lines (limit {limit})."
+    "limitReached": "Monthly AI proposal limit reached.",
+    "usageTooltip": "{remaining} of {max} change proposals left this month. Questions and answers do not count.",
+    "emptyHint": "Describe a change and the assistant will list the edits for you to approve. Nothing is saved without your approval.",
+    "refinePrefix": "Adjust the proposal: ",
+    "appliedToast": "{count, plural, one {Applied 1 change} other {Applied # changes}}",
+    "staleProposal": "The estimate changed since this proposal was made. Ask the assistant again.",
+    "legacyProposal": "older assistant version",
+    "askAboutItem": "Ask AI about this item",
+    "askAboutItemPrompt": "Item \"{name}\": ",
+    "rowPreview": {
+      "update": "AI proposes changing this item",
+      "delete": "AI proposes removing this item",
+      "move": "AI proposes moving this item"
+    },
+    "suggestions": {
+      "complete": "Check if anything is missing",
+      "cheaper": "Lower the estimate by 10%",
+      "margin": "Raise the markup to 25%",
+      "explain": "What drives the cost the most?"
+    },
+    "steps": {
+      "reading": "Reading the estimate…",
+      "planning": "Preparing changes…",
+      "checking": "Checking the result…",
+      "repairing": "Fixing the proposal…",
+      "saving": "Saving…"
+    },
+    "opLabels": {
+      "add_item": "Add",
+      "update_item": "Change",
+      "delete_item": "Remove",
+      "add_section": "New section",
+      "rename_section": "Section name",
+      "move_item": "Move",
+      "set_margin": "Markup"
+    },
+    "fields": {
+      "name": "Name",
+      "unit": "Unit",
+      "quantity": "Quantity",
+      "unitPrice": "Unit price",
+      "vat": "VAT",
+      "section": "Section"
+    },
+    "card": {
+      "title": "Proposed changes",
+      "before": "Before",
+      "after": "After",
+      "gross": "gross",
+      "net": "net",
+      "difference": "Difference",
+      "targetHit": "Target {target} reached",
+      "targetMissed": "Target {target}: off by {gap}",
+      "marginLine": "Markup {from}% → {to}%",
+      "groups": {
+        "added": "Added",
+        "changed": "Changed",
+        "removed": "Removed"
+      },
+      "newSection": "new section",
+      "addSection": "New section \"{title}\"",
+      "renameSection": "Section renamed",
+      "margin": "Markup",
+      "marginReprice": "Costs unchanged, prices recalculated",
+      "marginKeepPrices": "Prices unchanged",
+      "assumptions": "Assumptions",
+      "applyAll": "{count, plural, one {Apply change} other {Apply all (#)}}",
+      "applySelected": "{count, plural, one {Apply 1 change} other {Apply # changes}}",
+      "refine": "Adjust",
+      "selectAll": "Select all",
+      "selectNone": "Clear selection",
+      "showChanges": "{count, plural, one {Show change} other {Show # changes}}",
+      "shortcut": "Ctrl+Enter",
+      "retry": "Ask again"
+    },
+    "status": {
+      "pending": "Awaiting decision",
+      "applied": "Applied",
+      "partially_applied": "Applied {applied} of {total}",
+      "rejected": "Rejected",
+      "superseded": "Replaced",
+      "stale": "Out of date",
+      "undone": "Undone"
+    },
+    "feedback": {
+      "up": "Good answer",
+      "down": "Bad answer"
+    },
+    "warningsV2": {
+      "unit_price_change_exceeds_limit": "The price of \"{itemName}\" rises by {changePercent}% (more than {limitPercent}%).",
+      "target_missed": "Result is {after} instead of {target} ({missPercent}% off).",
+      "large_value_deleted": "Removed items are about {deletedPercent}% of the gross total.",
+      "many_price_updates": "Prices change on {count} items (recommended max {limit}).",
+      "vat_differs_from_section": "VAT {vatPercent}% differs from this section's rate ({sectionVatPercent}%).",
+      "invalid_operations_dropped": "{count, plural, one {1 invalid change was skipped.} other {# invalid changes were skipped.}}"
+    },
+    "errors": {
+      "unauthorized": "Your session expired. Refresh the page and sign in again.",
+      "forbidden": "You do not have permission to edit this estimate.",
+      "not_editable": "This version can no longer be edited. Create a new version.",
+      "limit_reached": "Your plan's monthly AI proposal limit is reached.",
+      "rate_limited": "Too many requests at once. Try again in a moment.",
+      "invalid_input": "The message is empty or too long (max 2000 characters).",
+      "model_error": "The AI assistant is temporarily unavailable. Try again.",
+      "network": "Cannot reach the server. Try again.",
+      "save_failed": "Your latest edits could not be saved. Try again.",
+      "proposal_not_pending": "This proposal was already handled or replaced by a newer one.",
+      "invalid_selection": "Select at least one change.",
+      "unknown": "Something went wrong. Try again."
     }
   },
   "rules": {

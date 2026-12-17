@@ -6,8 +6,7 @@ import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import type { ZodError } from "zod";
 
-import type { EstimateAgentPatch } from "@/ai/schemas/estimate-agent-patch";
-import type { ProposeEditResult } from "@/features/estimates/lib/estimate-agent-types";
+import type { AssistantMessageClient } from "@/features/estimates/lib/assistant/assistant-types";
 import { computeEstimateDraftRecoveryFlags } from "@/features/estimates/lib/estimate-generation-stale";
 import { prisma } from "@/db/client";
 import type { Locale } from "@/lib/locale";
@@ -16,6 +15,7 @@ import {
   type InternalEstimateCreateInput,
 } from "@/features/estimate-requests/schemas/request";
 import { requireAuth } from "@/server/auth/require-auth";
+import { requireRole } from "@/server/permissions/require-workspace";
 import { EntitlementError, PermissionError } from "@/server/permissions/errors";
 import {
   serializeVersionWithTree,
@@ -23,13 +23,11 @@ import {
 } from "@/features/estimates/lib/serialize-estimate";
 import { updateEstimateTitleSchema, type UpdateEstimateTitleInput } from "@/features/estimates/schemas/estimate-title";
 import {
-  approveEdit,
   archiveEstimateVersion,
   autoSaveVersion,
   createInternalEstimate,
   createNewVersion,
   deleteEstimateVersion,
-  proposeEdit,
   retryEstimateDraftGeneration,
   undoLastChange,
   unarchiveEstimateVersion,
@@ -49,6 +47,12 @@ import {
 } from "./repository";
 import { serverPerfEnd, serverPerfStart } from "@/features/estimates/lib/server-perf";
 import { revalidateEstimatePaths } from "./revalidate-estimate-paths";
+import {
+  applyAssistantProposal,
+  rateAssistantMessage,
+  rejectAssistantProposal,
+  toAssistantErrorCode,
+} from "./assistant-service";
 
 // ---------------------------------------------------------------------------
 // Action result types
@@ -446,58 +450,112 @@ export async function reorderAction(input: {
 // AI assistant
 // ---------------------------------------------------------------------------
 
-export async function proposeEditAction(input: {
-  versionId: string;
-  workspaceId: string;
-  workspaceSlug: string;
-  estimateId: string;
-  message: string;
-  locale?: Locale;
-}): Promise<ActionResult<ProposeEditResult>> {
-  const locale = input.locale ?? "pl";
-  try {
-    const user = await requireAuth(locale);
-    const result = await proposeEdit({
-      versionId: input.versionId,
-      workspaceId: input.workspaceId,
-      userId: user.id,
-      message: input.message,
-      locale,
-    });
-    return { success: true, data: result };
-  } catch (error) {
-    return toActionError(error);
+type AssistantActionResult<T> =
+  | { success: true; data: T }
+  | { success: false; code: string; error: string };
+
+async function assistantActionError(
+  error: unknown,
+  locale: Locale,
+): Promise<{ success: false; code: string; error: string }> {
+  const code = toAssistantErrorCode(error);
+  if (code === "unknown") {
+    console.error("[estimate assistant action]", error);
   }
+  const t = await getTranslations({ locale, namespace: "estimates" });
+  return { success: false, code, error: t(`ai.errors.${code}`) };
 }
 
-export async function approveEditAction(input: {
+export async function applyAssistantProposalAction(input: {
   versionId: string;
   workspaceId: string;
   workspaceSlug: string;
   estimateId: string;
-  patch: EstimateAgentPatch;
+  messageId: string;
+  operationIndexes: number[];
   locale?: Locale;
-}): Promise<ActionResult<{ updatedAt: string; versionTree: VersionTreeClient | null }>> {
+}): Promise<
+  AssistantActionResult<
+    | {
+        status: "applied";
+        message: AssistantMessageClient;
+        changedItemIds: string[];
+        updatedAt: string;
+        versionTree: VersionTreeClient | null;
+      }
+    | { status: "stale"; message: AssistantMessageClient; staleIndexes: number[] }
+  >
+> {
   const locale = input.locale ?? "pl";
   try {
     const user = await requireAuth(locale);
-    const result = await approveEdit({
-      versionId: input.versionId,
+    const result = await applyAssistantProposal({
+      user,
       workspaceId: input.workspaceId,
-      userId: user.id,
-      patch: input.patch,
+      versionId: input.versionId,
+      messageId: input.messageId,
+      operationIndexes: input.operationIndexes,
     });
+    if (result.status === "stale") {
+      return { success: true, data: result };
+    }
     const rawTree = await getVersionWithTree(input.versionId, input.workspaceId);
     revalidateEstimatePaths(locale, input.workspaceSlug, input.estimateId);
     return {
       success: true,
       data: {
-        updatedAt: result.updatedAt.toISOString(),
+        ...result,
+        updatedAt: rawTree?.updatedAt.toISOString() ?? new Date().toISOString(),
         versionTree: rawTree ? serializeVersionWithTree(rawTree) : null,
       },
     };
   } catch (error) {
-    return toActionError(error);
+    return assistantActionError(error, locale);
+  }
+}
+
+export async function rejectAssistantProposalAction(input: {
+  versionId: string;
+  workspaceId: string;
+  messageId: string;
+  locale?: Locale;
+}): Promise<AssistantActionResult<AssistantMessageClient>> {
+  const locale = input.locale ?? "pl";
+  try {
+    const user = await requireAuth(locale);
+    const message = await rejectAssistantProposal({
+      user,
+      workspaceId: input.workspaceId,
+      versionId: input.versionId,
+      messageId: input.messageId,
+    });
+    return { success: true, data: message };
+  } catch (error) {
+    return assistantActionError(error, locale);
+  }
+}
+
+export async function rateAssistantMessageAction(input: {
+  versionId: string;
+  workspaceId: string;
+  messageId: string;
+  feedback: 1 | -1 | null;
+  locale?: Locale;
+}): Promise<AssistantActionResult<void>> {
+  const locale = input.locale ?? "pl";
+  try {
+    const user = await requireAuth(locale);
+    const feedback = input.feedback === 1 || input.feedback === -1 ? input.feedback : null;
+    await rateAssistantMessage({
+      user,
+      workspaceId: input.workspaceId,
+      versionId: input.versionId,
+      messageId: input.messageId,
+      feedback,
+    });
+    return { success: true, data: undefined };
+  } catch (error) {
+    return assistantActionError(error, locale);
   }
 }
 
@@ -511,6 +569,7 @@ export async function undoChangeAction(input: {
   const locale = input.locale ?? "pl";
   try {
     const user = await requireAuth(locale);
+    await requireRole(user, input.workspaceId, "MEMBER");
     await undoLastChange({
       versionId: input.versionId,
       workspaceId: input.workspaceId,

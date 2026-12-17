@@ -1,6 +1,6 @@
 import { zodSchema } from "ai";
 import { estimateDraftOutputSchema } from "../src/ai/schemas/estimate-draft-output.ts";
-import { estimateAgentPatchSchema } from "../src/ai/schemas/estimate-agent-patch.ts";
+import { estimateAssistantTurnSchema } from "../src/ai/schemas/estimate-assistant-turn.ts";
 import { voiceIntakeExtractionSchema } from "../src/ai/schemas/voice-intake-extraction.ts";
 
 function assertRequiredIncludesAllProperties(jsonSchema, label) {
@@ -32,12 +32,12 @@ function assertRequiredIncludesAllProperties(jsonSchema, label) {
 }
 
 const draft = zodSchema(estimateDraftOutputSchema);
-const patch = zodSchema(estimateAgentPatchSchema);
+const assistantTurn = zodSchema(estimateAssistantTurnSchema);
 const voiceIntake = zodSchema(voiceIntakeExtractionSchema);
 
 const violations = [
   ...assertRequiredIncludesAllProperties(draft, "EstimateDraft"),
-  ...assertRequiredIncludesAllProperties(patch, "EstimateAgentPatch"),
+  ...assertRequiredIncludesAllProperties(assistantTurn, "EstimateAssistantTurn"),
   ...assertRequiredIncludesAllProperties(voiceIntake, "VoiceIntakeExtraction"),
 ];
 
