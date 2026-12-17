@@ -54,7 +54,16 @@ function SheetContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
   overlayClassName?: string;
-  side?: "bottom" | "right";
+  /**
+   * - `bottom`: sheet anchored to the bottom, above the on-screen keyboard. Its height is capped by
+   *   `--sheet-max-h` (default `90dvh`); pass e.g. `[--sheet-max-h:92dvh]` instead of `max-h-*`.
+   * - `fullscreen`: covers the screen down to the keyboard (mobile editors).
+   * - `right`: side panel.
+   *
+   * For sheets with fields, lay the content out as header / `min-h-0 flex-1 overflow-y-auto` body /
+   * footer, so the body scrolls when the keyboard takes space.
+   */
+  side?: "bottom" | "fullscreen" | "right";
 }) {
   return (
     <SheetPortal>
@@ -64,7 +73,9 @@ function SheetContent({
         className={cn(
           "fixed z-50 flex flex-col gap-0 border bg-background shadow-lg outline-none duration-200 data-[state=closed]:animate-out data-[state=open]:animate-in",
           side === "bottom" &&
-            "inset-x-0 bottom-0 max-h-[90dvh] rounded-t-2xl border-b-0 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+            "inset-x-0 bottom-[var(--keyboard-inset,0px)] max-h-[calc(var(--sheet-max-h,90dvh)_-_var(--keyboard-inset,0px))] rounded-t-2xl border-b-0 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+          side === "fullscreen" &&
+            "inset-x-0 top-0 h-[calc(100dvh_-_var(--keyboard-inset,0px))] rounded-none border-0 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
           side === "right" &&
             "inset-y-0 right-0 h-full w-full max-w-sm border-r data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
           className,

@@ -85,11 +85,12 @@ export function CustomerAcquisitionDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        mobileFullscreen
         onOpenAutoFocus={(event) => event.preventDefault()}
         className={cn(
-          "inset-0 top-0 left-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-5 overflow-y-auto rounded-none border-0 bg-card p-4 text-card-foreground shadow-none",
-          "pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]",
-          "sm:inset-auto sm:top-[50%] sm:left-[50%] sm:h-auto sm:max-h-[90vh] sm:w-full sm:max-w-2xl sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-xl sm:border sm:border-border/60 sm:p-6 sm:shadow-sm",
+          "flex flex-col gap-5 bg-card p-4 text-card-foreground shadow-none",
+          "max-sm:pt-[max(1rem,env(safe-area-inset-top))] max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]",
+          "sm:max-w-2xl sm:rounded-xl sm:border-border/60 sm:p-6 sm:shadow-sm",
         )}
       >
         <div className="flex items-center gap-3 pr-8">

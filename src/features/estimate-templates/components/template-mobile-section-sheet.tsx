@@ -8,6 +8,7 @@ import {
   Sheet,
   SheetContent,
   SheetFooter,
+  SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
@@ -51,9 +52,15 @@ export function TemplateMobileSectionSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="rounded-t-2xl">
-        <SheetTitle>{tEst("editor.mobile.renameSection")}</SheetTitle>
-        <div className="mt-4 space-y-4">
+      <SheetContent
+        side="bottom"
+        className="gap-0 p-0"
+        onOpenAutoFocus={(event) => event.preventDefault()}
+      >
+        <SheetHeader className="border-b border-border/60 pb-4">
+          <SheetTitle>{tEst("editor.mobile.renameSection")}</SheetTitle>
+        </SheetHeader>
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
           <div className="space-y-2">
             <label className="text-sm font-medium">{t("sectionTitlePlaceholder")}</label>
             <Input
@@ -83,7 +90,7 @@ export function TemplateMobileSectionSheet({
             </div>
           ) : null}
         </div>
-        <SheetFooter className="mt-4">
+        <SheetFooter className="pb-[max(1rem,env(safe-area-inset-bottom))]">
           <Button
             type="button"
             className={cn("w-full", estimatePrimaryButtonClassName)}

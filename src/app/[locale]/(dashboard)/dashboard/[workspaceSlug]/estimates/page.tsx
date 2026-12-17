@@ -34,13 +34,23 @@ export default async function EstimatesPage({
 
   const workspaceId = resolved.workspace.id;
 
-  const [estimates, createFormData, entitlements] = await Promise.all([
+  const isOwner = resolved.workspace.ownerId === user.id;
+
+  const [estimates, createFormData, entitlements, activationProgress] = await Promise.all([
     loadEstimatesForListPage(workspaceId, resolvedLocale),
     getEstimateRequestFormDataForWorkspace({
       workspaceId,
       locale: resolvedLocale,
     }),
     getWorkspaceEntitlements(workspaceId),
+    isOwner
+      ? getActivationProgress({
+          workspaceId,
+          ownerId: resolved.workspace.ownerId,
+          userId: user.id,
+          industry: resolved.workspace.industry,
+        })
+      : Promise.resolve(null),
   ]);
 
   const processingGate = deriveEstimateProcessingGate(entitlements);
@@ -50,17 +60,7 @@ export default async function EstimatesPage({
     estimatesThisMonth: entitlements.usage.estimatesThisMonth,
     maxEstimatesPerMonth: entitlements.limits.maxEstimatesPerMonth,
   };
-  const isOwner = resolved.workspace.ownerId === user.id;
   const billingHref = isOwner ? dashboardBillingHref(resolvedLocale, workspaceSlug) : null;
-
-  const activationProgress = isOwner
-    ? await getActivationProgress({
-        workspaceId,
-        ownerId: resolved.workspace.ownerId,
-        userId: user.id,
-        industry: resolved.workspace.industry,
-      })
-    : null;
 
   if (!createFormData) {
     redirect(`/${resolvedLocale}/dashboard`);

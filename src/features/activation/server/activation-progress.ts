@@ -35,19 +35,20 @@ async function workspaceHasReadyPdf(workspaceId: string): Promise<boolean> {
 }
 
 async function workspaceHasPublicFormSubmission(workspaceId: string): Promise<boolean> {
-  const requests = await prisma.estimateRequest.findMany({
-    where: { workspaceId, deletedAt: null },
-    select: { aiMetadata: true },
-    take: 200,
+  // Filter in Postgres instead of loading the metadata of every request.
+  const submission = await prisma.estimateRequest.findFirst({
+    where: {
+      workspaceId,
+      deletedAt: null,
+      aiMetadata: {
+        path: ["source"],
+        equals: PUBLIC_FORM_SOURCE,
+      },
+    },
+    select: { id: true },
   });
 
-  return requests.some((request) => {
-    if (request.aiMetadata == null || typeof request.aiMetadata !== "object") {
-      return false;
-    }
-    const meta = request.aiMetadata as Record<string, unknown>;
-    return meta.source === PUBLIC_FORM_SOURCE;
-  });
+  return submission !== null;
 }
 
 async function getLatestEstimateId(workspaceId: string): Promise<string | null> {

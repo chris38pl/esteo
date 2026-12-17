@@ -33,7 +33,7 @@ Localhost and Preview use **separate** Neon branches so `prisma migrate dev` on 
 Add to `.env` (never commit):
 
 ```env
-DATABASE_URL_STAGING="postgresql://...pooler.../...?sslmode=require&pgbouncer=true"
+DATABASE_URL_STAGING="postgresql://...pooler.../...?sslmode=require"
 DIRECT_URL_STAGING="postgresql://...direct.../...?sslmode=require"
 ```
 

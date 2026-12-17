@@ -4,6 +4,17 @@ import { runPrismaMigrateDeploy } from "./prisma-migrate-deploy.mjs";
 
 const vercelEnv = process.env.VERCEL_ENV;
 
+// Sheets and dialogs must keep fields above the on-screen keyboard (scripts/check-mobile-overlays.mjs).
+// Blocks Preview (staging) builds; on Production it only warns, so a hotfix is never stuck on it.
+const overlayCheck = spawnSync("node", ["scripts/check-mobile-overlays.mjs"], { stdio: "inherit" });
+if (overlayCheck.status !== 0) {
+  if (vercelEnv === "production") {
+    console.warn("Mobile overlay check failed: fix it on staging before the next release.");
+  } else {
+    process.exit(overlayCheck.status ?? 1);
+  }
+}
+
 if (vercelEnv === "preview") {
   console.log("Vercel Preview: applying database migrations before build…");
 

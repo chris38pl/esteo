@@ -424,8 +424,8 @@ export function ImportTemplateFromEstimateDialog({
   if (isMobile) {
     return (
       <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent side="bottom" className="max-h-[92vh] overflow-y-auto">
-          <form onSubmit={handleSubmit}>
+        <SheetContent side="bottom" className="gap-0 p-0 [--sheet-max-h:92dvh]">
+          <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
             <SheetHeader>
               <SheetTitle className="flex items-center gap-2">
                 <FileInput className="size-5 text-primary" />
@@ -433,7 +433,7 @@ export function ImportTemplateFromEstimateDialog({
               </SheetTitle>
               <SheetDescription>{t("dialogDescription")}</SheetDescription>
             </SheetHeader>
-            <div className="px-5 py-4">{formCard}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{formCard}</div>
             <SheetFooter className="pb-[max(1rem,env(safe-area-inset-bottom))]">
               {submitButton}
             </SheetFooter>
@@ -446,7 +446,7 @@ export function ImportTemplateFromEstimateDialog({
   return (
     <TooltipProvider>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="sm:max-w-2xl">
           <form onSubmit={handleSubmit}>
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">

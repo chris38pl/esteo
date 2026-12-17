@@ -2,6 +2,8 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+/* On-screen keyboard is open (set by src/lib/virtual-keyboard.ts). Use for compact footers, hiding fixed bars. */
+@custom-variant keyboard-open (&:is([data-keyboard-open] *));
 
 @theme inline {
   --color-background: var(--background);
@@ -151,6 +153,18 @@
 
 * {
   border-color: var(--border);
+}
+
+:root {
+  /* Height hidden under the on-screen keyboard where the browser does not resize the layout (iOS). */
+  --keyboard-inset: 0px;
+}
+
+/* Breathing room when the browser or the keyboard observer scrolls a field into view. */
+input,
+textarea,
+[contenteditable="true"] {
+  scroll-margin-block: 1rem;
 }
 
 body {

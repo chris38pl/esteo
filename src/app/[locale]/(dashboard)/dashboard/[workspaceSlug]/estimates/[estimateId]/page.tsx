@@ -116,9 +116,59 @@ export default async function EstimateEditorPage({
     }
   }
 
-  const rawVersionTree = activeVersionId
-    ? await getVersionWithTree(activeVersionId, resolved.workspace.id)
-    : null;
+  const workspaceId = resolved.workspace.id;
+
+  // Everything below depends only on the estimate, so it loads in one wave.
+  const [
+    rawVersionTree,
+    generationContext,
+    requestFieldValues,
+    aiMessageRows,
+    aiUsage,
+    pinned,
+    userEmailsMap,
+    noteRows,
+    activityRows,
+    paymentInstallmentRows,
+    attachmentRows,
+    pdfRows,
+    maxUndoSteps,
+    revisionCount,
+    workspaceSettings,
+    loadedVersionWorkflow,
+  ] = await Promise.all([
+    activeVersionId ? getVersionWithTree(activeVersionId, workspaceId) : Promise.resolve(null),
+    loadEstimateGenerationContext(workspaceId, resolvedLocale),
+    estimate.estimateRequest
+      ? listDocumentFieldValues({
+          workspaceId,
+          documentType: BusinessDocumentType.ESTIMATE_REQUEST,
+          documentId: estimate.estimateRequest.id,
+        })
+      : Promise.resolve([]),
+    activeVersionId != null
+      ? listAiMessagesByVersionId(activeVersionId, workspaceId)
+      : Promise.resolve([]),
+    getAssistantUsage(workspaceId),
+    isEstimatePinned({ userId: user.id, workspaceId, estimateId }),
+    // The active version is one of `estimate.versions`, so its author is covered here.
+    resolveUserEmailsByIds(estimate.versions.map((version) => version.createdByUserId)),
+    listNotesByEstimateId(estimateId),
+    listActivityLogsByEstimateId(estimateId),
+    listPaymentInstallmentsByEstimateId(estimateId),
+    listAttachmentsByEstimateId(estimateId, workspaceId),
+    listEstimatePdfsByEstimateId(estimateId),
+    getMaxUndoSteps(workspaceId),
+    activeVersionId != null ? countRevisions(activeVersionId) : Promise.resolve(0),
+    findWorkspaceSettings(workspaceId),
+    activeVersionId
+      ? loadEstimateVersionWorkflow(
+          activeVersionId,
+          workspaceId,
+          estimate.estimateRequest?.customerData,
+        )
+      : Promise.resolve(null),
+  ]);
 
   const serializedTree = rawVersionTree ? serializeVersionWithTree(rawVersionTree) : null;
   const configurationSource = readConfigurationSource(estimate.aiMetadata);
@@ -126,21 +176,10 @@ export default async function EstimateEditorPage({
   const requestStatus = estimate.estimateRequest?.status ?? "none";
   const editorKey = `${activeVersionId ?? "none"}-${sectionCount}-${requestStatus}`;
 
-  const generationContext = await loadEstimateGenerationContext(
-    resolved.workspace.id,
-    resolvedLocale,
-  );
   const rulesApplied = generationContext
     ? estimateAiRulesApplied(generationContext)
     : false;
 
-  const requestFieldValues = estimate.estimateRequest
-    ? await listDocumentFieldValues({
-        workspaceId: resolved.workspace.id,
-        documentType: BusinessDocumentType.ESTIMATE_REQUEST,
-        documentId: estimate.estimateRequest.id,
-      })
-    : [];
   const propertyTypeValue = requestFieldValues.find(
     (field) => field.fieldKey === "property_type",
   );
@@ -157,41 +196,17 @@ export default async function EstimateEditorPage({
         )
       : null;
 
-  const [aiMessageRows, aiUsage] = await Promise.all([
-    activeVersionId != null
-      ? listAiMessagesByVersionId(activeVersionId, resolved.workspace.id)
-      : Promise.resolve([]),
-    getAssistantUsage(resolved.workspace.id),
-  ]);
   const initialAiMessages = serializeAssistantMessages(aiMessageRows);
-
-  const pinned = await isEstimatePinned({
-    userId: user.id,
-    workspaceId: resolved.workspace.id,
-    estimateId,
-  });
 
   const breadcrumbLabel =
     estimate.title?.trim() ||
     estimate.estimateRequest?.requestNumber?.trim() ||
     null;
 
-  const userEmailsMap = await resolveUserEmailsByIds([
-    ...estimate.versions.map((version) => version.createdByUserId),
-    rawVersionTree?.createdByUserId,
-  ]);
   const userEmailsById = Object.fromEntries(userEmailsMap);
-
-  const noteRows = await listNotesByEstimateId(estimateId);
   const initialNotes = serializeEstimateNotes(noteRows);
-
-  const activityRows = await listActivityLogsByEstimateId(estimateId);
   const initialActivityLogs = serializeEstimateActivityLogs(activityRows);
-
-  const paymentInstallmentRows = await listPaymentInstallmentsByEstimateId(estimateId);
   const initialPaymentInstallments = serializePaymentInstallments(paymentInstallmentRows);
-
-  const attachmentRows = await listAttachmentsByEstimateId(estimateId, resolved.workspace.id);
   const initialAttachments = serializeEstimateAttachments(attachmentRows);
   const storageSummary = serializeWorkspaceStorageSummary(
     getWorkspaceStorageSummary({
@@ -199,15 +214,9 @@ export default async function EstimateEditorPage({
       attachmentStorageLimitBytes: resolved.workspace.attachmentStorageLimitBytes,
     }),
   );
-
-  const pdfRows = await listEstimatePdfsByEstimateId(estimateId);
   const initialPdfDocuments = serializeEstimatePdfs(pdfRows);
 
-  const maxUndoSteps = await getMaxUndoSteps(resolved.workspace.id);
-  const revisionCount =
-    activeVersionId != null ? await countRevisions(activeVersionId) : 0;
   const availableUndoSteps = Math.min(revisionCount, maxUndoSteps);
-  const workspaceSettings = await findWorkspaceSettings(resolved.workspace.id);
   const workspaceCompanyProfile = serializeWorkspaceCompanyProfileClient({
     name: resolved.workspace.name,
     settings: workspaceSettings,
@@ -216,24 +225,17 @@ export default async function EstimateEditorPage({
     name: resolved.workspace.name,
     settings: workspaceSettings,
   });
-  const versionWorkflow: EstimateVersionWorkflowClient =
-    (activeVersionId
-      ? await loadEstimateVersionWorkflow(
-          activeVersionId,
-          resolved.workspace.id,
-          estimate.estimateRequest?.customerData,
-        )
-      : null) ?? {
-      status: rawVersionTree?.status ?? "DRAFT",
-      archivedAt: rawVersionTree?.archivedAt?.toISOString() ?? null,
-      lastSentAt: null,
-      lastSentToEmail: null,
-      acceptedAt: null,
-      rejectedAt: null,
-      successfulSendCount: 0,
-      activeSend: null,
-      defaultCustomerEmail: null,
-    };
+  const versionWorkflow: EstimateVersionWorkflowClient = loadedVersionWorkflow ?? {
+    status: rawVersionTree?.status ?? "DRAFT",
+    archivedAt: rawVersionTree?.archivedAt?.toISOString() ?? null,
+    lastSentAt: null,
+    lastSentToEmail: null,
+    acceptedAt: null,
+    rejectedAt: null,
+    successfulSendCount: 0,
+    activeSend: null,
+    defaultCustomerEmail: null,
+  };
 
   return (
     <>

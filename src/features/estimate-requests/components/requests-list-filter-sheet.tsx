@@ -377,7 +377,7 @@ export function RequestsListFilterSheet({
     return (
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent
-          className="z-[80] flex max-h-[92dvh] gap-0 rounded-t-2xl border-x-0 border-b-0 p-0"
+          className="z-[80] flex gap-0 [--sheet-max-h:92dvh] rounded-t-2xl border-x-0 border-b-0 p-0"
           overlayClassName="z-[80]"
           showCloseButton={false}
         >
@@ -404,7 +404,7 @@ export function RequestsListFilterSheet({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="flex max-h-[min(90vh,720px)] w-[calc(100%-2rem)] max-w-[var(--request-filter-max-width)] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[var(--request-filter-max-width)]"
+        className="flex max-h-[min(90dvh,720px)] w-[calc(100%-2rem)] max-w-[var(--request-filter-max-width)] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[var(--request-filter-max-width)]"
         style={{ "--request-filter-max-width": DESKTOP_FILTER_MAX_WIDTH } as CSSProperties}
       >
         <DialogHeader className="shrink-0 border-b border-border/40 px-5 py-4 text-left">

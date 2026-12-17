@@ -83,7 +83,7 @@ export function DashboardTopNavbar({
           <DialogContent
             showCloseButton
             className={cn(
-              "sidebar-drawer-panel fixed top-0 left-0 z-50 flex h-dvh w-[min(232px,90vw)] max-w-[min(232px,90vw)] translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-r border-sidebar-border p-0 shadow-lg outline-none",
+              "sidebar-drawer-panel fixed top-0 left-0 z-50 flex h-[calc(100dvh_-_var(--keyboard-inset,0px))] max-h-none overflow-visible w-[min(232px,90vw)] max-w-[min(232px,90vw)] translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-r border-sidebar-border p-0 shadow-lg outline-none",
               "bg-sidebar text-sidebar-foreground sm:max-w-[min(232px,90vw)]",
               "data-[state=open]:animate-in data-[state=closed]:animate-out",
             )}

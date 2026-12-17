@@ -1,5 +1,6 @@
 "use client";
 
+import type { Ref } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
@@ -16,11 +17,13 @@ export function SignUpTermsAcceptance({
   accepted,
   onAcceptedChange,
   showError = false,
+  checkboxRef,
 }: {
   locale: Locale;
   accepted: boolean;
   onAcceptedChange: (accepted: boolean) => void;
   showError?: boolean;
+  checkboxRef?: Ref<HTMLButtonElement>;
 }) {
   const t = useTranslations("auth.signUp.termsAccept");
 
@@ -28,6 +31,7 @@ export function SignUpTermsAcceptance({
     <div className="space-y-1">
       <div className="flex items-start gap-3">
         <Checkbox
+          ref={checkboxRef}
           id={checkboxId}
           checked={accepted}
           onCheckedChange={(checked) => onAcceptedChange(checked === true)}
@@ -61,7 +65,7 @@ export function SignUpTermsAcceptance({
         </Label>
       </div>
       {showError ? (
-        <p id={errorId} className="text-xs text-destructive">
+        <p id={errorId} role="alert" className="text-xs text-destructive">
           {t("required")}
         </p>
       ) : null}

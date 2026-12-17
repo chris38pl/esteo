@@ -238,10 +238,10 @@ export function GlobalSearchDialog() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
         showCloseButton={false}
+        mobileFullscreen
         overlayClassName="z-[90]"
         className={cn(
-          "z-[90] flex h-[min(85vh,700px)] w-[calc(100%-2rem)] max-w-[min(96vw,56rem)] flex-col gap-0 overflow-hidden p-0 outline-none focus:outline-none focus-visible:ring-0 sm:max-w-[min(96vw,56rem)]",
-          "max-sm:fixed max-sm:inset-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0",
+          "z-[90] flex h-[min(85dvh,700px)] w-[calc(100%-2rem)] max-w-[min(96vw,56rem)] flex-col gap-0 overflow-hidden p-0 outline-none focus:outline-none focus-visible:ring-0 sm:max-w-[min(96vw,56rem)]",
         )}
       >
         <DialogHeader className="sr-only">

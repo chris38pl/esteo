@@ -819,7 +819,7 @@ export function AdminWorkspacesPanel({
       />
 
       <Dialog open={dialogMode === "view"} onOpenChange={(open) => !open && closeDialog()}>
-        <DialogContent showCloseButton className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent showCloseButton className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{t("preview.title", { name: activeWorkspace?.name ?? "" })}</DialogTitle>
             <DialogDescription>{t("preview.description")}</DialogDescription>

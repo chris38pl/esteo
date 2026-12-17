@@ -55,7 +55,11 @@ export function EstimateMobileSectionSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="gap-0 p-0" showCloseButton>
+      <SheetContent
+        className="gap-0 p-0"
+        showCloseButton
+        onOpenAutoFocus={(event) => event.preventDefault()}
+      >
         <SheetHeader className="border-b border-border/60 pb-4">
           <SheetTitle>
             {mode === "rename"
@@ -66,7 +70,7 @@ export function EstimateMobileSectionSheet({
 
         {mode === "rename" ? (
           <>
-            <div className="px-5 py-4">
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
               <div className="space-y-1.5">
                 <Label className="text-xs text-muted-foreground">
                   {t("editor.mobile.sectionName")}
@@ -74,8 +78,14 @@ export function EstimateMobileSectionSheet({
                 <Input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
+                  enterKeyHint="done"
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                      event.preventDefault();
+                      void handleRenameSave();
+                    }
+                  }}
                   className="h-10"
-                  autoFocus
                 />
               </div>
             </div>

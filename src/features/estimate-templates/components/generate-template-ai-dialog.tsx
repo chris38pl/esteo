@@ -181,13 +181,13 @@ export function GenerateTemplateAiDialog({
   if (isMobile) {
     return (
       <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent side="bottom" className="max-h-[92vh] overflow-y-auto">
-          <form onSubmit={handleSubmit}>
+        <SheetContent side="bottom" className="gap-0 p-0 [--sheet-max-h:92dvh]">
+          <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
             <SheetHeader>
               <SheetTitle>{t("dialogTitle")}</SheetTitle>
               <SheetDescription>{t("dialogDescription")}</SheetDescription>
             </SheetHeader>
-            <div className="space-y-5 px-5 py-4">
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
               {modeField}
               {outlineField}
             </div>
@@ -202,7 +202,7 @@ export function GenerateTemplateAiDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="sm:max-w-xl">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">

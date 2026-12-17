@@ -27,7 +27,6 @@ import {
   useRef,
   useState,
   useTransition,
-  type CSSProperties,
   type ReactNode,
 } from "react";
 import { appToast } from "@/components/ui/app-toast";
@@ -65,7 +64,6 @@ import {
 } from "@/features/estimates/components/estimate-action-button-styles";
 import { EstimateEditorLayoutStyles } from "@/features/estimates/components/estimate-editor-layout-styles";
 import { useEstimateMobileLayout } from "@/features/estimates/hooks/use-estimate-mobile-layout";
-import { useMobileKeyboardViewportInset } from "@/features/estimates/hooks/use-mobile-keyboard-viewport-inset";
 import {
   createMobileDismissGuardedOpenChange,
   getMobileSheetOutsideDismissHandlers,
@@ -299,7 +297,6 @@ export function AdminIssueDetailPanel({
   const [draftTitle, setDraftTitle] = useState(issue.title);
   const [draftDescription, setDraftDescription] = useState(issue.description);
   const ignoreEditOutsideDismissRef = useIgnoreInitialOutsideDismiss(editDialogOpen && isMobile);
-  const editKeyboardInset = useMobileKeyboardViewportInset(editDialogOpen && isMobile);
 
   const context = parseIssueContext(issue.context);
   const listHref = getIssuesBasePath(locale, issuesVariant);
@@ -326,13 +323,6 @@ export function AdminIssueDetailPanel({
     setEditDialogOpen,
   );
   const editSheetOutsideHandlers = getMobileSheetOutsideDismissHandlers(ignoreEditOutsideDismissRef);
-  const editSheetStyle: CSSProperties | undefined =
-    editKeyboardInset > 0
-      ? {
-          bottom: editKeyboardInset,
-          maxHeight: `calc(100dvh - ${editKeyboardInset}px)`,
-        }
-      : undefined;
 
   async function copyText(text: string, message: string) {
     try {
@@ -476,16 +466,6 @@ export function AdminIssueDetailPanel({
     });
   }
 
-  function scrollEditFieldIntoView(id: string) {
-    if (!isMobile) {
-      return;
-    }
-
-    requestAnimationFrame(() => {
-      document.getElementById(id)?.scrollIntoView({ block: "center", behavior: "smooth" });
-    });
-  }
-
   const editFormFields = (
     <div className="space-y-6">
       <div className="space-y-2">
@@ -500,7 +480,6 @@ export function AdminIssueDetailPanel({
         <Input
           id="issue-title"
           value={draftTitle}
-          onFocus={() => scrollEditFieldIntoView("issue-title")}
           onChange={(event) => setDraftTitle(event.target.value)}
           maxLength={200}
           disabled={pending}
@@ -521,7 +500,6 @@ export function AdminIssueDetailPanel({
         <textarea
           id="issue-description"
           value={draftDescription}
-          onFocus={() => scrollEditFieldIntoView("issue-description")}
           onChange={(event) => setDraftDescription(event.target.value)}
           maxLength={20_000}
           rows={8}
@@ -920,10 +898,9 @@ export function AdminIssueDetailPanel({
       {isMobile ? (
         <Sheet open={editDialogOpen} onOpenChange={handleEditOpenChange}>
           <SheetContent
-            className="z-[80] h-auto max-h-[min(92dvh,100%)] gap-0 rounded-t-[1.75rem] border-border/70 bg-background/98 p-0 shadow-2xl backdrop-blur supports-[backdrop-filter]:bg-background/92"
+            className="z-[80] h-auto gap-0 rounded-t-[1.75rem] border-border/70 bg-background/98 p-0 shadow-2xl backdrop-blur supports-[backdrop-filter]:bg-background/92"
             overlayClassName="z-[80] bg-black/65"
             showCloseButton
-            style={editSheetStyle}
             onOpenAutoFocus={(event) => event.preventDefault()}
             {...editSheetOutsideHandlers}
           >

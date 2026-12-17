@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -14,6 +14,17 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
+
+/**
+ * `resizes-content`: on Android the on-screen keyboard shrinks the layout viewport and `dvh`,
+ * so sheets, dialogs and fixed bars sit above it instead of under it.
+ * Browsers that ignore it are handled by `--keyboard-inset` (see `src/lib/virtual-keyboard.ts`).
+ */
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  interactiveWidget: "resizes-content",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
