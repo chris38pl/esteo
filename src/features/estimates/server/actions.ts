@@ -15,7 +15,7 @@ import {
   type InternalEstimateCreateInput,
 } from "@/features/estimate-requests/schemas/request";
 import { requireAuth } from "@/server/auth/require-auth";
-import { requireRole } from "@/server/permissions/require-workspace";
+import { requireRole, requireWorkspace } from "@/server/permissions/require-workspace";
 import { EntitlementError, PermissionError } from "@/server/permissions/errors";
 import {
   serializeVersionWithTree,
@@ -101,6 +101,7 @@ export async function createInternalEstimateAction(
     }
 
     const user = await requireAuth(locale);
+    await requireRole(user, workspaceId, "MEMBER");
     const payload = parsed.data;
 
     const result = await createInternalEstimate({
@@ -131,6 +132,7 @@ export async function createNewVersionAction(input: {
   const locale = input.locale ?? "pl";
   try {
     const user = await requireAuth(locale);
+    await requireRole(user, input.workspaceId, "MEMBER");
     const result = await createNewVersion({
       estimateId: input.estimateId,
       workspaceId: input.workspaceId,
@@ -153,6 +155,7 @@ export async function archiveEstimateVersionAction(input: {
   const locale = input.locale ?? "pl";
   try {
     const user = await requireAuth(locale);
+    await requireRole(user, input.workspaceId, "MEMBER");
     await archiveEstimateVersion({
       estimateId: input.estimateId,
       versionId: input.versionId,
@@ -176,6 +179,7 @@ export async function unarchiveEstimateVersionAction(input: {
   const locale = input.locale ?? "pl";
   try {
     const user = await requireAuth(locale);
+    await requireRole(user, input.workspaceId, "MEMBER");
     await unarchiveEstimateVersion({
       estimateId: input.estimateId,
       versionId: input.versionId,
@@ -199,6 +203,7 @@ export async function deleteEstimateVersionAction(input: {
   const locale = input.locale ?? "pl";
   try {
     const user = await requireAuth(locale);
+    await requireRole(user, input.workspaceId, "MEMBER");
     const result = await deleteEstimateVersion({
       estimateId: input.estimateId,
       versionId: input.versionId,
@@ -236,6 +241,7 @@ export async function updateEstimateTitleAction(input: {
     }
 
     const user = await requireAuth(locale);
+    await requireRole(user, parsed.data.workspaceId, "MEMBER");
     const result = await updateEstimateTitle(user, {
       estimateId: parsed.data.estimateId,
       workspaceId: parsed.data.workspaceId,
@@ -267,6 +273,10 @@ export async function autoSaveAction(input: {
     serverPerfStart("autoSaveAction.requireAuth");
     const user = await requireAuth(input.locale ?? "pl");
     serverPerfEnd("autoSaveAction.requireAuth");
+
+    serverPerfStart("autoSaveAction.requireRole");
+    await requireRole(user, input.workspaceId, "MEMBER");
+    serverPerfEnd("autoSaveAction.requireRole");
 
     serverPerfStart("autoSaveAction.autoSaveVersion");
     const result = await autoSaveVersion({
@@ -308,8 +318,12 @@ export async function patchLineItemAction(input: {
   serverPerfStart("patchLineItemAction");
   try {
     serverPerfStart("patchLineItemAction.requireAuth");
-    await requireAuth(input.locale ?? "pl");
+    const user = await requireAuth(input.locale ?? "pl");
     serverPerfEnd("patchLineItemAction.requireAuth");
+
+    serverPerfStart("patchLineItemAction.requireRole");
+    await requireRole(user, input.workspaceId, "MEMBER");
+    serverPerfEnd("patchLineItemAction.requireRole");
 
     serverPerfStart("patchLineItemAction.patchLineItem");
     const result = await patchLineItem({
@@ -346,7 +360,8 @@ export async function getVersionUpdatedAtAction(input: {
   locale?: Locale;
 }): Promise<ActionResult<{ updatedAt: string }>> {
   try {
-    await requireAuth(input.locale ?? "pl");
+    const user = await requireAuth(input.locale ?? "pl");
+    await requireWorkspace(user, input.workspaceId);
     const updatedAt = await getVersionUpdatedAt(input.versionId, input.workspaceId);
     if (!updatedAt) {
       return { success: false, error: "Version not found." };
@@ -368,7 +383,8 @@ export async function addSectionAction(input: {
   locale?: Locale;
 }): Promise<ActionResult<{ sectionId: string }>> {
   try {
-    await requireAuth(input.locale ?? "pl");
+    const user = await requireAuth(input.locale ?? "pl");
+    await requireRole(user, input.workspaceId, "MEMBER");
     const section = await addSectionToVersion({
       workspaceId: input.workspaceId,
       versionId: input.versionId,
@@ -387,7 +403,8 @@ export async function addLineItemAction(input: {
 }): Promise<ActionResult<{ itemId: string }>> {
   serverPerfStart("addLineItemAction");
   try {
-    await requireAuth(input.locale ?? "pl");
+    const user = await requireAuth(input.locale ?? "pl");
+    await requireRole(user, input.workspaceId, "MEMBER");
     const item = await addLineItemToSection({
       workspaceId: input.workspaceId,
       sectionId: input.sectionId,
@@ -407,7 +424,8 @@ export async function deleteLineItemAction(input: {
 }): Promise<ActionResult<void>> {
   serverPerfStart("deleteLineItemAction");
   try {
-    await requireAuth(input.locale ?? "pl");
+    const user = await requireAuth(input.locale ?? "pl");
+    await requireRole(user, input.workspaceId, "MEMBER");
     await deleteLineItem(input.itemId, input.workspaceId);
     return { success: true, data: undefined };
   } catch (error) {
@@ -423,7 +441,8 @@ export async function deleteSectionAction(input: {
   locale?: Locale;
 }): Promise<ActionResult<void>> {
   try {
-    await requireAuth(input.locale ?? "pl");
+    const user = await requireAuth(input.locale ?? "pl");
+    await requireRole(user, input.workspaceId, "MEMBER");
     await deleteSection(input.sectionId, input.workspaceId);
     return { success: true, data: undefined };
   } catch (error) {
@@ -438,7 +457,8 @@ export async function reorderAction(input: {
   locale?: Locale;
 }): Promise<ActionResult<void>> {
   try {
-    await requireAuth(input.locale ?? "pl");
+    const user = await requireAuth(input.locale ?? "pl");
+    await requireRole(user, input.workspaceId, "MEMBER");
     await reorderItems(input.versionId, input.workspaceId, input.items);
     return { success: true, data: undefined };
   } catch (error) {
@@ -603,6 +623,7 @@ export async function retryEstimateGenerationAction(input: {
   const locale = input.locale ?? "pl";
   try {
     const user = await requireAuth(locale);
+    await requireRole(user, input.workspaceId, "MEMBER");
     await retryEstimateDraftGeneration({
       estimateId: input.estimateId,
       workspaceId: input.workspaceId,
@@ -637,10 +658,11 @@ export async function retryEstimateGenerationAction(input: {
 // Generation status polling
 // ---------------------------------------------------------------------------
 
-export async function getGenerationStatusAction(
-  estimateId: string,
-  locale: Locale = "pl",
-): Promise<
+export async function getGenerationStatusAction(input: {
+  estimateId: string;
+  workspaceId: string;
+  locale?: Locale;
+}): Promise<
   ActionResult<{
     requestStatus: string | null;
     sectionCount: number;
@@ -649,9 +671,10 @@ export async function getGenerationStatusAction(
   }>
 > {
   try {
-    await requireAuth(locale);
+    const user = await requireAuth(input.locale ?? "pl");
+    await requireWorkspace(user, input.workspaceId);
     const estimate = await prisma.estimate.findFirst({
-      where: { id: estimateId, deletedAt: null },
+      where: { id: input.estimateId, workspaceId: input.workspaceId, deletedAt: null },
       select: {
         latestVersion: {
           select: {
