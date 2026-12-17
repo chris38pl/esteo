@@ -5,6 +5,8 @@ import { nullableString } from "@/ai/schemas/structured-output";
 const templateGenerationItemSchema = z.object({
   name: z.string(),
   unit: nullableString(),
+  unitPrice: nullableString(),
+  vatRate: nullableString(),
   guidance: nullableString(),
   sortOrder: z.number().int(),
 });

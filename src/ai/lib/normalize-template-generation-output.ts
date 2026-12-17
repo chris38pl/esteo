@@ -4,6 +4,10 @@ import {
   type TemplateEditorDraft,
 } from "@/features/estimate-templates/lib/template-editor-draft";
 import {
+  coerceTemplateDecimal,
+  splitPricedUnit,
+} from "@/features/estimate-templates/lib/template-pricing";
+import {
   ESTIMATE_TEMPLATE_DESCRIPTION_MAX_LENGTH,
   ESTIMATE_TEMPLATE_GUIDANCE_MAX_LENGTH,
   ESTIMATE_TEMPLATE_ITEM_NAME_MAX_LENGTH,
@@ -51,13 +55,15 @@ export function normalizeTemplateGenerationOutput(
           }
 
           totalItems += 1;
+          const pricedUnit = splitPricedUnit(nullableToString(item.unit));
+          const explicitPrice = coerceTemplateDecimal(item.unitPrice);
           return [
             {
               id: createTemplateDraftId(),
               name,
-              unit: truncate(nullableToString(item.unit), 24),
-              unitPrice: "",
-              vatRate: "",
+              unit: truncate(pricedUnit.unit, 24),
+              unitPrice: explicitPrice || pricedUnit.amount,
+              vatRate: coerceTemplateDecimal(item.vatRate),
               note: "",
               sortOrder: item.sortOrder ?? itemIndex,
             },

@@ -26,6 +26,7 @@ import {
 } from "@/features/workspaces/server/repository";
 import { prisma } from "@/db/client";
 import type { Locale } from "@/lib/locale";
+import { formatPersistedDecimal } from "@/features/estimate-templates/lib/template-pricing";
 import { appLocaleToWorkspaceLocale } from "@/lib/workspace-locale";
 import { getWorkspaceEntitlements } from "@/server/billing/entitlement-service";
 
@@ -200,8 +201,8 @@ export async function loadEstimateGenerationContext(
           items: section.items.map((item) => ({
             name: item.name,
             unit: item.unit,
-            unitPrice: item.unitPrice ? item.unitPrice.toFixed(2) : null,
-            vatRate: item.vatRate ? item.vatRate.toString() : null,
+            unitPrice: formatPersistedDecimal(item.unitPrice, "fixed"),
+            vatRate: formatPersistedDecimal(item.vatRate, "plain"),
             note: item.note,
             guidance: item.guidance,
           })),
@@ -222,8 +223,8 @@ export async function loadEstimateGenerationContext(
             items: section.items.map((item) => ({
               name: item.name,
               unit: item.unit,
-              unitPrice: item.unitPrice ? item.unitPrice.toFixed(2) : null,
-              vatRate: item.vatRate ? item.vatRate.toString() : null,
+              unitPrice: formatPersistedDecimal(item.unitPrice, "fixed"),
+              vatRate: formatPersistedDecimal(item.vatRate, "plain"),
               note: item.note,
               guidance: item.guidance,
             })),

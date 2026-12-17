@@ -126,10 +126,10 @@ export function TemplateLineItemRow({
             setLocal((prev) => ({ ...prev, unit }));
             onUpdate(item.id, { unit });
           }}
-          onBlur={() => {
-            const unit = normalizeTemplateTextInput(local.unit);
-            if (unit !== local.unit) {
-              setLocal((prev) => ({ ...prev, unit }));
+          onBlur={(event) => {
+            const unit = normalizeTemplateTextInput(event.currentTarget.value);
+            setLocal((prev) => ({ ...prev, unit }));
+            if (unit !== item.unit) {
               onUpdate(item.id, { unit });
             }
             void onBlur();
@@ -148,10 +148,10 @@ export function TemplateLineItemRow({
               setLocal((prev) => ({ ...prev, unitPrice }));
               onUpdate(item.id, { unitPrice });
             }}
-            onBlur={() => {
-              const normalized = normalizeTemplateDecimalInput(local.unitPrice);
-              if (normalized !== local.unitPrice) {
-                setLocal((prev) => ({ ...prev, unitPrice: normalized }));
+            onBlur={(event) => {
+              const normalized = normalizeTemplateDecimalInput(event.currentTarget.value);
+              setLocal((prev) => ({ ...prev, unitPrice: normalized }));
+              if (normalized !== item.unitPrice) {
                 onUpdate(item.id, { unitPrice: normalized });
               }
               void onBlur();
@@ -173,10 +173,10 @@ export function TemplateLineItemRow({
             setLocal((prev) => ({ ...prev, vatRate }));
             onUpdate(item.id, { vatRate });
           }}
-          onBlur={() => {
-            const normalized = normalizeTemplateDecimalInput(local.vatRate);
-            if (normalized !== local.vatRate) {
-              setLocal((prev) => ({ ...prev, vatRate: normalized }));
+          onBlur={(event) => {
+            const normalized = normalizeTemplateDecimalInput(event.currentTarget.value);
+            setLocal((prev) => ({ ...prev, vatRate: normalized }));
+            if (normalized !== item.vatRate) {
               onUpdate(item.id, { vatRate: normalized });
             }
             void onBlur();

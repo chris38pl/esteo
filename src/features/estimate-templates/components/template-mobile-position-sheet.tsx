@@ -227,10 +227,10 @@ export function TemplateMobilePositionSheet({
                     setLocal((prev) => (prev ? { ...prev, unit } : prev));
                     onPersistItem(local.id, { unit });
                   }}
-                  onBlur={() => {
-                    const unit = normalizeTemplateTextInput(local.unit);
+                  onBlur={(event) => {
+                    const unit = normalizeTemplateTextInput(event.currentTarget.value);
+                    setLocal((prev) => (prev ? { ...prev, unit } : prev));
                     if (unit !== local.unit) {
-                      setLocal((prev) => (prev ? { ...prev, unit } : prev));
                       onPersistItem(local.id, { unit });
                     }
                     void onBlur();
@@ -249,10 +249,10 @@ export function TemplateMobilePositionSheet({
                     setLocal((prev) => (prev ? { ...prev, unitPrice } : prev));
                     onPersistItem(local.id, { unitPrice });
                   }}
-                  onBlur={() => {
-                    const normalized = normalizeTemplateDecimalInput(local.unitPrice);
+                  onBlur={(event) => {
+                    const normalized = normalizeTemplateDecimalInput(event.currentTarget.value);
+                    setLocal((prev) => (prev ? { ...prev, unitPrice: normalized } : prev));
                     if (normalized !== local.unitPrice) {
-                      setLocal((prev) => (prev ? { ...prev, unitPrice: normalized } : prev));
                       onPersistItem(local.id, { unitPrice: normalized });
                     }
                     void onBlur();
@@ -274,10 +274,10 @@ export function TemplateMobilePositionSheet({
                     setLocal((prev) => (prev ? { ...prev, vatRate } : prev));
                     onPersistItem(local.id, { vatRate });
                   }}
-                  onBlur={() => {
-                    const normalized = normalizeTemplateDecimalInput(local.vatRate);
+                  onBlur={(event) => {
+                    const normalized = normalizeTemplateDecimalInput(event.currentTarget.value);
+                    setLocal((prev) => (prev ? { ...prev, vatRate: normalized } : prev));
                     if (normalized !== local.vatRate) {
-                      setLocal((prev) => (prev ? { ...prev, vatRate: normalized } : prev));
                       onPersistItem(local.id, { vatRate: normalized });
                     }
                     void onBlur();

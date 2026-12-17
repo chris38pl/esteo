@@ -31,7 +31,7 @@ import {
   buildTemplatePayload,
   createTemplateDraftId,
   isTemplateDraftSavable,
-  mergeTemplateDraftAfterSave,
+  resolveDraftAfterTemplateSave,
   type TemplateEditorDraft,
   type TemplateItemDraft,
 } from "@/features/estimate-templates/lib/template-editor-draft";
@@ -53,7 +53,6 @@ import type {
   SerializedTemplateListItem,
 } from "@/features/workspace-configuration/server/service";
 import type { Locale } from "@/lib/locale";
-import { cn } from "@/lib/utils";
 import { TemplateItemsView } from "./template-items-view";
 
 interface EstimateTemplateEditorProps {
@@ -99,28 +98,59 @@ export function EstimateTemplateEditor({
   const [isAiRetryPending, setIsAiRetryPending] = useState(false);
   const [isSavingTemplate, setIsSavingTemplate] = useState(false);
   const draftRef = useRef(initialDraft);
+  const revisionRef = useRef(0);
+  const lastSavedRevisionRef = useRef(0);
+  const templateIdRef = useRef<string | null>(templateId);
+  const pendingNavigationIdRef = useRef<string | null>(null);
   const aiPromptRef = useRef<{ prompt: string; mode: TemplateGenerationMode } | null>(null);
   const aiGenerationStartedRef = useRef(false);
-
-  useEffect(() => {
-    draftRef.current = draft;
-  }, [draft]);
   const { advancedMode, setAdvancedMode } = useTemplateAdvancedMode();
   const isDefault = Boolean(currentTemplateId && currentTemplateId === defaultTemplateId);
 
   const persistDraft = useCallback(async (): Promise<boolean> => {
     if (!isTemplateDraftSavable(draftRef.current)) {
-      return true;
+      return false;
     }
 
+    const revisionAtStart = revisionRef.current;
     const payload = buildTemplatePayload(draftRef.current);
+    const existingId = templateIdRef.current;
 
-    if (currentTemplateId) {
+    const applySnapshot = (saved: Parameters<typeof resolveDraftAfterTemplateSave>[1]) => {
+      if (revisionRef.current !== revisionAtStart) {
+        return;
+      }
+      const merged = resolveDraftAfterTemplateSave(
+        draftRef.current,
+        saved,
+        revisionAtStart,
+        revisionRef.current,
+      );
+      draftRef.current = merged;
+      lastSavedRevisionRef.current = revisionRef.current;
+      setDraft(merged);
+    };
+
+    const navigateToCreatedTemplate = () => {
+      const createdId = pendingNavigationIdRef.current;
+      if (!createdId || revisionRef.current !== lastSavedRevisionRef.current) {
+        return;
+      }
+      pendingNavigationIdRef.current = null;
+      if (!window.location.pathname.endsWith("/templates/new")) {
+        return;
+      }
+      router.replace(
+        `/${locale}/dashboard/${workspaceSlug}/configuration/templates/${createdId}`,
+      );
+    };
+
+    if (existingId) {
       const result = await updateEstimateTemplateAction(
         {
           workspaceId,
           workspaceSlug,
-          templateId: currentTemplateId,
+          templateId: existingId,
           template: payload,
         },
         locale,
@@ -129,8 +159,10 @@ export function EstimateTemplateEditor({
         appToast.error(result.error);
         return false;
       }
-      setDraft((current) => mergeTemplateDraftAfterSave(current, result.data));
+      applySnapshot(result.data);
       setUpdatedAt(result.data.updatedAt);
+      setPendingAiSave(false);
+      navigateToCreatedTemplate();
       return true;
     }
 
@@ -143,21 +175,32 @@ export function EstimateTemplateEditor({
       return false;
     }
 
+    templateIdRef.current = result.data.id;
     setCurrentTemplateId(result.data.id);
-    setDraft((current) => mergeTemplateDraftAfterSave(current, result.data));
+    pendingNavigationIdRef.current = result.data.id;
+    applySnapshot(result.data);
     setUpdatedAt(result.data.updatedAt);
-    router.replace(
-      `/${locale}/dashboard/${workspaceSlug}/configuration/templates/${result.data.id}`,
-    );
+    setPendingAiSave(false);
+    navigateToCreatedTemplate();
     return true;
-  }, [currentTemplateId, locale, router, workspaceId, workspaceSlug]);
+  }, [locale, router, workspaceId, workspaceSlug]);
 
   const { status, scheduleSave, saveNow } = useTemplateAutosave({
-    enabled: !readOnly && !pendingAiSave,
+    enabled: !readOnly,
     canSave: isTemplateDraftSavable(draft),
     getCanSave: () => isTemplateDraftSavable(draftRef.current),
     onSave: persistDraft,
   });
+
+  const commitDraft = useCallback(
+    (next: TemplateEditorDraft) => {
+      draftRef.current = next;
+      revisionRef.current += 1;
+      setDraft(next);
+      scheduleSave();
+    },
+    [scheduleSave],
+  );
 
   const runAiGeneration = useCallback(
     async (prompt: string, mode: TemplateGenerationMode) => {
@@ -179,12 +222,20 @@ export function EstimateTemplateEditor({
         return;
       }
 
-      setDraft(result.data);
       setPendingAiSave(true);
       setAiSkeletonState("idle");
-      router.replace(`/${locale}/dashboard/${workspaceSlug}/configuration/templates/new`);
+      commitDraft(result.data);
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("source")) {
+        url.searchParams.delete("source");
+        window.history.replaceState(
+          window.history.state,
+          "",
+          `${url.pathname}${url.search}${url.hash}`,
+        );
+      }
     },
-    [locale, router, workspaceId, workspaceSlug],
+    [commitDraft, locale, workspaceId],
   );
 
   useEffect(() => {
@@ -203,16 +254,6 @@ export function EstimateTemplateEditor({
     aiPromptRef.current = session;
     void runAiGeneration(session.prompt, session.mode);
   }, [initialSource, runAiGeneration]);
-
-  const touchDraft = useCallback(
-    (next: TemplateEditorDraft) => {
-      setDraft(next);
-      if (!pendingAiSave) {
-        scheduleSave();
-      }
-    },
-    [pendingAiSave, scheduleSave],
-  );
 
   const handleBackToGenerate = useCallback(() => {
     router.push(templatesListHrefWithAiOpen(locale, workspaceSlug));
@@ -235,70 +276,68 @@ export function EstimateTemplateEditor({
       return;
     }
     setIsSavingTemplate(true);
-    const success = await persistDraft();
+    await saveNow();
     setIsSavingTemplate(false);
-    if (success) {
-      setPendingAiSave(false);
-    }
-  }, [pendingAiSave, persistDraft, readOnly]);
+  }, [pendingAiSave, readOnly, saveNow]);
 
   const handleBlur = useCallback(async () => {
-    if (pendingAiSave) {
-      return;
-    }
     await saveNow();
-  }, [pendingAiSave, saveNow]);
+  }, [saveNow]);
 
   const handleAddSection = useCallback(async () => {
-    if (draft.sections.length >= ESTIMATE_TEMPLATE_MAX_SECTIONS) {
+    const current = draftRef.current;
+    if (current.sections.length >= ESTIMATE_TEMPLATE_MAX_SECTIONS) {
       return undefined;
     }
     const sectionId = createTemplateDraftId();
-    touchDraft({
-      ...draft,
+    commitDraft({
+      ...current,
       sections: [
-        ...draft.sections,
+        ...current.sections,
         {
           id: sectionId,
           title: "",
           guidance: "",
-          sortOrder: draft.sections.length,
+          sortOrder: current.sections.length,
           items: [{ id: createTemplateDraftId(), name: "", unit: "", unitPrice: "", vatRate: "", note: "", sortOrder: 0 }],
         },
       ],
     });
     return sectionId;
-  }, [draft, touchDraft]);
+  }, [commitDraft]);
 
   const handleUpdateSection = useCallback(
     (sectionId: string, patch: { title?: string; guidance?: string }) => {
-      touchDraft({
-        ...draft,
-        sections: draft.sections.map((section) =>
+      const current = draftRef.current;
+      commitDraft({
+        ...current,
+        sections: current.sections.map((section) =>
           section.id === sectionId ? { ...section, ...patch } : section,
         ),
       });
     },
-    [draft, touchDraft],
+    [commitDraft],
   );
 
   const handleDeleteSection = useCallback(
     (sectionId: string) => {
-      if (draft.sections.length <= 1) return;
-      touchDraft({
-        ...draft,
-        sections: draft.sections.filter((section) => section.id !== sectionId),
+      const current = draftRef.current;
+      if (current.sections.length <= 1) return;
+      commitDraft({
+        ...current,
+        sections: current.sections.filter((section) => section.id !== sectionId),
       });
     },
-    [draft, touchDraft],
+    [commitDraft],
   );
 
   const handleAddItem = useCallback(
     (sectionId: string) => {
+      const current = draftRef.current;
       setAddingItemSectionIds((prev) => [...prev, sectionId]);
-      touchDraft({
-        ...draft,
-        sections: draft.sections.map((section) => {
+      commitDraft({
+        ...current,
+        sections: current.sections.map((section) => {
           if (section.id !== sectionId) return section;
           if (section.items.length >= ESTIMATE_TEMPLATE_MAX_ITEMS_PER_SECTION) return section;
           return {
@@ -320,14 +359,15 @@ export function EstimateTemplateEditor({
       });
       setAddingItemSectionIds((prev) => prev.filter((id) => id !== sectionId));
     },
-    [draft, touchDraft],
+    [commitDraft],
   );
 
   const handleUpdateItem = useCallback(
     (itemId: string, data: Partial<TemplateItemDraft>) => {
-      touchDraft({
-        ...draft,
-        sections: draft.sections.map((section) => ({
+      const current = draftRef.current;
+      commitDraft({
+        ...current,
+        sections: current.sections.map((section) => ({
           ...section,
           items: section.items.map((item) =>
             item.id === itemId ? { ...item, ...data } : item,
@@ -335,37 +375,40 @@ export function EstimateTemplateEditor({
         })),
       });
     },
-    [draft, touchDraft],
+    [commitDraft],
   );
 
   const handleGenerationModeChange = useCallback(
     (generationMode: EstimateAiGenerationMode) => {
-      touchDraft({ ...draft, generationMode });
+      commitDraft({ ...draftRef.current, generationMode });
     },
-    [draft, touchDraft],
+    [commitDraft],
   );
 
   const handleDeleteItem = useCallback(
     (itemId: string) => {
-      touchDraft({
-        ...draft,
-        sections: draft.sections.map((section) => ({
+      const current = draftRef.current;
+      commitDraft({
+        ...current,
+        sections: current.sections.map((section) => ({
           ...section,
           items: section.items.filter((item) => item.id !== itemId),
         })),
       });
     },
-    [draft, touchDraft],
+    [commitDraft],
   );
 
   const handleReorderItems = useCallback(
     (sectionId: string, fromIndex: number, toIndex: number) => {
-      touchDraft({
-        ...draft,
-        sections: draft.sections.map((section) => {
+      const current = draftRef.current;
+      commitDraft({
+        ...current,
+        sections: current.sections.map((section) => {
           if (section.id !== sectionId) return section;
           const items = [...section.items];
           const [moved] = items.splice(fromIndex, 1);
+          if (!moved) return section;
           items.splice(toIndex, 0, moved);
           return {
             ...section,
@@ -374,22 +417,20 @@ export function EstimateTemplateEditor({
         }),
       });
     },
-    [draft, touchDraft],
+    [commitDraft],
   );
 
   const handleMetadataSave = useCallback(
     async (payload: { name: string; description: string; currency: string }) => {
-      touchDraft({
-        ...draft,
+      commitDraft({
+        ...draftRef.current,
         name: payload.name,
         description: payload.description,
         currency: payload.currency,
       });
-      if (!pendingAiSave) {
-        await saveNow();
-      }
+      await saveNow();
     },
-    [draft, pendingAiSave, saveNow, touchDraft],
+    [commitDraft, saveNow],
   );
 
   const isAiBlocking = aiSkeletonState !== "idle";

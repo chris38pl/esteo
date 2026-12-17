@@ -2,6 +2,7 @@ import type { Prisma, User, WorkspaceIndustry, WorkspaceRule } from "@prisma/cli
 import { Prisma as PrismaNamespace } from "@prisma/client";
 
 import { prisma } from "@/db/client";
+import { formatPersistedDecimal } from "@/features/estimate-templates/lib/template-pricing";
 import { getSystemEstimateTemplateForIndustry } from "@/features/estimate-templates/config/system-templates";
 import type { EstimateTemplateInput } from "@/features/estimate-templates/schemas/estimate-template";
 import { logAuditEvent } from "@/features/workspaces/server/repository";
@@ -64,7 +65,7 @@ export function serializeTemplateItemDecimal(value: PrismaNamespace.Decimal): st
 }
 
 function serializeNullableDecimal(value: PrismaNamespace.Decimal | null): string | null {
-  return value ? value.toString() : null;
+  return formatPersistedDecimal(value, "plain");
 }
 
 export function serializeTemplate(template: EstimateTemplateWithItems) {
@@ -86,7 +87,7 @@ export function serializeTemplate(template: EstimateTemplateWithItems) {
         id: item.id,
         name: item.name,
         unit: item.unit,
-        unitPrice: item.unitPrice ? serializeTemplateItemDecimal(item.unitPrice) : null,
+        unitPrice: item.unitPrice == null ? null : serializeTemplateItemDecimal(item.unitPrice),
         vatRate: serializeNullableDecimal(item.vatRate),
         note: item.note,
         guidance: item.guidance,

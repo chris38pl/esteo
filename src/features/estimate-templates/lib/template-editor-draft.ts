@@ -189,3 +189,16 @@ export function mergeTemplateDraftAfterSave(
     sections: [...mergedSaved, ...unsavedSections],
   };
 }
+
+/** A response from an older save must not replace prices typed while that request was in flight. */
+export function resolveDraftAfterTemplateSave(
+  draft: TemplateEditorDraft,
+  saved: SerializedTemplate,
+  revisionAtStart: number,
+  revisionNow: number,
+): TemplateEditorDraft {
+  if (revisionNow !== revisionAtStart) {
+    return draft;
+  }
+  return mergeTemplateDraftAfterSave(draft, saved);
+}

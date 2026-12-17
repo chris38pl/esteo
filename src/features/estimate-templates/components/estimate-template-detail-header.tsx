@@ -122,9 +122,10 @@ export function EstimateTemplateDetailHeader({
   const router = useRouter();
   const [metadataOpen, setMetadataOpen] = useState(false);
 
-  const statusLabel = pendingAiSave
-    ? tEditor("unsavedAiDraft")
-    : autosaveStatus === "saving"
+  const statusLabel =
+    pendingAiSave && autosaveStatus === "idle"
+      ? tEditor("unsavedAiDraft")
+      : autosaveStatus === "saving"
       ? tEditor("saving")
       : autosaveStatus === "saved"
         ? tEditor("saved")

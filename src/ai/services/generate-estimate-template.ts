@@ -20,7 +20,7 @@ export async function generateEstimateTemplate(
     schema: templateGenerationOutputSchema,
     schemaName: "EstimateTemplateDraft",
     schemaDescription:
-      "Estimate template structure with sections and placeholder line items.",
+      "Estimate template structure with sections, line items, and prices copied from the outline.",
     prompt,
   });
 
