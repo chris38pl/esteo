@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Banknote, MoreVertical, Pencil } from "lucide-react";
+import { Banknote, CircleCheck, HandCoins, MoreVertical, Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -18,11 +18,20 @@ import { formatCurrency, type Currency } from "@/i18n/formatters";
 import type { Locale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 
+/** Payment actions run from the list, so a payment can be booked without opening the estimate. */
+export type PaymentListRowActions = {
+  onRecordPayment: (item: PaymentListPageItem) => void;
+  onMarkPaid: (item: PaymentListPageItem) => void;
+  /** Installment whose action is still saving: its menu is disabled meanwhile. */
+  pendingInstallmentId: string | null;
+};
+
 interface PaymentListRowProps {
   item: PaymentListPageItem;
   workspaceSlug: string;
   locale: Locale;
   layout?: "table" | "list";
+  actions: PaymentListRowActions;
 }
 
 /** A table cell grows with its text, so long names need a cap before they can truncate. */
@@ -62,6 +71,7 @@ export function PaymentListRow({
   workspaceSlug,
   locale,
   layout = "table",
+  actions,
 }: PaymentListRowProps) {
   const t = useTranslations("payments");
   const dateLocale = locale === "pl" ? "pl-PL" : "en-US";
@@ -84,6 +94,16 @@ export function PaymentListRow({
 
   const displayTitle = item.installment.name;
   const subline = formatDate(item.installment.dueDate);
+  const days = item.daysUntilDue;
+  // Overdue says by how much; an open payment due within a week says how soon.
+  const dueHint =
+    item.status === "OVERDUE" && days != null && days < 0
+      ? { text: t("list.due.overdueDays", { count: -days }), urgent: true }
+      : item.status !== "PAID" && days != null && days >= 0 && days <= 7
+        ? { text: days === 0 ? t("list.due.today") : t("list.due.inDays", { count: days }), urgent: false }
+        : null;
+  const isOpen = item.status !== "PAID";
+  const isPending = actions.pendingInstallmentId === item.installment.id;
   const estimateTitle = item.estimate.title ?? t("list.estimateFallback");
   const estimateSubline =
     item.estimate.requestNumber ?? item.listContext.investmentDescription ?? "-";
@@ -106,7 +126,23 @@ export function PaymentListRow({
         ) : (
           <p className="line-clamp-2 font-semibold">{displayTitle}</p>
         )}
-        <p className="mt-0.5 truncate text-xs text-muted-foreground">{subline}</p>
+        {/* Wraps rather than truncates, so the overdue days stay readable on a narrow card. */}
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          {subline}
+          {dueHint ? (
+            <>
+              {" · "}
+              <span
+                className={cn(
+                  "font-medium whitespace-nowrap",
+                  dueHint.urgent ? "text-destructive" : "text-amber-700 dark:text-amber-400",
+                )}
+              >
+                {dueHint.text}
+              </span>
+            </>
+          ) : null}
+        </p>
       </div>
     </div>
   );
@@ -131,13 +167,26 @@ export function PaymentListRow({
           type="button"
           variant="ghost"
           size="icon-sm"
-          className="size-8 shrink-0 rounded-md"
+          className="relative size-8 shrink-0 rounded-md"
           aria-label={t("list.actions.more")}
+          disabled={isPending}
         >
           <MoreVertical className="size-4" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        {isOpen ? (
+          <>
+            <DropdownMenuItem className="gap-2" onSelect={() => actions.onRecordPayment(item)}>
+              <HandCoins className="size-4" />
+              {t("list.actions.recordPayment")}
+            </DropdownMenuItem>
+            <DropdownMenuItem className="gap-2" onSelect={() => actions.onMarkPaid(item)}>
+              <CircleCheck className="size-4" />
+              {t("list.actions.markPaid")}
+            </DropdownMenuItem>
+          </>
+        ) : null}
         <DropdownMenuItem asChild>
           <Link href={href} className="gap-2">
             <Pencil className="size-4" />
@@ -150,17 +199,23 @@ export function PaymentListRow({
 
   if (layout === "list") {
     return (
-      <Link
-        href={href}
-        aria-label={t("list.actions.openEstimate")}
-        className="flex min-w-0 flex-col gap-3 rounded-lg border border-border/60 px-4 py-4 transition-colors hover:bg-muted/30 active:bg-muted/40"
-      >
-        <div className="flex min-w-0 items-start justify-between gap-3">
+      // The whole card opens the estimate through a link stretched under the content;
+      // the menu sits above it, since a button cannot live inside a link.
+      <div className="relative flex min-w-0 flex-col gap-3 rounded-lg border border-border/60 px-4 py-4 transition-colors hover:bg-muted/30 has-[a:active]:bg-muted/40">
+        <Link
+          href={href}
+          aria-label={`${t("list.actions.openEstimate")}: ${displayTitle}`}
+          className="absolute inset-0 rounded-lg"
+        />
+        <div className="pointer-events-none flex min-w-0 items-start justify-between gap-3">
           {titleCell(false)}
-          {statusCell}
+          <div className="flex shrink-0 items-center gap-1">
+            {statusCell}
+            <div className="pointer-events-auto -mr-2">{actionsMenu}</div>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 text-sm">
+        <div className="pointer-events-none grid grid-cols-2 gap-3 text-sm">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
               {t("list.columns.client")}
@@ -177,7 +232,7 @@ export function PaymentListRow({
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 border-t border-border/60 pt-3 text-xs">
+        <div className="pointer-events-none grid grid-cols-3 gap-2 border-t border-border/60 pt-3 text-xs">
           <div>
             <p className="text-muted-foreground">{t("list.columns.grossValue")}</p>
             {amountCell(item.installment.amount, true)}
@@ -191,7 +246,7 @@ export function PaymentListRow({
             {amountCell(item.remainingAmount)}
           </div>
         </div>
-      </Link>
+      </div>
     );
   }
 

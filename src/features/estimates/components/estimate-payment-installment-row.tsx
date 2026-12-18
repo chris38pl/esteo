@@ -293,8 +293,9 @@ export function EstimatePaymentInstallmentRow({
           <DragHandle index={index} drag={drag} disabled={reorderDisabled || isPending} />
         </TableCell>
       ) : null}
-      <TableCell className="min-w-[6rem] max-w-[1px] font-medium">
-        <span className="block truncate" title={installment.name}>
+      {/* The note column takes the spare width, so the name gets a floor and wraps instead of being cut. */}
+      <TableCell className="min-w-[9rem] font-medium">
+        <span className="line-clamp-2 break-words" title={installment.name}>
           {installment.name}
         </span>
       </TableCell>
@@ -305,7 +306,7 @@ export function EstimatePaymentInstallmentRow({
       <TableCell className="w-px whitespace-nowrap">
         <StatusBadge status={status} />
       </TableCell>
-      <TableCell className="w-full min-w-[10rem]">
+      <TableCell className="w-full min-w-[5rem] max-w-[1px]">
         <div className="flex min-w-0 items-center gap-1">
           <span
             className="min-w-0 flex-1 truncate text-muted-foreground"

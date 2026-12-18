@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
-import { PaymentListRow } from "./payment-list-row";
+import { PaymentListRow, type PaymentListRowActions } from "./payment-list-row";
 import type { PaymentListPageItem } from "@/features/payments/server/list-payments-page-data";
 import type { Locale } from "@/lib/locale";
 
@@ -12,6 +12,7 @@ interface PaymentsListTableProps {
   workspaceSlug: string;
   locale: Locale;
   footer?: ReactNode;
+  actions: PaymentListRowActions;
 }
 
 const thClassName =
@@ -22,6 +23,7 @@ export function PaymentsListTable({
   workspaceSlug,
   locale,
   footer,
+  actions,
 }: PaymentsListTableProps) {
   const t = useTranslations("payments");
 
@@ -37,6 +39,7 @@ export function PaymentsListTable({
             workspaceSlug={workspaceSlug}
             locale={locale}
             layout="list"
+            actions={actions}
           />
         ))}
       </div>
@@ -69,6 +72,7 @@ export function PaymentsListTable({
                 workspaceSlug={workspaceSlug}
                 locale={locale}
                 layout="table"
+                actions={actions}
               />
             ))}
           </tbody>

@@ -1,9 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { PaginationControls } from "@/components/shared/pagination-controls";
+import { appToast } from "@/components/ui/app-toast";
+import {
+  EstimatePaymentRecordDialog,
+  type PaymentRecordFormValues,
+} from "@/features/estimates/components/estimate-payment-record-dialog";
+import {
+  markPaymentInstallmentPaidAction,
+  markPaymentInstallmentUnpaidAction,
+  recordPaymentInstallmentAction,
+} from "@/features/estimates/server/payment-installments-actions";
 import { EstimateEditorLayoutStyles } from "@/features/estimates/components/estimate-editor-layout-styles";
 import { estimateEditorMaxWidthClass } from "@/features/estimates/lib/estimate-layout-config";
 import {
@@ -12,8 +23,10 @@ import {
   type PaymentListStatusTab,
 } from "@/features/payments/lib/payment-list-filter";
 import type { PaymentListPageItem } from "@/features/payments/server/list-payments-page-data";
+import { formatCurrency } from "@/i18n/formatters";
 import type { Locale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
+import type { PaymentListRowActions } from "./payment-list-row";
 import { PaymentsListStatsCards } from "./payments-list-stats-cards";
 import { PaymentsListStatusTabs } from "./payments-list-status-tabs";
 import { PaymentsListTable } from "./payments-list-table";
@@ -27,12 +40,38 @@ interface PaymentsListPanelProps {
 
 const DEFAULT_PAGE_SIZE = 10;
 
+/**
+ * Default order: overdue first (longest overdue on top), then open payments by the
+ * nearest due date, open payments without a date, and settled ones last, newest first.
+ */
+function paymentListRank(item: PaymentListPageItem): number {
+  if (item.status === "OVERDUE") return 0;
+  if (item.status === "PAID") return 3;
+  return item.installment.dueDate ? 1 : 2;
+}
+
+function comparePaymentsForList(a: PaymentListPageItem, b: PaymentListPageItem): number {
+  const rankDiff = paymentListRank(a) - paymentListRank(b);
+  if (rankDiff !== 0) return rankDiff;
+  const aDate = a.installment.dueDate ?? a.installment.createdAt;
+  const bDate = b.installment.dueDate ?? b.installment.createdAt;
+  return a.status === "PAID" ? bDate.localeCompare(aDate) : aDate.localeCompare(bDate);
+}
+
+function toCurrency(code: string) {
+  return code === "EUR" ? "EUR" : "PLN";
+}
+
 export function PaymentsListPanel({
   payments,
   workspaceSlug,
   locale,
 }: PaymentsListPanelProps) {
   const t = useTranslations("payments");
+  const tRecord = useTranslations("payments.list.recordPayment");
+  const router = useRouter();
+  const [recordTarget, setRecordTarget] = useState<PaymentListPageItem | null>(null);
+  const [pendingInstallmentId, setPendingInstallmentId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusTab, setStatusTab] = useState<PaymentListStatusTab>("ALL");
   const [dateRange, setDateRange] = useState(EMPTY_PAYMENT_LIST_DATE_RANGE);
@@ -64,11 +103,7 @@ export function PaymentsListPanel({
       }),
     );
 
-    list.sort((a, b) => {
-      const aDate = a.installment.dueDate ?? a.installment.createdAt;
-      const bDate = b.installment.dueDate ?? b.installment.createdAt;
-      return aDate.localeCompare(bDate);
-    });
+    list.sort(comparePaymentsForList);
 
     return list;
   }, [payments, searchQuery, statusTab, dateRange]);
@@ -96,6 +131,92 @@ export function PaymentsListPanel({
       setPage(safePage);
     }
   }, [page, safePage]);
+
+  const actionContext = useCallback(
+    (item: PaymentListPageItem) => ({
+      estimateId: item.estimate.id,
+      workspaceId: item.estimate.workspaceId,
+      workspaceSlug,
+      locale,
+      installmentId: item.installment.id,
+    }),
+    [workspaceSlug, locale],
+  );
+
+  const handleMarkPaid = useCallback(
+    async (item: PaymentListPageItem) => {
+      const context = actionContext(item);
+      setPendingInstallmentId(item.installment.id);
+      const result = await markPaymentInstallmentPaidAction(context);
+      setPendingInstallmentId(null);
+
+      if (!result.success) {
+        appToast.error(t("list.toast.actionError"));
+        return;
+      }
+
+      router.refresh();
+      appToast.success(t("list.toast.markedPaid", { name: item.installment.name }), {
+        // Long enough to reach the undo button after a mis-click.
+        duration: 10_000,
+        primaryAction: {
+          label: t("list.toast.undo"),
+          onClick: async () => {
+            const undo = await markPaymentInstallmentUnpaidAction(context);
+            if (!undo.success) {
+              appToast.error(t("list.toast.actionError"));
+              return;
+            }
+            router.refresh();
+            appToast.info(t("list.toast.undone"));
+          },
+        },
+      });
+    },
+    [actionContext, router, t],
+  );
+
+  const handleRecordSubmit = useCallback(
+    async (values: PaymentRecordFormValues) => {
+      if (!recordTarget) return false;
+
+      const paymentAmount = Number(values.paymentAmount);
+      if (!Number.isFinite(paymentAmount) || paymentAmount <= 0) {
+        return false;
+      }
+
+      setPendingInstallmentId(recordTarget.installment.id);
+      const result = await recordPaymentInstallmentAction({
+        ...actionContext(recordTarget),
+        paymentAmount,
+        note: values.note.trim() || undefined,
+      });
+      setPendingInstallmentId(null);
+
+      if (!result.success) {
+        appToast.error(t("list.toast.actionError"));
+        return false;
+      }
+
+      router.refresh();
+      appToast.success(
+        t("list.toast.paymentRecorded", {
+          amount: formatCurrency(paymentAmount, locale, toCurrency(recordTarget.estimate.currency)),
+        }),
+      );
+      return true;
+    },
+    [actionContext, locale, recordTarget, router, t],
+  );
+
+  const rowActions: PaymentListRowActions = useMemo(
+    () => ({
+      onRecordPayment: setRecordTarget,
+      onMarkPaid: (item) => void handleMarkPaid(item),
+      pendingInstallmentId,
+    }),
+    [handleMarkPaid, pendingInstallmentId],
+  );
 
   const hasPayments = payments.length > 0;
   const hasFilteredResults = filteredPayments.length > 0;
@@ -143,6 +264,7 @@ export function PaymentsListPanel({
             payments={pagePayments}
             workspaceSlug={workspaceSlug}
             locale={locale}
+            actions={rowActions}
             footer={
               <PaginationControls
                 className="px-4 pb-4"
@@ -159,6 +281,18 @@ export function PaymentsListPanel({
           />
         )}
       </div>
+
+      <EstimatePaymentRecordDialog
+        open={recordTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setRecordTarget(null);
+        }}
+        installment={recordTarget?.installment ?? null}
+        locale={locale}
+        currency={toCurrency(recordTarget?.estimate.currency ?? "PLN")}
+        onSubmit={handleRecordSubmit}
+        translate={(key, values) => tRecord(key, values)}
+      />
     </div>
   );
 }

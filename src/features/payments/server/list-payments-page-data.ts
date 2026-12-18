@@ -8,6 +8,7 @@ import {
 } from "@/features/estimate-requests/lib/parse-request-json";
 import { readTypedFieldValue } from "@/features/industry-fields/server/map-field-value";
 import {
+  getDaysUntilDue,
   getInstallmentRemainingAmount,
   getInstallmentStatus,
   type PaymentInstallmentStatus,
@@ -21,8 +22,11 @@ export type PaymentListPageItem = {
   installment: PaymentInstallmentClient;
   status: PaymentInstallmentStatus;
   remainingAmount: number;
+  /** Counted on the server, like the status, so both use the same "today". */
+  daysUntilDue: number | null;
   estimate: {
     id: string;
+    workspaceId: string;
     title: string | null;
     currency: string;
     requestNumber: string | null;
@@ -47,6 +51,7 @@ export async function loadPaymentsForListPage(
       estimate: {
         select: {
           id: true,
+          workspaceId: true,
           title: true,
           currency: true,
           estimateRequest: {
@@ -116,8 +121,10 @@ export async function loadPaymentsForListPage(
         paidAmount: serialized.paidAmount,
         dueDate: serialized.dueDate,
       }),
+      daysUntilDue: getDaysUntilDue(serialized.dueDate),
       estimate: {
         id: row.estimate.id,
+        workspaceId: row.estimate.workspaceId,
         title: row.estimate.title,
         currency: row.estimate.currency,
         requestNumber: request?.requestNumber ?? null,

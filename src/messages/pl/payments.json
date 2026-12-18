@@ -56,7 +56,32 @@
     },
     "actions": {
       "more": "Więcej akcji",
-      "openEstimate": "Otwórz wycenę"
+      "openEstimate": "Otwórz wycenę",
+      "recordPayment": "Zarejestruj wpłatę",
+      "markPaid": "Oznacz jako opłacone"
+    },
+    "due": {
+      "overdueDays": "{count, plural, one {# dzień po terminie} few {# dni po terminie} many {# dni po terminie} other {# dni po terminie}}",
+      "today": "Termin dziś",
+      "inDays": "{count, plural, one {Termin jutro} few {Termin za # dni} many {Termin za # dni} other {Termin za # dni}}"
+    },
+    "recordPayment": {
+      "title": "Zarejestruj wpłatę",
+      "subtitle": "{name} - pozostało {remaining}",
+      "amountLabel": "Kwota wpłaty",
+      "alreadyPaid": "Otrzymano już {paid} z {total}",
+      "noteLabel": "Notatka (opcjonalnie)",
+      "notePlaceholder": "np. Przelew, nr ref. 12345",
+      "cancel": "Anuluj",
+      "submit": "Zarejestruj wpłatę",
+      "saving": "Zapisywanie…"
+    },
+    "toast": {
+      "paymentRecorded": "Zapisano wpłatę {amount}",
+      "markedPaid": "Oznaczono „{name}” jako opłacone",
+      "undo": "Cofnij",
+      "undone": "Cofnięto oznaczenie jako opłacone",
+      "actionError": "Nie udało się zapisać zmiany. Spróbuj ponownie."
     }
   }
 }

@@ -56,7 +56,32 @@
     },
     "actions": {
       "more": "More actions",
-      "openEstimate": "Open estimate"
+      "openEstimate": "Open estimate",
+      "recordPayment": "Record payment",
+      "markPaid": "Mark as paid"
+    },
+    "due": {
+      "overdueDays": "{count, plural, one {# day overdue} other {# days overdue}}",
+      "today": "Due today",
+      "inDays": "{count, plural, one {Due tomorrow} other {Due in # days}}"
+    },
+    "recordPayment": {
+      "title": "Record payment",
+      "subtitle": "{name} - {remaining} remaining",
+      "amountLabel": "Payment amount",
+      "alreadyPaid": "Already received {paid} of {total}",
+      "noteLabel": "Note (optional)",
+      "notePlaceholder": "e.g. Bank transfer, ref. 12345",
+      "cancel": "Cancel",
+      "submit": "Record payment",
+      "saving": "Saving…"
+    },
+    "toast": {
+      "paymentRecorded": "Payment of {amount} recorded",
+      "markedPaid": "Marked “{name}” as paid",
+      "undo": "Undo",
+      "undone": "Marked as unpaid again",
+      "actionError": "Could not save the change. Please try again."
     }
   }
 }

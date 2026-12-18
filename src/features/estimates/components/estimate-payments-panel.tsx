@@ -94,6 +94,7 @@ export function EstimatePaymentsPanel({
 }: EstimatePaymentsPanelProps) {
   const router = useRouter();
   const t = useTranslations("estimates.editor.payments");
+  const tRecord = useTranslations("estimates.editor.payments.recordPayment");
 
   const refreshHistory = useCallback(() => {
     router.refresh();
@@ -559,11 +560,11 @@ export function EstimatePaymentsPanel({
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-9 px-1" aria-hidden />
-                  <TableHead>{t("columns.name")}</TableHead>
+                  <TableHead className="min-w-[9rem]">{t("columns.name")}</TableHead>
                   <TableHead className="w-px whitespace-nowrap">{t("columns.amount")}</TableHead>
                   <TableHead className="w-px whitespace-nowrap">{t("columns.dueDate")}</TableHead>
                   <TableHead className="w-px whitespace-nowrap">{t("columns.status")}</TableHead>
-                  <TableHead className="w-full min-w-[10rem]">{t("columns.note")}</TableHead>
+                  <TableHead className="w-full min-w-[5rem]">{t("columns.note")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -626,6 +627,7 @@ export function EstimatePaymentsPanel({
         locale={locale}
         currency={currency}
         onSubmit={handleRecordSubmit}
+        translate={(key, values) => tRecord(key, values)}
       />
 
       <EstimatePaymentInstallmentDeleteDialog
