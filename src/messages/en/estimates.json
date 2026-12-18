@@ -312,6 +312,8 @@
       "markUnpaid": "Mark unpaid",
       "dragHandle": "Drag to reorder",
       "noDueDate": "No due date",
+      "actionError": "Could not save the payment change. Try again.",
+      "scheduleMismatch": "The installments add up to {scheduled}, but the estimate is worth {total} ({difference}). Correct the amounts or generate the schedule again.",
       "deleteConfirm": "Delete this installment?",
       "deleteDialog": {
         "title": "Delete installment?",
@@ -560,6 +562,7 @@
     "addingItem": "Adding item…",
     "addSectionError": "Could not add section. Please try again.",
     "addItemError": "Could not add item. Please try again.",
+    "deleteSectionError": "Could not delete section. Please try again.",
     "sectionCount": "{count, plural, one {# section} other {# sections}}",
     "itemCount": "{count, plural, one {# item} other {# items}}",
     "collapseSection": "Collapse section",
@@ -569,7 +572,7 @@
     "archivedBanner": "This version is archived and cannot be edited.",
     "readOnlyBanner": "Sent to the client - editing is locked. Create a new version if you need to make changes.",
     "sendInProgressBanner": "Sending estimate… Line-item editing is temporarily locked.",
-    "conflictBanner": "Another user saved this estimate. Reload to continue editing.",
+    "conflictBanner": "This version was changed elsewhere (in another tab or by another user), so your latest changes were not saved to avoid overwriting anything. Reload to load the current version.",
     "reload": "Reload",
     "columns": {
       "no": "#",
@@ -648,6 +651,7 @@
       "archiveVersion": "Archive",
       "unarchiveVersion": "Unarchive",
       "deleteVersion": "Remove version",
+      "versionActionError": "Could not change the version. Please try again.",
       "morePlaceholder": "Additional actions",
       "send": "Send",
       "resend": "Resend",
@@ -722,7 +726,18 @@
     "rejected": "Estimate marked as rejected",
     "reopened": "Estimate reopened to sent"
   },
+  "confirmDelete": {
+    "cancel": "Cancel",
+    "deleting": "Deleting…",
+    "versionTitle": "Remove version {number}?",
+    "versionDescription": "The version will be permanently deleted with all its sections and items. This cannot be undone.",
+    "sectionTitle": "Delete section?",
+    "sectionTitleWithName": "Delete section “{name}”?",
+    "sectionDescription": "{count, plural, one {This also removes its # item.} other {This also removes its # items.}} There is no undo in the editor.",
+    "sectionConfirm": "Delete section"
+  },
   "autosave": {
+    "pending": "Unsaved changes",
     "saving": "Saving…",
     "saved": "Saved",
     "error": "Save error",

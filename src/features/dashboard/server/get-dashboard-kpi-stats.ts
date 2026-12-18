@@ -7,6 +7,7 @@ import {
   getInstallmentRemainingAmount,
   isInstallmentOverdue,
 } from "@/features/estimates/lib/payment-installment-status";
+import { receivableEstimateWhere } from "@/features/payments/server/receivable-estimates";
 import {
   bucketAmountsByDay,
   bucketAmountsByKeys,
@@ -505,10 +506,7 @@ async function loadDashboardKpiStats(workspaceId: string): Promise<DashboardKpiS
     }),
     prisma.paymentInstallment.findMany({
       where: {
-        estimate: {
-          workspaceId,
-          deletedAt: null,
-        },
+        estimate: receivableEstimateWhere(workspaceId),
       },
       select: {
         amount: true,

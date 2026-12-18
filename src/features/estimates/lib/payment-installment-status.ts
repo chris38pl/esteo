@@ -32,6 +32,11 @@ export function isInstallmentOverdue(installment: PaymentInstallmentStatusInput)
   return due < startOfToday();
 }
 
+/**
+ * Overdue wins over partial: an installment past its due date with money still owed
+ * is overdue even if part of it was paid. The overdue tab, the overdue amount and the
+ * overdue banner all count the same installments this way.
+ */
 export function getInstallmentStatus(
   installment: PaymentInstallmentStatusInput,
 ): PaymentInstallmentStatus {
@@ -39,12 +44,12 @@ export function getInstallmentStatus(
     return "PAID";
   }
 
-  if (installment.paidAmount > 0) {
-    return "PARTIAL";
-  }
-
   if (isInstallmentOverdue(installment)) {
     return "OVERDUE";
+  }
+
+  if (installment.paidAmount > 0) {
+    return "PARTIAL";
   }
 
   return "PENDING";

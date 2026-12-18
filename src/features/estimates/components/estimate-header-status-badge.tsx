@@ -1,7 +1,7 @@
 "use client";
 
 import type { EstimateVersionStatus } from "@prisma/client";
-import { AlertCircle, Check, Loader2, RefreshCw } from "lucide-react";
+import { AlertCircle, Check, CircleDot, Loader2, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { AutoSaveStatus } from "@/features/estimates/hooks/use-estimate-autosave";
@@ -46,6 +46,12 @@ export function EstimateHeaderStatusBadge({
     Exclude<AutoSaveStatus, "idle">,
     { label: string; icon: React.ElementType; iconClass: string; badgeClass: string }
   > = {
+    pending: {
+      label: t("autosave.pending"),
+      icon: CircleDot,
+      iconClass: "text-amber-600 dark:text-amber-400",
+      badgeClass: "text-muted-foreground",
+    },
     saving: {
       label: t("autosave.saving"),
       icon: Loader2,
