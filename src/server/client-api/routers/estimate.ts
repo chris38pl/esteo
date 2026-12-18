@@ -27,7 +27,11 @@ import {
 import { TRPCError } from "@trpc/server";
 import { router } from "@/server/trpc/init";
 import { protectedProcedure } from "@/server/trpc/procedures";
-import { resolveWorkspaceOr404, workspaceSlugInput } from "@/server/client-api/routers/_shared";
+import {
+  resolveWorkspaceForWriteOr404,
+  resolveWorkspaceOr404,
+  workspaceSlugInput,
+} from "@/server/client-api/routers/_shared";
 
 export const estimateRouter = router({
   list: protectedProcedure
@@ -82,7 +86,7 @@ export const estimateRouter = router({
     .output(z.object({ estimateId: z.string() }))
     .mutation(async ({ ctx, input }) => {
       const { workspaceSlug, ...body } = input;
-      const workspace = await resolveWorkspaceOr404(workspaceSlug, ctx.user.id);
+      const workspace = await resolveWorkspaceForWriteOr404(workspaceSlug, ctx.user);
       return createInternalEstimate({
         userId: ctx.user.id,
         workspaceId: workspace.id,
@@ -100,7 +104,7 @@ export const estimateRouter = router({
     )
     .output(z.object({ title: z.string().nullable() }))
     .mutation(async ({ ctx, input }) => {
-      const workspace = await resolveWorkspaceOr404(input.workspaceSlug, ctx.user.id);
+      const workspace = await resolveWorkspaceForWriteOr404(input.workspaceSlug, ctx.user);
       return updateEstimateTitle(ctx.user, {
         estimateId: input.estimateId,
         workspaceId: workspace.id,
@@ -121,7 +125,7 @@ export const estimateRouter = router({
     )
     .output(z.object({ sendId: z.string(), runId: z.string() }))
     .mutation(async ({ ctx, input }) => {
-      const workspace = await resolveWorkspaceOr404(input.workspaceSlug, ctx.user.id);
+      const workspace = await resolveWorkspaceForWriteOr404(input.workspaceSlug, ctx.user);
       return enqueueEstimateSend({
         estimateId: input.estimateId,
         versionId: input.versionId,

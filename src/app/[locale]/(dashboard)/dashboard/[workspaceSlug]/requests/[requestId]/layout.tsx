@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 
 import { createAppMetadata } from "@/features/app/metadata/create-app-metadata";
 import { getRequestDocumentTitle } from "@/features/app/metadata/get-entity-document-title";
+import { getViewerWorkspaceId } from "@/features/app/metadata/get-viewer-workspace-id";
 import { resolveRequestLocale } from "@/i18n/request-locale";
-import { prisma } from "@/db/client";
 
 export async function generateMetadata({
   params,
@@ -14,15 +14,12 @@ export async function generateMetadata({
   const { locale: localeParam, workspaceSlug, requestId } = await params;
   const locale = await resolveRequestLocale(localeParam);
 
-  const workspace = await prisma.workspace.findUnique({
-    where: { slug: workspaceSlug },
-    select: { id: true },
-  });
+  const workspaceId = await getViewerWorkspaceId(workspaceSlug);
 
-  const title = workspace
+  const title = workspaceId
     ? await getRequestDocumentTitle({
         requestId,
-        workspaceId: workspace.id,
+        workspaceId,
         locale,
       })
     : "Esteo";
