@@ -194,7 +194,7 @@ export async function updateEstimateTitle(input: {
   }
 
   const updated = await prisma.estimate.update({
-    where: { id: input.estimateId },
+    where: { id: input.estimateId, workspaceId: input.workspaceId },
     data: { title: input.title },
     select: { title: true },
   });
@@ -283,7 +283,7 @@ export async function createVersionCopy(input: {
 }): Promise<{ versionId: string }> {
   return prisma.$transaction(async (tx) => {
     const source = await tx.estimateVersion.findUniqueOrThrow({
-      where: { id: input.fromVersionId },
+      where: { id: input.fromVersionId, workspaceId: input.workspaceId },
       include: {
         sections: {
           where: { deletedAt: null },
@@ -480,7 +480,7 @@ export async function archiveEstimateVersion(input: {
   }
 
   await prisma.estimateVersion.update({
-    where: { id: input.versionId },
+    where: { id: input.versionId, workspaceId: input.workspaceId },
     data: { archivedAt: new Date() },
   });
 }
@@ -508,7 +508,7 @@ export async function unarchiveEstimateVersion(input: {
   }
 
   await prisma.estimateVersion.update({
-    where: { id: input.versionId },
+    where: { id: input.versionId, workspaceId: input.workspaceId },
     data: { archivedAt: null },
   });
 }
@@ -539,14 +539,16 @@ export async function deleteEstimateVersion(input: {
       select: { latestVersionId: true },
     });
 
-    await tx.estimateVersion.delete({ where: { id: input.versionId } });
+    await tx.estimateVersion.delete({
+      where: { id: input.versionId, workspaceId: input.workspaceId },
+    });
 
     const remaining = versions.filter((version) => version.id !== input.versionId);
     const fallback = remaining[0];
 
     if (estimate.latestVersionId === input.versionId) {
       await tx.estimate.update({
-        where: { id: input.estimateId },
+        where: { id: input.estimateId, workspaceId: input.workspaceId },
         data: { latestVersionId: fallback.id },
       });
     }
@@ -672,7 +674,7 @@ export async function deleteLineItem(itemId: string, workspaceId: string) {
   });
 
   const result = await prisma.estimateLineItem.update({
-    where: { id: itemId },
+    where: { id: itemId, workspaceId },
     data: { deletedAt: new Date() },
   });
 
@@ -689,11 +691,11 @@ export async function deleteSection(sectionId: string, workspaceId: string) {
 
   const result = await prisma.$transaction(async (tx) => {
     await tx.estimateLineItem.updateMany({
-      where: { sectionId },
+      where: { sectionId, workspaceId },
       data: { deletedAt: new Date() },
     });
     return tx.estimateSection.update({
-      where: { id: sectionId },
+      where: { id: sectionId, workspaceId },
       data: { deletedAt: new Date() },
     });
   });
@@ -709,10 +711,31 @@ export async function reorderItems(
 ) {
   await assertVersionEditable(versionId, workspaceId);
 
+  // Rows the client has not saved yet carry temp- ids; autosave skips them the same way.
+  const persisted = items.filter(
+    (item) => isPersistedEntityId(item.id) && isPersistedEntityId(item.sectionId),
+  );
+  if (persisted.length === 0) {
+    return [];
+  }
+
+  // An item may only move into a section of this version, never into another workspace.
+  const targetSectionIds = [...new Set(persisted.map((item) => item.sectionId))];
+  const ownedSectionCount = await prisma.estimateSection.count({
+    where: { id: { in: targetSectionIds }, versionId, workspaceId },
+  });
+  if (ownedSectionCount !== targetSectionIds.length) {
+    throw new PermissionError("Section not found.");
+  }
+
   return prisma.$transaction(
-    items.map((item) =>
-      prisma.estimateLineItem.update({
-        where: { id: item.id },
+    persisted.map((item) =>
+      prisma.estimateLineItem.updateMany({
+        where: {
+          id: item.id,
+          workspaceId,
+          section: { versionId, workspaceId },
+        },
         data: { sectionId: item.sectionId, sortOrder: item.sortOrder },
       }),
     ),
@@ -954,7 +977,7 @@ export async function autoSave(input: {
 
     serverPerfStart("autoSaveAction.autoSaveVersion.autoSave.tx.versionUpdate");
     const version = await tx.estimateVersion.update({
-      where: { id: input.versionId },
+      where: { id: input.versionId, workspaceId: input.workspaceId },
       data: updateData,
     });
     serverPerfEnd("autoSaveAction.autoSaveVersion.autoSave.tx.versionUpdate");
@@ -1199,7 +1222,7 @@ export async function patchLineItem(input: {
 
     serverPerfStart("patchLineItemAction.patchLineItem.tx.versionUpdate");
     const version = await tx.estimateVersion.update({
-      where: { id: input.versionId },
+      where: { id: input.versionId, workspaceId: input.workspaceId },
       data: {},
     });
     serverPerfEnd("patchLineItemAction.patchLineItem.tx.versionUpdate");

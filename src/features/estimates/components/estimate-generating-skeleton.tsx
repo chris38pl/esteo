@@ -34,6 +34,7 @@ export function EstimateGeneratingSkeleton({
 
   const { status, showRetry } = useGenerationPolling({
     estimateId,
+    workspaceId,
     initialStatus: (initialStatus ?? "PENDING") as "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED",
     initialCanManualRetry,
     locale,

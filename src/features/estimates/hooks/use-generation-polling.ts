@@ -9,6 +9,7 @@ export type GenerationStatus = "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED"
 
 interface UseGenerationPollingOptions {
   estimateId: string;
+  workspaceId: string;
   initialStatus: GenerationStatus;
   initialCanManualRetry?: boolean;
   locale?: Locale;
@@ -24,6 +25,7 @@ function getIntervalMs(elapsedMs: number): number {
 
 export function useGenerationPolling({
   estimateId,
+  workspaceId,
   initialStatus,
   initialCanManualRetry = false,
   locale = "pl",
@@ -46,7 +48,7 @@ export function useGenerationPolling({
 
     const poll = async () => {
       try {
-        const result = await getGenerationStatusAction(estimateId, locale);
+        const result = await getGenerationStatusAction({ estimateId, workspaceId, locale });
 
         if (result.success) {
           const newStatus = result.data.requestStatus as GenerationStatus;
@@ -75,7 +77,7 @@ export function useGenerationPolling({
         clearTimeout(timerRef.current);
       }
     };
-  }, [estimateId, locale, isTerminal]);
+  }, [estimateId, workspaceId, locale, isTerminal]);
 
   return { status, canManualRetry, isStale, showRetry };
 }
