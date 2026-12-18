@@ -64,7 +64,7 @@ function toActivityCurrency(currency: string): ActivityMetadata["currency"] {
 
 async function authorize(ctx: ActionContext) {
   const user = await requireAuth(ctx.locale);
-  await requireRole(user, ctx.workspaceId, "VIEWER");
+  await requireRole(user, ctx.workspaceId, "MEMBER");
 
   const estimate = await prisma.estimate.findFirst({
     where: {

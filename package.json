@@ -60,6 +60,7 @@
     "test:apply-installment-updates": "tsx src/features/payments/lib/apply-installment-updates.test.ts",
     "test:dominant-vat-rate": "tsx src/features/estimates/lib/dominant-vat-rate.test.ts",
     "test:estimate-title-schema": "tsx src/lib/schemas/prisma-id.test.ts && tsx src/features/estimates/schemas/estimate-title.test.ts",
+    "test:estimate-authorization": "tsx --conditions=react-server src/features/estimates/server/estimate-actions-authorization.test.ts",
     "test:client-api": "tsx src/server/client-api/dto/v1/contract.test.ts",
     "test:client-api:smoke": "tsx --conditions=react-server --env-file=.env --env-file=.env.test.local scripts/smoke-client-api.ts",
     "test:integration-api": "tsx scripts/smoke-integration-api.ts",

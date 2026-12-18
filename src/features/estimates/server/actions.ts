@@ -16,7 +16,7 @@ import {
   type InternalEstimateCreateInput,
 } from "@/features/estimate-requests/schemas/request";
 import { requireAuth } from "@/server/auth/require-auth";
-import { requireRole, requireWorkspace } from "@/server/permissions/require-workspace";
+import { requireRole } from "@/server/permissions/require-workspace";
 import { EntitlementError, PermissionError } from "@/server/permissions/errors";
 import {
   serializeVersionWithTree,
@@ -358,7 +358,7 @@ export async function getVersionUpdatedAtAction(input: {
 }): Promise<ActionResult<{ updatedAt: string }>> {
   try {
     const user = await requireAuth(input.locale ?? "pl");
-    await requireWorkspace(user, input.workspaceId);
+    await requireRole(user, input.workspaceId, "VIEWER");
     const updatedAt = await getVersionUpdatedAt(input.versionId, input.workspaceId);
     if (!updatedAt) {
       return { success: false, error: "Version not found." };
@@ -478,6 +478,7 @@ export async function proposeEditAction(input: {
   const locale = input.locale ?? "pl";
   try {
     const user = await requireAuth(locale);
+    await requireRole(user, input.workspaceId, "MEMBER");
     const result = await proposeEdit({
       versionId: input.versionId,
       workspaceId: input.workspaceId,
@@ -502,6 +503,7 @@ export async function approveEditAction(input: {
   const locale = input.locale ?? "pl";
   try {
     const user = await requireAuth(locale);
+    await requireRole(user, input.workspaceId, "MEMBER");
     const result = await approveEdit({
       versionId: input.versionId,
       workspaceId: input.workspaceId,
@@ -532,6 +534,7 @@ export async function undoChangeAction(input: {
   const locale = input.locale ?? "pl";
   try {
     const user = await requireAuth(locale);
+    await requireRole(user, input.workspaceId, "MEMBER");
     await undoLastChange({
       versionId: input.versionId,
       workspaceId: input.workspaceId,
@@ -614,7 +617,7 @@ export async function getGenerationStatusAction(input: {
 > {
   try {
     const user = await requireAuth(input.locale ?? "pl");
-    await requireWorkspace(user, input.workspaceId);
+    await requireRole(user, input.workspaceId, "VIEWER");
     const estimate = await prisma.estimate.findFirst({
       where: { id: input.estimateId, workspaceId: input.workspaceId, deletedAt: null },
       select: {

@@ -667,10 +667,14 @@ async function applyPatch(
 ): Promise<void> {
   await assertVersionEditable(versionId, workspaceId);
 
+  // The patch comes back from the client, so its item ids are not trusted: only items of
+  // this version match. An update of any other item throws and rolls the patch back.
+  const itemInVersion = { workspaceId, section: { versionId, workspaceId } };
+
   await prisma.$transaction(async (tx) => {
     if (patch.marginPercent != null) {
       await tx.estimateVersion.update({
-        where: { id: versionId },
+        where: { id: versionId, workspaceId },
         data: { marginPercent: patch.marginPercent },
       });
     }
@@ -702,7 +706,7 @@ async function applyPatch(
         if (u.vatRate != null) updateData.vatRate = u.vatRate;
         if (Object.keys(updateData).length) {
           await tx.estimateLineItem.update({
-            where: { id: u.itemId },
+            where: { id: u.itemId, ...itemInVersion },
             data: updateData,
           });
         }
@@ -711,7 +715,7 @@ async function applyPatch(
 
     if (patch.deletions.length > 0) {
       await tx.estimateLineItem.updateMany({
-        where: { id: { in: patch.deletions } },
+        where: { id: { in: patch.deletions }, ...itemInVersion },
         data: { deletedAt: new Date() },
       });
     }
