@@ -262,6 +262,8 @@ export async function runAssistantTurn(input: {
         history: toHistory(historyRows),
         userMessage: message,
         detectedTarget: parseBudgetTarget(message, snapshotTotals(snapshot)),
+        // en-CA formats as YYYY-MM-DD; the app serves Polish companies, so use Polish time.
+        today: new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw" }).format(new Date()),
       },
       cacheKey: `estimate-assistant:${input.workspaceId}`,
       abortSignal: input.abortSignal,
