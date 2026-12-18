@@ -26,6 +26,7 @@ export async function viewerHasWorkspaceAccess(
       userId,
       workspaceId,
       deletedAt: null,
+      state: "ACTIVE",
     },
     select: { id: true },
   });
