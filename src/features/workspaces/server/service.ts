@@ -564,6 +564,7 @@ export async function updateWorkspaceCompanyProfile(
     companyTaxId?: string | null;
     companyEmail?: string | null;
     companyPhone?: string | null;
+    defaultVatRate?: number;
   },
 ) {
   await requireRole(user, workspaceId, "OWNER");
@@ -575,6 +576,7 @@ export async function updateWorkspaceCompanyProfile(
     companyTaxId: parsed.companyTaxId,
     companyEmail: parsed.companyEmail,
     companyPhone: parsed.companyPhone,
+    defaultVatRate: parsed.defaultVatRate,
   });
 
   await logAuditEvent({

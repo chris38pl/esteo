@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 
 import { createAppMetadata } from "@/features/app/metadata/create-app-metadata";
 import { resolvePageTitle } from "@/features/app/metadata/resolve-page-title";
+import { DEFAULT_VAT_RATE } from "@/features/estimates/lib/dominant-vat-rate";
 import { WorkspaceSettingsPanel } from "@/features/workspaces/components/workspace-settings-panel";
 import { getWorkspaceSettingsPageData } from "@/features/workspaces/server/get-workspace-settings-page-data";
 import { workspaceBrandingSchema } from "@/features/workspaces/schemas/branding";
@@ -139,6 +140,7 @@ export default async function WorkspaceSettingsPage({
         initialCompanyTaxId={workspace.settings?.companyTaxId ?? ""}
         initialCompanyEmail={workspace.settings?.companyEmail ?? ""}
         initialCompanyPhone={workspace.settings?.companyPhone ?? ""}
+        initialDefaultVatRate={workspace.settings?.defaultVatRate ?? DEFAULT_VAT_RATE}
         initialBranding={initialBranding}
         members={members.map((member) => ({
           id: member.id,

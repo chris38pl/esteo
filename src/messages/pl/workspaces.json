@@ -542,6 +542,8 @@
       "emailPlaceholder": "kontakt@firma.pl",
       "phoneLabel": "Telefon",
       "phonePlaceholder": "+48 123 456 789",
+      "defaultVatRateLabel": "Domyślna stawka VAT",
+      "defaultVatRateHint": "Od tej stawki zaczynają pozycje dodawane ręcznie do pustej wyceny. Kolejne biorą stawkę, której w wycenie jest najwięcej.",
       "saved": "Dane firmy zapisane.",
       "saveSuccessToast": "Dane firmy zapisane",
       "errors": {

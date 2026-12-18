@@ -2,6 +2,7 @@ import { createId } from "@paralleldrive/cuid2";
 import { Prisma, type EstimateVersionStatus } from "@prisma/client";
 
 import { prisma } from "@/db/client";
+import { DEFAULT_VAT_RATE } from "@/features/estimates/lib/dominant-vat-rate";
 import { isPersistedEntityId } from "@/features/estimates/lib/persisted-entity-id";
 import { serverPerfEnd, serverPerfStart } from "@/features/estimates/lib/server-perf";
 import { syncVersionTotals, syncVersionTotalsFromPayload } from "@/features/estimates/lib/sync-version-totals";
@@ -585,11 +586,17 @@ export async function addLineItemToSection(input: {
 }) {
   await assertSectionVersionEditable(input.sectionId, input.workspaceId);
 
-  const lastItem = await prisma.estimateLineItem.findFirst({
-    where: { sectionId: input.sectionId, deletedAt: null },
-    orderBy: { sortOrder: "desc" },
-    select: { sortOrder: true },
-  });
+  const [lastItem, settings] = await Promise.all([
+    prisma.estimateLineItem.findFirst({
+      where: { sectionId: input.sectionId, deletedAt: null },
+      orderBy: { sortOrder: "desc" },
+      select: { sortOrder: true },
+    }),
+    prisma.workspaceSettings.findUnique({
+      where: { workspaceId: input.workspaceId },
+      select: { defaultVatRate: true },
+    }),
+  ]);
 
   const item = await prisma.estimateLineItem.create({
     data: {
@@ -598,7 +605,7 @@ export async function addLineItemToSection(input: {
       name: "",
       quantity: 0,
       unitPrice: 0,
-      vatRate: 0.23,
+      vatRate: settings?.defaultVatRate ?? DEFAULT_VAT_RATE,
       sortOrder: (lastItem?.sortOrder ?? -1) + 1,
     },
   });

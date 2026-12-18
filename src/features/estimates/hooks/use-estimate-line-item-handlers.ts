@@ -8,10 +8,7 @@ import type { LineItemData } from "@/features/estimates/components/estimate-line
 import type { SectionData } from "@/features/estimates/components/estimate-items-table";
 import type { EstimateEditingContext } from "@/features/estimates/hooks/use-estimate-section-handlers";
 import { devTime, devTimeEnd } from "@/features/estimates/lib/dev-perf";
-import {
-  DEFAULT_VAT_RATE,
-  dominantVatRate,
-} from "@/features/estimates/lib/dominant-vat-rate";
+import { dominantVatRate } from "@/features/estimates/lib/dominant-vat-rate";
 import { unitPriceFromBase } from "@/features/estimates/lib/margin-pricing";
 import {
   addLineItemAction,
@@ -92,8 +89,8 @@ export function useEstimateLineItemHandlers({
       });
       if (result.success) {
         devTime("addItem.commit");
-        // The server creates rows at 23%; follow the rate this estimate mostly uses.
-        const newItemVatRate = dominantVatRate(sectionsRef.current);
+        // The server creates rows at the workspace rate; follow the rate this estimate mostly uses.
+        const newItemVatRate = dominantVatRate(sectionsRef.current, result.data.vatRate);
         commitSections((prev) =>
           prev.map((s) =>
             s.id === sectionId
@@ -117,7 +114,7 @@ export function useEstimateLineItemHandlers({
           ),
         );
         devTimeEnd("addItem.commit");
-        if (newItemVatRate !== DEFAULT_VAT_RATE) {
+        if (newItemVatRate !== result.data.vatRate) {
           markDirty();
           triggerSave();
         }

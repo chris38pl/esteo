@@ -312,6 +312,7 @@ export function WorkspaceSettingsPanel({
   initialCompanyTaxId,
   initialCompanyEmail,
   initialCompanyPhone,
+  initialDefaultVatRate,
   members,
   invitations,
   rules,
@@ -340,6 +341,7 @@ export function WorkspaceSettingsPanel({
   initialCompanyTaxId: string;
   initialCompanyEmail: string;
   initialCompanyPhone: string;
+  initialDefaultVatRate: number;
   members: MemberRow[];
   invitations: InvitationRow[];
   rules: WorkspaceRule[];
@@ -484,6 +486,7 @@ export function WorkspaceSettingsPanel({
             initialCompanyTaxId={initialCompanyTaxId}
             initialCompanyEmail={initialCompanyEmail}
             initialCompanyPhone={initialCompanyPhone}
+            initialDefaultVatRate={initialDefaultVatRate}
             locale={locale}
           />
         ) : null}

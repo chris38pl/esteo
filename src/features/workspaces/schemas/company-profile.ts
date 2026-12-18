@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { COMMON_VAT_RATES } from "@/features/estimates/lib/dominant-vat-rate";
+
 export const COMPANY_ADDRESS_MAX_LENGTH = 300;
 export const COMPANY_TAX_ID_MAX_LENGTH = 20;
 export const COMPANY_EMAIL_MAX_LENGTH = 254;
@@ -93,6 +95,13 @@ export const updateWorkspaceCompanyProfileSchema = z.object({
   companyTaxId: optionalTaxIdSchema,
   companyEmail: optionalEmailSchema,
   companyPhone: optionalPhoneSchema,
+  /** Left out by forms that do not show it, so the saved rate stays. */
+  defaultVatRate: z
+    .number()
+    .refine((rate) => (COMMON_VAT_RATES as readonly number[]).includes(rate), {
+      message: "INVALID_VAT_RATE",
+    })
+    .optional(),
 });
 
 export type UpdateWorkspaceCompanyProfileInput = z.input<

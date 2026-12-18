@@ -888,6 +888,9 @@ model WorkspaceSettings {
   companyTaxId              String?
   companyEmail              String?
   companyPhone              String?
+  /// Fraction (0.08) new line items start with; null means 23%. A Float, not a Decimal,
+  /// because settings are returned from server actions, which cannot send a Decimal.
+  defaultVatRate            Float?
   defaultEstimateTemplateId String?
   createdAt                 DateTime          @default(now())
   updatedAt                 DateTime          @updatedAt

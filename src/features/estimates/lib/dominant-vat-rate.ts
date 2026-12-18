@@ -6,10 +6,12 @@ export const COMMON_VAT_RATES = [0.23, 0.08, 0.05, 0] as const;
 /**
  * The VAT rate most items of an estimate already use, so a new row follows the
  * estimate (8% for a flat renovation) instead of always starting at 23%.
- * Ties go to the rate seen first; an estimate with no items gets the default.
+ * Ties go to the rate seen first; an estimate with no items gets `fallback`,
+ * the workspace's default rate.
  */
 export function dominantVatRate(
   sections: ReadonlyArray<{ items: ReadonlyArray<{ vatRate: number }> }>,
+  fallback: number = DEFAULT_VAT_RATE,
 ): number {
   const counts = new Map<number, number>();
   for (const section of sections) {
@@ -19,7 +21,7 @@ export function dominantVatRate(
     }
   }
 
-  let best = DEFAULT_VAT_RATE;
+  let best = fallback;
   let bestCount = 0;
   for (const [rate, count] of counts) {
     if (count > bestCount) {

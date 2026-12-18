@@ -1,11 +1,12 @@
 "use client";
 
-import { Hash, Mail, MapPin, Phone } from "lucide-react";
+import { Hash, Mail, MapPin, Percent, Phone } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 
 import { appToast } from "@/components/ui/app-toast";
+import { COMMON_VAT_RATES } from "@/features/estimates/lib/dominant-vat-rate";
 import { CompanyProfileFieldLabel } from "@/features/workspaces/components/company-profile-field-label";
 import {
   COMPANY_ADDRESS_MAX_LENGTH,
@@ -17,11 +18,22 @@ import { cn } from "@/lib/utils";
 import { WorkspaceSettingsCard } from "@/features/workspaces/components/workspace-settings-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const textareaClassName = cn(
   "min-h-[100px] w-full rounded-xl border border-input bg-transparent px-3 py-2.5 text-base shadow-xs transition-[color,box-shadow] outline-none md:text-sm dark:bg-input/30",
   "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
 );
+
+function vatRateLabel(rate: number): string {
+  return `${Math.round(rate * 100)}%`;
+}
 
 function mapValidationError(
   message: string | undefined,
@@ -45,6 +57,7 @@ export function WorkspaceSettingsCompanyTab({
   initialCompanyTaxId,
   initialCompanyEmail,
   initialCompanyPhone,
+  initialDefaultVatRate,
   locale,
 }: {
   workspaceId: string;
@@ -52,6 +65,7 @@ export function WorkspaceSettingsCompanyTab({
   initialCompanyTaxId: string;
   initialCompanyEmail: string;
   initialCompanyPhone: string;
+  initialDefaultVatRate: number;
   locale: Locale;
 }) {
   const t = useTranslations("workspaces.settings.company");
@@ -64,6 +78,7 @@ export function WorkspaceSettingsCompanyTab({
   const [companyTaxId, setCompanyTaxId] = useState(initialCompanyTaxId);
   const [companyEmail, setCompanyEmail] = useState(initialCompanyEmail);
   const [companyPhone, setCompanyPhone] = useState(initialCompanyPhone);
+  const [defaultVatRate, setDefaultVatRate] = useState(initialDefaultVatRate);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -76,6 +91,7 @@ export function WorkspaceSettingsCompanyTab({
       companyTaxId: companyTaxId.trim() || null,
       companyEmail: companyEmail.trim() || null,
       companyPhone: companyPhone.trim() || null,
+      defaultVatRate,
     });
 
     if (!parsed.success) {
@@ -166,6 +182,38 @@ export function WorkspaceSettingsCompanyTab({
               className="h-11 rounded-xl"
               autoComplete="tel"
             />
+          </div>
+
+          <div className="space-y-2">
+            <CompanyProfileFieldLabel htmlFor="workspace-default-vat-rate" icon={Percent}>
+              {t("defaultVatRateLabel")}
+            </CompanyProfileFieldLabel>
+            <Select
+              value={String(defaultVatRate)}
+              onValueChange={(value) => setDefaultVatRate(Number(value))}
+              disabled={isPending}
+            >
+              <SelectTrigger
+                id="workspace-default-vat-rate"
+                aria-describedby="workspace-default-vat-rate-hint"
+                className="h-11 w-full rounded-xl sm:w-40"
+              >
+                <SelectValue>{vatRateLabel(defaultVatRate)}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {COMMON_VAT_RATES.map((rate) => (
+                  <SelectItem key={rate} value={String(rate)}>
+                    {vatRateLabel(rate)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p
+              id="workspace-default-vat-rate-hint"
+              className="text-xs leading-relaxed text-muted-foreground"
+            >
+              {t("defaultVatRateHint")}
+            </p>
           </div>
 
           {error ? (
