@@ -43,6 +43,19 @@ export function buildLocalePath(
   return query ? `${nextBase}?${query}` : nextBase;
 }
 
+/**
+ * The current query string (without `?`), read at call time from the browser.
+ * Use it in event handlers on prerendered pages instead of `useSearchParams`, which would
+ * client-render the component and everything up to the nearest `Suspense` boundary.
+ */
+export function readCurrentSearchParams(): string {
+  if (typeof window === "undefined") {
+    return "";
+  }
+
+  return window.location.search.replace(/^\?/, "");
+}
+
 export function switchAppLocale(
   pathname: string,
   currentLocale: Locale,
