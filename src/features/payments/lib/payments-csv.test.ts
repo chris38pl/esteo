@@ -46,7 +46,12 @@ const row: PaymentListPageItem = {
     requestNumber: "ER-2026-00007",
     totalGross: 5000,
   },
-  listContext: { customerName: '=HYPERLINK("x")', customerLocation: null, investmentDescription: null },
+  listContext: {
+    customerName: '=HYPERLINK("x")',
+    customerLocation: null,
+    investmentDescription: null,
+    customerEmail: null,
+  },
 };
 
 const pl = buildPaymentsCsv([row], labels, "pl");

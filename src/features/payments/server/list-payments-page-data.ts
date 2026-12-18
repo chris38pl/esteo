@@ -36,6 +36,8 @@ export type PaymentListPageItem = {
     customerName: string | null;
     customerLocation: string | null;
     investmentDescription: string | null;
+    /** Where a payment reminder goes: the request's email, else where the estimate was last sent. */
+    customerEmail: string | null;
   };
 };
 
@@ -65,6 +67,7 @@ export async function loadPaymentsForListPage(
           latestVersion: {
             select: {
               totalGross: true,
+              lastSentToEmail: true,
             },
           },
         },
@@ -136,6 +139,8 @@ export async function loadPaymentsForListPage(
         customerName: customer?.fullName ?? null,
         customerLocation: [street, city].filter(Boolean).join(", ") || null,
         investmentDescription: investmentParts.length > 0 ? investmentParts.join(", ") : null,
+        customerEmail:
+          customer?.email?.trim() || row.estimate.latestVersion?.lastSentToEmail?.trim() || null,
       },
     };
   });

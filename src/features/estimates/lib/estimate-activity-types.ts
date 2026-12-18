@@ -23,6 +23,7 @@ export const ESTIMATE_ACTIVITY_ACTIONS = {
   payment_installment_reordered: "payment_installment_reordered",
   payment_recorded: "payment_recorded",
   payment_installment_unpaid: "payment_installment_unpaid",
+  payment_reminder_sent: "payment_reminder_sent",
   note_added: "note_added",
   note_replied: "note_replied",
   note_deleted: "note_deleted",
@@ -38,6 +39,7 @@ export type ActivityMetadata = {
   oldMargin?: number;
   newMargin?: number;
   source?: "manual" | "public_request" | "request_conversion" | "ai" | "price_list";
+  installmentId?: string;
   installmentName?: string;
   installmentAmount?: number;
   paymentAmount?: number;

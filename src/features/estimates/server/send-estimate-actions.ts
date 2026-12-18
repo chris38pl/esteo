@@ -31,6 +31,14 @@ function toActionError(error: unknown): ActionResult<never> {
   return { success: false, error: "Something went wrong." };
 }
 
+/** Longest note a contractor can put into the email; longer text is cut, not rejected. */
+const CUSTOMER_MESSAGE_MAX_LENGTH = 2000;
+
+function normalizeCustomerMessage(message: string | undefined): string | undefined {
+  const trimmed = typeof message === "string" ? message.trim() : "";
+  return trimmed ? trimmed.slice(0, CUSTOMER_MESSAGE_MAX_LENGTH) : undefined;
+}
+
 const TERMINAL_SEND_STATUSES: EstimateSendTransportStatus[] = [
   "PROVIDER_ACCEPTED",
   "DELIVERED",
@@ -47,6 +55,7 @@ export async function sendEstimateToCustomerAction(input: {
   attachPdf: boolean;
   isResend?: boolean;
   activityNote?: string;
+  customerMessage?: string;
 }): Promise<ActionResult<{ sendId: string; runId: string }>> {
   try {
     const user = await requireAuth(input.locale);
@@ -62,6 +71,7 @@ export async function sendEstimateToCustomerAction(input: {
       attachPdf: input.attachPdf,
       isResend: input.isResend ?? false,
       activityNote: input.activityNote,
+      customerMessage: normalizeCustomerMessage(input.customerMessage),
     });
 
     revalidateEstimatePaths(input.locale, input.workspaceSlug, input.estimateId);

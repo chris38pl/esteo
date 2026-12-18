@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Banknote, CircleCheck, HandCoins, MoreVertical, Pencil } from "lucide-react";
+import { Banknote, CircleCheck, HandCoins, Mail, MoreVertical, Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +10,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { PaymentInstallmentStatus } from "@/features/estimates/lib/payment-installment-status";
@@ -22,6 +23,8 @@ import { cn } from "@/lib/utils";
 export type PaymentListRowActions = {
   onRecordPayment: (item: PaymentListPageItem) => void;
   onMarkPaid: (item: PaymentListPageItem) => void;
+  /** Asks to email the customer a reminder; offered only while something is due and an address is known. */
+  onSendReminder: (item: PaymentListPageItem) => void;
   /** Installment whose action is still saving: its menu is disabled meanwhile. */
   pendingInstallmentId: string | null;
 };
@@ -185,6 +188,13 @@ export function PaymentListRow({
               <CircleCheck className="size-4" />
               {t("list.actions.markPaid")}
             </DropdownMenuItem>
+            {item.listContext.customerEmail && item.remainingAmount > 0 ? (
+              <DropdownMenuItem className="gap-2" onSelect={() => actions.onSendReminder(item)}>
+                <Mail className="size-4" />
+                {t("list.actions.sendReminder")}
+              </DropdownMenuItem>
+            ) : null}
+            <DropdownMenuSeparator />
           </>
         ) : null}
         <DropdownMenuItem asChild>

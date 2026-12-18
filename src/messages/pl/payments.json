@@ -58,7 +58,8 @@
       "more": "Więcej akcji",
       "openEstimate": "Otwórz wycenę",
       "recordPayment": "Zarejestruj wpłatę",
-      "markPaid": "Oznacz jako opłacone"
+      "markPaid": "Oznacz jako opłacone",
+      "sendReminder": "Wyślij przypomnienie"
     },
     "due": {
       "overdueDays": "{count, plural, one {# dzień po terminie} few {# dni po terminie} many {# dni po terminie} other {# dni po terminie}}",
@@ -92,6 +93,19 @@
       "currency": "Waluta",
       "daysOverdue": "Dni po terminie",
       "fileName": "naleznosci"
+    },
+    "reminder": {
+      "title": "Wysłać przypomnienie o płatności?",
+      "description": "Klient dostanie maila na {email} z przypomnieniem o płatności „{name}” na kwotę {amount}. Odpowiedź trafi na adres firmy.",
+      "cancel": "Anuluj",
+      "confirm": "Wyślij przypomnienie",
+      "sent": "Wysłano przypomnienie na {email}",
+      "error": {
+        "noEmail": "Brak adresu e-mail klienta. Uzupełnij go w zapytaniu.",
+        "nothingDue": "Ta płatność jest już opłacona.",
+        "recentlySent": "Przypomnienie o tej płatności poszło w ciągu ostatniej doby.",
+        "failed": "Nie udało się wysłać przypomnienia. Spróbuj ponownie."
+      }
     }
   }
 }

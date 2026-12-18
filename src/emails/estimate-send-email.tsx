@@ -6,6 +6,8 @@ export type EstimateSendEmailProps = {
   companyName: string;
   estimateNumber?: string | null;
   generatedAt: string;
+  /** The contractor's own words, shown under the greeting as written (line breaks kept). */
+  message?: string | null;
 };
 
 export function EstimateSendEmail({
@@ -14,8 +16,10 @@ export function EstimateSendEmail({
   companyName,
   estimateNumber,
   generatedAt,
+  message,
 }: EstimateSendEmailProps) {
   const greetingName = customerName?.trim() ? customerName.trim() : "";
+  const messageLines = message?.trim() ? message.trim().split(/\r?\n/) : [];
 
   return (
     <Html>
@@ -27,6 +31,16 @@ export function EstimateSendEmail({
         <Container style={container}>
           <Section>
             <Text style={paragraph}>Dzień dobry{greetingName ? ` ${greetingName}` : ""},</Text>
+            {messageLines.length > 0 ? (
+              <Text style={messageStyle}>
+                {messageLines.map((line, index) => (
+                  <span key={index}>
+                    {index > 0 ? <br /> : null}
+                    {line}
+                  </span>
+                ))}
+              </Text>
+            ) : null}
             <Text style={paragraph}>
               Przygotowaliśmy dla Państwa wycenę: <strong>{estimateName}</strong>.
             </Text>
@@ -64,6 +78,16 @@ const container = {
   padding: "24px",
   marginBottom: "64px",
   borderRadius: "8px",
+};
+
+const messageStyle = {
+  fontSize: "16px",
+  lineHeight: "26px",
+  color: "#0f172a",
+  backgroundColor: "#f1f5f9",
+  borderLeft: "3px solid #94a3b8",
+  borderRadius: "4px",
+  padding: "12px 16px",
 };
 
 const paragraph = {

@@ -454,7 +454,8 @@
         "note_deleted_with_replies": "Deleted a note and {count, plural, one {# reply} other {# replies}}",
         "attachment_added": "Added attachment \"{fileName}\"",
         "attachment_added_multiple": "Added {count} attachments",
-        "attachment_deleted": "Removed attachment \"{fileName}\""
+        "attachment_deleted": "Removed attachment \"{fileName}\"",
+        "payment_reminder_sent": "Sent a payment reminder for \"{name}\" to {email}"
       }
     },
     "summary": {

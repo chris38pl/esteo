@@ -27,10 +27,12 @@ import {
   paymentsCsvFileName,
 } from "@/features/payments/lib/payments-csv";
 import type { PaymentListPageItem } from "@/features/payments/server/list-payments-page-data";
+import { sendPaymentReminderAction } from "@/features/payments/server/payment-reminder-actions";
 import { formatCurrency } from "@/i18n/formatters";
 import type { Locale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import type { PaymentListRowActions } from "./payment-list-row";
+import { PaymentReminderDialog } from "./payment-reminder-dialog";
 import { PaymentsListStatsCards } from "./payments-list-stats-cards";
 import { PaymentsListStatusTabs } from "./payments-list-status-tabs";
 import { PaymentsListTable } from "./payments-list-table";
@@ -76,6 +78,8 @@ export function PaymentsListPanel({
   const router = useRouter();
   const [recordTarget, setRecordTarget] = useState<PaymentListPageItem | null>(null);
   const [pendingInstallmentId, setPendingInstallmentId] = useState<string | null>(null);
+  const [reminderTarget, setReminderTarget] = useState<PaymentListPageItem | null>(null);
+  const [reminderPending, setReminderPending] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusTab, setStatusTab] = useState<PaymentListStatusTab>("ALL");
   const [dateRange, setDateRange] = useState(EMPTY_PAYMENT_LIST_DATE_RANGE);
@@ -213,10 +217,25 @@ export function PaymentsListPanel({
     [actionContext, locale, recordTarget, router, t],
   );
 
+  const handleSendReminder = async () => {
+    if (!reminderTarget) return;
+    setReminderPending(true);
+    const result = await sendPaymentReminderAction(actionContext(reminderTarget));
+    setReminderPending(false);
+    setReminderTarget(null);
+
+    if (!result.success) {
+      appToast.error(t(`list.reminder.error.${result.error}`));
+      return;
+    }
+    appToast.success(t("list.reminder.sent", { email: result.data.email }));
+  };
+
   const rowActions: PaymentListRowActions = useMemo(
     () => ({
       onRecordPayment: setRecordTarget,
       onMarkPaid: (item) => void handleMarkPaid(item),
+      onSendReminder: setReminderTarget,
       pendingInstallmentId,
     }),
     [handleMarkPaid, pendingInstallmentId],
@@ -324,6 +343,27 @@ export function PaymentsListPanel({
           />
         )}
       </div>
+
+      <PaymentReminderDialog
+        target={
+          reminderTarget?.listContext.customerEmail
+            ? {
+                email: reminderTarget.listContext.customerEmail,
+                installmentName: reminderTarget.installment.name,
+                amountDue: formatCurrency(
+                  reminderTarget.remainingAmount,
+                  locale,
+                  toCurrency(reminderTarget.estimate.currency),
+                ),
+              }
+            : null
+        }
+        isPending={reminderPending}
+        onOpenChange={(open) => {
+          if (!open) setReminderTarget(null);
+        }}
+        onConfirm={() => void handleSendReminder()}
+      />
 
       <EstimatePaymentRecordDialog
         open={recordTarget !== null}

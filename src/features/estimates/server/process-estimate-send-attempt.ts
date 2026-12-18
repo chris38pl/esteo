@@ -54,6 +54,7 @@ export async function updateSendTransportStatus(
 export async function processEstimateSendAttempt(
   sendId: string,
   activityNote?: string,
+  customerMessage?: string,
 ): Promise<void> {
   const send = await prisma.estimateVersionSend.findUnique({
     where: { id: sendId },
@@ -147,6 +148,7 @@ export async function processEstimateSendAttempt(
         companyName: send.version.estimate.workspace.name,
         estimateNumber: send.version.estimate.estimateRequest?.requestNumber,
         generatedAt: generatedAtLabel,
+        message: customerMessage,
       }),
     );
 

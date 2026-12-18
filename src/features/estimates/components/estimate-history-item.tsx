@@ -159,6 +159,11 @@ function activityDescription(
       return t("editor.history.actions.payment_installment_unpaid", {
         name: meta.installmentName ?? "",
       });
+    case "payment_reminder_sent":
+      return t("editor.history.actions.payment_reminder_sent", {
+        name: meta.installmentName ?? "",
+        email: meta.email ?? "",
+      });
     case "note_added":
       return t("editor.history.actions.note_added");
     case "note_replied":

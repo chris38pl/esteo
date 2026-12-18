@@ -58,7 +58,8 @@
       "more": "More actions",
       "openEstimate": "Open estimate",
       "recordPayment": "Record payment",
-      "markPaid": "Mark as paid"
+      "markPaid": "Mark as paid",
+      "sendReminder": "Send reminder"
     },
     "due": {
       "overdueDays": "{count, plural, one {# day overdue} other {# days overdue}}",
@@ -92,6 +93,19 @@
       "currency": "Currency",
       "daysOverdue": "Days overdue",
       "fileName": "receivables"
+    },
+    "reminder": {
+      "title": "Send a payment reminder?",
+      "description": "The customer gets an email at {email} reminding them of \"{name}\" for {amount}. Replies go to your company address.",
+      "cancel": "Cancel",
+      "confirm": "Send reminder",
+      "sent": "Reminder sent to {email}",
+      "error": {
+        "noEmail": "No customer email. Add it to the request.",
+        "nothingDue": "This payment is already paid.",
+        "recentlySent": "A reminder for this payment went out within the last day.",
+        "failed": "Could not send the reminder. Please try again."
+      }
     }
   }
 }
