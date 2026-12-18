@@ -15,6 +15,21 @@ if (overlayCheck.status !== 0) {
   }
 }
 
+// Client components only get the translation messages their layout sends
+// (src/i18n/client-message-scopes.ts); a missing scope shows raw keys. Same policy as above.
+const messagesCheck = spawnSync(
+  "node",
+  ["--experimental-strip-types", "--no-warnings", "scripts/check-client-messages.ts"],
+  { stdio: "inherit" },
+);
+if (messagesCheck.status !== 0) {
+  if (vercelEnv === "production") {
+    console.warn("Client message scope check failed: fix it on staging before the next release.");
+  } else {
+    process.exit(messagesCheck.status ?? 1);
+  }
+}
+
 if (vercelEnv === "preview") {
   console.log("Vercel Preview: applying database migrations before build…");
 

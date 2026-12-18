@@ -4,6 +4,12 @@
  * `EstimateEditorLayoutStyles` in estimate-editor.tsx.
  */
 
+/* Container for the band's own-width rules in `getEstimateEditorResponsiveCss()`. */
+.estimate-top-band-container {
+  container: estimate-top-band / inline-size;
+  min-width: 0;
+}
+
 .estimate-top-band {
   display: grid;
   grid-template-columns: 1fr;
@@ -178,4 +184,66 @@ input.estimate-mobile-position-field:focus-visible {
   background: transparent !important;
   box-shadow: none !important;
   outline: none !important;
+}
+
+/*
+ * Mobile position sheet rows are <label>s around their field. A tap gives instant
+ * feedback, and the row being edited is marked: tinted background, accent bar on the
+ * left, filled icon, stronger label, and an underline under the value being typed.
+ */
+.estimate-mobile-position-row {
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 120ms ease;
+}
+
+.estimate-mobile-position-row::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  background: var(--primary);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.estimate-mobile-position-row:active:has(input:enabled) {
+  background: color-mix(in oklab, var(--primary) 8%, transparent);
+}
+
+.estimate-mobile-position-row:focus-within {
+  background: color-mix(in oklab, var(--primary) 10%, transparent);
+}
+
+.estimate-mobile-position-row:focus-within::before {
+  opacity: 1;
+}
+
+.estimate-mobile-position-row .estimate-mobile-position-icon {
+  transition:
+    background-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.estimate-mobile-position-row:focus-within .estimate-mobile-position-icon,
+.dark .estimate-mobile-position-row:focus-within .estimate-mobile-position-icon {
+  background: var(--primary);
+  box-shadow: none;
+}
+
+.estimate-mobile-position-row:focus-within .estimate-mobile-position-icon svg {
+  color: var(--primary-foreground);
+}
+
+.estimate-mobile-position-row:focus-within .estimate-mobile-position-label {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.estimate-mobile-position-row:focus-within input.estimate-mobile-position-field,
+.dark .estimate-mobile-position-row:focus-within input.estimate-mobile-position-field {
+  /* Drawn below the text and outside the box, so nothing moves when focus arrives. */
+  box-shadow: 0 2px 0 var(--primary) !important;
+  caret-color: var(--primary);
 }

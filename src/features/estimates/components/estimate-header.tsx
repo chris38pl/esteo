@@ -18,7 +18,10 @@ import {
   estimateOutlineIconButtonClassName,
 } from "./estimate-action-button-styles";
 import { EstimateVersionSelector } from "./estimate-version-selector";
-import { EstimateHeaderStatusBadge } from "./estimate-header-status-badge";
+import {
+  EstimateHeaderAutosaveIndicator,
+  EstimateHeaderStatusBadge,
+} from "./estimate-header-status-badge";
 import { EstimateHeaderWorkflowActions } from "./estimate-header-workflow-actions";
 import type { EstimateSendDialogMode } from "./estimate-send-dialog";
 import {
@@ -29,7 +32,11 @@ import { EstimateRulesIndicator } from "./estimate-rules-indicator";
 import { EstimateHeaderPinMenuItem } from "./estimate-header-pin-menu-item";
 import { EstimateHeaderRenameMenuItem } from "./estimate-header-rename-menu-item";
 import { EstimateRenameDialog } from "./estimate-rename-dialog";
-import { EstimateHeaderVersionMenuItems } from "./estimate-header-version-menu-items";
+import {
+  EstimateHeaderDeleteVersionMenuItem,
+  EstimateHeaderVersionMenuItems,
+  EstimateVersionDeleteDialog,
+} from "./estimate-header-version-menu-items";
 import { EstimateHeaderRetryAiMenuItem } from "./estimate-header-retry-ai-menu-item";
 import { EstimateHeaderPdfExportMenuItem } from "./estimate-header-pdf-export-menu-item";
 import type { EstimatePdfBeforeExportResult } from "@/features/estimates/hooks/use-estimate-pdf-output";
@@ -141,6 +148,9 @@ function EstimateHeaderMoreMenu({
   trigger,
 }: EstimateHeaderMoreMenuProps) {
   const t = useTranslations("estimates");
+  const [deleteVersionOpen, setDeleteVersionOpen] = useState(false);
+  const activeVersionNumber =
+    versions.find((version) => version.id === activeVersionId)?.versionNumber ?? null;
 
   const workflowActionProps = {
     estimateId,
@@ -157,6 +167,7 @@ function EstimateHeaderMoreMenu({
   };
 
   return (
+    <>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
       <DropdownMenuContent align="end">
@@ -174,7 +185,6 @@ function EstimateHeaderMoreMenu({
             estimateId={estimateId}
             activeVersionId={activeVersionId}
             isArchived={isArchived}
-            versionCount={versions.length}
             workspaceId={workspaceId}
             workspaceSlug={workspaceSlug}
             locale={locale}
@@ -207,8 +217,25 @@ function EstimateHeaderMoreMenu({
             {t("header.actions.preview")}
           </DropdownMenuItem>
         ) : null}
+        {canEdit ? (
+          <EstimateHeaderDeleteVersionMenuItem
+            versionCount={versions.length}
+            onRequestDelete={() => setDeleteVersionOpen(true)}
+          />
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
+    <EstimateVersionDeleteDialog
+      open={deleteVersionOpen}
+      onOpenChange={setDeleteVersionOpen}
+      estimateId={estimateId}
+      activeVersionId={activeVersionId}
+      versionNumber={activeVersionNumber}
+      workspaceId={workspaceId}
+      workspaceSlug={workspaceSlug}
+      locale={locale}
+    />
+    </>
   );
 }
 
@@ -238,18 +265,12 @@ export function EstimateHeader({
   const [workflowDialogAction, setWorkflowDialogAction] =
     useState<EstimateWorkflowDialogAction | null>(null);
   const [renameDialogOpen, setRenameDialogOpen] = useState(false);
-  const activeVersion = versions.find((version) => version.id === activeVersionId) ?? versions[0];
-  const activeVersionNumber = activeVersion?.versionNumber ?? 1;
   const activeStatus = workflow.status;
   const isArchived = workflow.archivedAt != null;
   const headerTitle = title ?? t("editor.titleEyebrow");
 
   const statusBadge = (
-    <EstimateHeaderStatusBadge
-      versionStatus={activeStatus}
-      isArchived={isArchived}
-      autosaveStatus={autosaveStatus}
-    />
+    <EstimateHeaderStatusBadge versionStatus={activeStatus} isArchived={isArchived} />
   );
 
   const workflowActionProps = {
@@ -296,14 +317,13 @@ export function EstimateHeader({
       <header className={estimateHeaderClass}>
       <div className={estimateHeaderPrimaryClass}>
         <div className="min-w-0">
-          <h1 className={estimateHeaderTitleClass}>
-            {t("editor.titleWithVersion", {
-              title: headerTitle,
-              version: activeVersionNumber,
-            })}
-          </h1>
+          {/* The version selector next to the actions already names the version. */}
+          <h1 className={estimateHeaderTitleClass}>{headerTitle}</h1>
         </div>
-        <div className="estimate-header__status-desktop">{statusBadge}</div>
+        <div className="estimate-header__status-desktop items-center gap-3 self-center">
+          {statusBadge}
+          <EstimateHeaderAutosaveIndicator autosaveStatus={autosaveStatus} />
+        </div>
       </div>
 
       <div className={estimateHeaderMobileMetaClass}>
@@ -336,6 +356,7 @@ export function EstimateHeader({
             </Button>
           }
         />
+        <EstimateHeaderAutosaveIndicator autosaveStatus={autosaveStatus} className="ml-auto" />
       </div>
 
       <div className={estimateHeaderDesktopActionsClass}>

@@ -11,6 +11,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { calculateEstimate, type LineItemCalcInput } from "@/features/estimates/lib/calculate-estimate";
+import type { EstimateDiscount } from "@/features/estimates/lib/estimate-discount";
 import { roundEstimateDecimal } from "@/features/estimates/lib/estimate-decimals";
 import { ESTIMATE_LAYOUT_CONFIG } from "@/features/estimates/lib/estimate-layout-config";
 import {
@@ -22,6 +23,8 @@ import { cn } from "@/lib/utils";
 
 interface EstimateRightRailProps {
   items: LineItemCalcInput[];
+  discount: EstimateDiscount | null;
+  onEditDiscount: () => void;
   marginPercent: number;
   onMarginChange?: (value: number) => void;
   onMarginBlur?: (value: number) => void;
@@ -208,20 +211,58 @@ function ProfitabilityMarginBadge({
 
 function SummaryCard({
   items,
+  discount,
+  onEditDiscount,
+  readOnly,
   currency,
   locale,
 }: {
   items: LineItemCalcInput[];
+  discount: EstimateDiscount | null;
+  onEditDiscount: () => void;
+  readOnly: boolean;
   currency: string;
   locale: string;
 }) {
   const t = useTranslations("estimates");
-  const calc = calculateEstimate(items, 0);
+  const calc = calculateEstimate(items, 0, discount);
 
   return (
     <div className="estimate-right-rail__summary flex min-h-[8.75rem] min-w-0 flex-1 flex-col bg-card/95 p-4 xl:px-5">
-      <RailCardHeader title={t("summary.title")} />
+      <RailCardHeader
+        title={t("summary.title")}
+        badge={
+          readOnly ? undefined : (
+            <button
+              type="button"
+              className={cn(
+                profitabilityMarginBadgeClassName,
+                "hover:bg-primary/20 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+              )}
+              onClick={onEditDiscount}
+            >
+              {discount ? t("discount.edit") : t("discount.add")}
+            </button>
+          )
+        }
+      />
       <div className="mt-3 space-y-2">
+        {discount ? (
+          <>
+            <SummaryRow
+              label={t("discount.grossBefore")}
+              value={formatCurrency(calc.grossBeforeDiscount, currency, locale)}
+            />
+            <SummaryRow
+              label={
+                discount.type === "PERCENT"
+                  ? t("discount.labelPercent", { percent: formatPercent(discount.value, locale) })
+                  : t("discount.label")
+              }
+              value={formatCurrency(-calc.discountGross, currency, locale)}
+            />
+          </>
+        ) : null}
         <SummaryRow
           label={t("summary.net")}
           value={formatCurrency(calc.totalNet, currency, locale)}
@@ -244,6 +285,7 @@ function SummaryCard({
 
 function ProfitabilityCard({
   items,
+  discount,
   marginPercent,
   onMarginChange,
   onMarginBlur,
@@ -252,6 +294,7 @@ function ProfitabilityCard({
   locale,
 }: {
   items: LineItemCalcInput[];
+  discount: EstimateDiscount | null;
   marginPercent: number;
   onMarginChange?: (value: number) => void;
   onMarginBlur?: (value: number) => void;
@@ -260,8 +303,9 @@ function ProfitabilityCard({
   locale: string;
 }) {
   const t = useTranslations("estimates");
-  const calc = calculateEstimate(items, marginPercent);
-  const profitabilityPercent = Math.min(100, Math.max(0, calc.profitMarginOnNetPercent));
+  const calc = calculateEstimate(items, marginPercent, discount);
+  // Below zero when the discount is larger than the margin: the job is sold at a loss.
+  const profitabilityPercent = Math.min(100, calc.profitMarginOnNetPercent);
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -310,6 +354,8 @@ function ProfitabilityCard({
 
 export function EstimateRightRail({
   items,
+  discount,
+  onEditDiscount,
   marginPercent,
   onMarginChange,
   onMarginBlur,
@@ -329,10 +375,18 @@ export function EstimateRightRail({
             advancedMode && ESTIMATE_LAYOUT_CONFIG.tailwind.rightRailAdvancedGrid,
           )}
         >
-          <SummaryCard items={items} currency={currency} locale={locale} />
+          <SummaryCard
+            items={items}
+            discount={discount}
+            onEditDiscount={onEditDiscount}
+            readOnly={readOnly}
+            currency={currency}
+            locale={locale}
+          />
           {advancedMode ? (
             <ProfitabilityCard
               items={items}
+              discount={discount}
               marginPercent={marginPercent}
               onMarginChange={onMarginChange}
               onMarginBlur={onMarginBlur}

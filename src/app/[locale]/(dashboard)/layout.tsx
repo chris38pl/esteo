@@ -7,7 +7,7 @@ import { createAppMetadata } from "@/features/app/metadata/create-app-metadata";
 import { resolvePageTitle } from "@/features/app/metadata/resolve-page-title";
 import { resolveRequestLocale } from "@/i18n/request-locale";
 import type { Locale } from "@/lib/locale";
-import { DashboardShell } from "@/components/layout/app-sidebar/dashboard-shell";
+import { DashboardShell } from "@/components/layout/app-sidebar/dashboard-shell-with-messages";
 import { WorkspaceProvider } from "@/components/layout/app-sidebar/workspace-context";
 import { getBillingSidebarState } from "@/features/billing/server/get-billing-sidebar-state";
 import {
@@ -29,6 +29,7 @@ import { countPendingInboxItems } from "@/features/workspaces/server/inbox-state
 import { RESERVED_DASHBOARD_SLUGS } from "@/features/workspaces/server/slug-availability";
 import { toCurrentUserProfile } from "@/lib/avatars/user-avatar-presets";
 import { requireAuth } from "@/server/auth/require-auth";
+import { timed } from "@/server/request-timing";
 import {
   canInviteWorkspaceMembers,
   canUserCreateWorkspace,
@@ -71,7 +72,7 @@ export default async function DashboardLayout({
 
   setRequestLocale(resolvedLocale);
 
-  const user = await requireAuth(resolvedLocale);
+  const user = await timed("layout.auth", () => requireAuth(resolvedLocale));
   const currentUser = toCurrentUserProfile(user);
   const userIsPlatformAdmin = isPlatformAdmin(user);
   const issueTrackerEnabled = isIssueTrackerEnabled();
@@ -108,12 +109,14 @@ export default async function DashboardLayout({
 
   // Everything that depends only on the user loads in one wave.
   const [workspaces, billingPayerWorkspaceIds, productTeamMembers, activeWorkspace] =
-    await Promise.all([
-      getAccessibleWorkspaces(user.id),
-      getBillingPayerWorkspaceIdsForUser(user.id),
-      canViewProductTeam ? listProductTeamMembers() : Promise.resolve([]),
-      resolveActiveWorkspaceForLayout(),
-    ]);
+    await timed("layout.user", () =>
+      Promise.all([
+        getAccessibleWorkspaces(user.id),
+        getBillingPayerWorkspaceIdsForUser(user.id),
+        canViewProductTeam ? listProductTeamMembers() : Promise.resolve([]),
+        resolveActiveWorkspaceForLayout(),
+      ]),
+    );
   const activeWorkspaceId: string | null = activeWorkspace.activeWorkspaceId;
   const workspaceResolvedFromUrl: (typeof workspaces)[number] | null =
     activeWorkspace.workspaceResolvedFromUrl;
@@ -188,7 +191,7 @@ export default async function DashboardLayout({
     logoUrlsByWorkspaceId,
     { membersData, canInviteMembers, activeWorkspaceStats },
     pinnedEstimates,
-  ] = await Promise.all([
+  ] = await timed("layout.sidebar", () => Promise.all([
     canUserCreateWorkspace(user.id),
     countOwnedWorkspaces(user.id),
     getBillingSidebarState(activeWorkspaceId),
@@ -204,7 +207,7 @@ export default async function DashboardLayout({
           workspaceSlug: activeWorkspaceSlug,
         })
       : Promise.resolve([]),
-  ]);
+  ]));
   const canCreateAdditionalWorkspace = canCreateWorkspace && ownedWorkspaceCount > 0;
 
   const workspaceSummaries = sidebarWorkspaces.map((workspace) => {

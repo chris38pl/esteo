@@ -7,6 +7,7 @@ import { isLocale } from "@/lib/locale";
 import { isAvatarPreset } from "@/lib/avatars/user-avatar-presets";
 import { requireAuth } from "@/server/auth/require-auth";
 import { canEditWorkspaceContent } from "@/server/permissions/require-workspace";
+import { timed } from "@/server/request-timing";
 import { inaccessibleWorkspaceHref } from "@/server/workspaces/inaccessible-workspace";
 import { resolveWorkspaceBySlug } from "@/server/workspaces/active-workspace";
 import {
@@ -103,7 +104,9 @@ export default async function EstimateEditorPage({
     redirect(await inaccessibleWorkspaceHref(resolvedLocale, workspaceSlug, user.id));
   }
 
-  const estimate = await getEstimateForEditor(estimateId, resolved.workspace.id);
+  const estimate = await timed("page.estimate", () =>
+    getEstimateForEditor(estimateId, resolved.workspace.id),
+  );
 
   if (!estimate) {
     redirect(`/${resolvedLocale}/dashboard/${workspaceSlug}/estimates`);
@@ -140,7 +143,7 @@ export default async function EstimateEditorPage({
     revisionCount,
     workspaceSettings,
     loadedVersionWorkflow,
-  ] = await Promise.all([
+  ] = await timed("page.data", () => Promise.all([
     // VIEWERs get a read-only editor: every editor write needs MEMBER on the server.
     canEditWorkspaceContent(user, workspaceId),
     activeVersionId ? getVersionWithTree(activeVersionId, workspaceId) : Promise.resolve(null),
@@ -174,13 +177,15 @@ export default async function EstimateEditorPage({
           estimate.estimateRequest?.customerData,
         )
       : Promise.resolve(null),
-  ]);
+  ]));
 
   const serializedTree = rawVersionTree ? serializeVersionWithTree(rawVersionTree) : null;
   const configurationSource = readConfigurationSource(estimate.aiMetadata);
   const sectionCount = serializedTree?.sections.length ?? 0;
   const requestStatus = estimate.estimateRequest?.status ?? "none";
-  const editorKey = `${activeVersionId ?? "none"}-${sectionCount}-${requestStatus}`;
+  // Remount only for a new version, an AI draft filling in (empty → filled) or a request status
+  // change. Adding or deleting a section must not remount: that would drop the open tab and state.
+  const editorKey = `${activeVersionId ?? "none"}-${sectionCount === 0 ? "empty" : "filled"}-${requestStatus}`;
 
   const rulesApplied = generationContext
     ? estimateAiRulesApplied(generationContext)

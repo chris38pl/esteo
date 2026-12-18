@@ -43,6 +43,8 @@ export type ActivityMetadataRecord = {
   versionNumber?: number;
   oldMargin?: number;
   newMargin?: number;
+  discountType?: "PERCENT" | "AMOUNT";
+  discountValue?: number;
   source?: string;
   installmentName?: string;
   installmentAmount?: number;

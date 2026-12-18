@@ -41,6 +41,8 @@ function renderAppToastContent(
       label: action.label,
       onClick: () => {
         action.onClick();
+        // An action (e.g. Undo) is done once clicked; leaving the toast up invites a second click.
+        toast.dismiss(toastId);
       },
     };
   };

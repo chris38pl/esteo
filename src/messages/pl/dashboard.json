@@ -71,7 +71,7 @@
       "estimates": "Wyceny",
       "sent": "Wysłane",
       "income": "Wpływy",
-      "overduePayments": "Zaległe płatności"
+      "overduePayments": "Płatności po terminie"
     },
     "trends": {
       "up": "+{delta} vs poprzedni okres",
@@ -120,9 +120,9 @@
       "menuOpen": "Otwórz"
     },
     "overdueList": {
-      "title": "Zaległe płatności",
+      "title": "Płatności po terminie",
       "footer": "Zobacz wszystkie płatności",
-      "empty": "Brak zaległych płatności.",
+      "empty": "Brak płatności po terminie.",
       "due": "Termin: {date} ({ago})"
     }
   }

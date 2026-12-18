@@ -27,7 +27,7 @@ export function WorkspaceIndustrySelect({
   onChange: (industry: WorkspaceIndustry) => void;
   disabled?: boolean;
 }) {
-  const t = useTranslations("workspaces");
+  const tIndustries = useTranslations("workspaces.industries");
   const tForm = useTranslations("workspaces.createForm");
 
   return (
@@ -59,7 +59,7 @@ export function WorkspaceIndustrySelect({
                 className="py-2.5"
               >
                 <span className="flex w-full items-center justify-between gap-3 pr-1">
-                  <span>{t(`industries.${industry}`)}</span>
+                  <span>{tIndustries(industry)}</span>
                   {!available ? (
                     <Badge variant="secondary" className="shrink-0">
                       {tForm("industryComingSoon")}

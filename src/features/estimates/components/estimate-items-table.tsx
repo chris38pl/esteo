@@ -1,8 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Loader2, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { Button } from "@/components/ui/button";
 import {
   EMPTY_ESTIMATE_ITEMS_FILTER,
   hasActiveFilters,
@@ -12,6 +14,7 @@ import {
 import { cn } from "@/lib/utils";
 import { EstimateSectionRow } from "./estimate-section-row";
 import { EstimateLineItemRow, type LineItemData } from "./estimate-line-item-row";
+import { estimateItemsColumnClassNames } from "./estimate-table-input-styles";
 
 export interface SectionData {
   id: string;
@@ -32,6 +35,8 @@ interface EstimateItemsTableProps {
   addingItemSectionIds?: string[];
   onUpdateItem: (itemId: string, data: Partial<Omit<LineItemData, "id" | "sortOrder">>) => void;
   onDeleteItem: (itemId: string) => void;
+  onDuplicateItem?: (sectionId: string, itemId: string) => void;
+  onMoveItem?: (itemId: string, targetSectionId: string) => void;
   onReorderItems: (sectionId: string, fromIndex: number, toIndex: number) => void;
   onBlur: () => void | Promise<void>;
   tableSearchQuery?: string;
@@ -56,6 +61,8 @@ export function EstimateItemsTable({
   addingItemSectionIds = [],
   onUpdateItem,
   onDeleteItem,
+  onDuplicateItem,
+  onMoveItem,
   onReorderItems,
   onBlur,
   tableSearchQuery = "",
@@ -145,35 +152,44 @@ export function EstimateItemsTable({
     );
   }
 
+  const cols = estimateItemsColumnClassNames[advancedMode ? "advanced" : "basic"];
+
   return (
-    <div className="min-w-0">
+    // `@container/items`: the columns follow this table's own width (see estimateItemsColumnClassNames).
+    <div className="@container/items min-w-0">
       <div className="overflow-x-auto">
-        <table
-          className={cn(
-            "w-full border-collapse text-sm",
-            advancedMode ? "min-w-[1000px]" : "min-w-[880px]",
-          )}
-        >
+        <table className={cn("w-full border-collapse text-sm", cols.table)}>
           <thead>
             <tr className="border-b border-border/60 text-xs font-medium text-muted-foreground">
               <th className="w-9 px-2 py-3" aria-hidden />
-              <th className="w-14 px-2 py-3 text-left">{t("editor.columns.no")}</th>
-              <th className="min-w-[12rem] px-2 py-3 text-left">
+              <th className={cn(cols.position, "px-2 py-3 text-left")}>
+                {t("editor.columns.no")}
+              </th>
+              <th className={cn(cols.name, "px-2 py-3 text-left")}>
                 {t("editor.columns.name")}
               </th>
-              <th className="w-20 px-2 py-3 text-left">{t("editor.columns.unit")}</th>
-              <th className="w-20 px-2 py-3 text-right tabular-nums">
+              <th className={cn(cols.unit, "px-2 py-3 text-left")}>
+                <abbr title={t("editor.columns.unit")} className={cols.unitShortLabel}>
+                  {t("editor.columns.unitShort")}
+                </abbr>
+                <span className={cols.unitFullLabel}>{t("editor.columns.unit")}</span>
+              </th>
+              <th className={cn(cols.quantity, "px-2 py-3 text-right tabular-nums")}>
                 {t("editor.columns.qty")}
               </th>
               {advancedMode ? (
-                <th className="w-28 px-2 py-3 text-right">
+                <th className={cn(cols.price, "px-2 py-3 text-right")}>
                   {t("editor.columns.baseUnitPrice")}
                 </th>
               ) : null}
-              <th className="w-28 px-2 py-3 text-right">{t("editor.columns.unitPrice")}</th>
-              <th className="w-28 px-2 py-3 text-right">{t("editor.columns.net")}</th>
-              <th className="w-16 px-2 py-3 text-right">{t("editor.columns.vat")}</th>
-              <th className="w-28 px-2 py-3 text-right">{t("editor.columns.gross")}</th>
+              <th className={cn(cols.price, "px-2 py-3 text-right")}>
+                {t("editor.columns.unitPrice")}
+              </th>
+              <th className={cn(cols.net, "px-2 py-3 text-right")}>{t("editor.columns.net")}</th>
+              <th className={cn(cols.vat, "px-2 py-3 text-right")}>{t("editor.columns.vat")}</th>
+              <th className={cn(cols.gross, "px-2 py-3 text-right")}>
+                {t("editor.columns.gross")}
+              </th>
               <th className="w-10 px-2 py-3" aria-hidden />
             </tr>
           </thead>
@@ -212,6 +228,14 @@ export function EstimateItemsTable({
                   isAddingItem={addingItemSectionIds.includes(section.id)}
                   onUpdateItem={onUpdateItem}
                   onDeleteItem={onDeleteItem}
+                  onDuplicateItem={onDuplicateItem}
+                  onMoveItem={onMoveItem}
+                  moveTargets={sections
+                    .map((target, targetIndex) => ({
+                      id: target.id,
+                      label: `${targetIndex + 1}. ${target.title.trim() || t("editor.sectionUntitled")}`,
+                    }))
+                    .filter((target) => target.id !== section.id)}
                   onBlur={onBlur}
                   tableSearchQuery={tableSearchQuery}
                   tableFilter={tableFilter}
@@ -267,6 +291,9 @@ function SectionRows({
   isAddingItem = false,
   onUpdateItem,
   onDeleteItem,
+  onDuplicateItem,
+  onMoveItem,
+  moveTargets,
   onBlur,
   tableSearchQuery,
   tableFilter,
@@ -294,6 +321,9 @@ function SectionRows({
     data: Partial<Omit<LineItemData, "id" | "sortOrder">>,
   ) => void;
   onDeleteItem: (itemId: string) => void;
+  onDuplicateItem?: (sectionId: string, itemId: string) => void;
+  onMoveItem?: (itemId: string, targetSectionId: string) => void;
+  moveTargets: { id: string; label: string }[];
   onBlur: () => void | Promise<void>;
   tableSearchQuery: string;
   tableFilter?: EstimateItemsFilterState;
@@ -304,6 +334,30 @@ function SectionRows({
   onDragEnd: () => void;
   readOnly?: boolean;
 }) {
+  const t = useTranslations("estimates");
+  // After "Add item" below the section, put the cursor in the new row's name.
+  const focusNewItemRef = useRef(false);
+  const itemCountRef = useRef(section.items.length);
+  useEffect(() => {
+    const grew = section.items.length > itemCountRef.current;
+    itemCountRef.current = section.items.length;
+    if (!grew || !focusNewItemRef.current) return;
+    focusNewItemRef.current = false;
+    const newItemId = section.items[section.items.length - 1]?.id;
+    if (!newItemId) return;
+    document
+      .querySelector<HTMLTextAreaElement>(`tr[data-estimate-item-id="${CSS.escape(newItemId)}"] textarea`)
+      ?.focus();
+  }, [section.items]);
+  const titleColSpan = advancedMode
+    ? ESTIMATE_TABLE_TITLE_COLSPAN.advanced
+    : ESTIMATE_TABLE_TITLE_COLSPAN.basic;
+  // Adding while a search or filter hides rows would put the new row out of sight.
+  const showAddItemRow =
+    expanded &&
+    !readOnly &&
+    tableSearchQuery.trim() === "" &&
+    !hasActiveFilters(tableFilter ?? EMPTY_ESTIMATE_ITEMS_FILTER);
   const visibleItemEntries = section.items
     .map((item, index) => ({ item, index }))
     .filter(({ item }) =>
@@ -333,6 +387,7 @@ function SectionRows({
             ? ESTIMATE_TABLE_TITLE_COLSPAN.advanced
             : ESTIMATE_TABLE_TITLE_COLSPAN.basic
         }
+        advancedMode={advancedMode}
         readOnly={readOnly}
       />
       {expanded
@@ -345,6 +400,13 @@ function SectionRows({
               readOnly={readOnly}
               onUpdate={onUpdateItem}
               onDelete={onDeleteItem}
+              onDuplicate={
+                onDuplicateItem ? () => onDuplicateItem(section.id, item.id) : undefined
+              }
+              moveTargets={moveTargets}
+              onMoveToSection={
+                onMoveItem ? (targetSectionId) => onMoveItem(item.id, targetSectionId) : undefined
+              }
               onBlur={onBlur}
               searchQuery={tableSearchQuery}
               isDragging={
@@ -361,6 +423,32 @@ function SectionRows({
             />
           ))
         : null}
+      {showAddItemRow ? (
+        <tr className="border-b border-border/40">
+          <td aria-hidden />
+          <td aria-hidden />
+          <td colSpan={titleColSpan + 4} className="px-1 py-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-8 gap-1.5 px-1.5 text-muted-foreground hover:text-foreground"
+              onClick={() => {
+                focusNewItemRef.current = true;
+                onAddItem(section.id);
+              }}
+              disabled={isAddingItem}
+            >
+              {isAddingItem ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Plus className="size-4" />
+              )}
+              {isAddingItem ? t("editor.addingItem") : t("editor.addItem")}
+            </Button>
+          </td>
+        </tr>
+      ) : null}
     </>
   );
 }

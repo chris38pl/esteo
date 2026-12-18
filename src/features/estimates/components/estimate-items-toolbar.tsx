@@ -30,6 +30,8 @@ interface EstimateItemsToolbarProps {
   onOpenFilter: () => void;
   onClearFilter: () => void;
   readOnly?: boolean;
+  onSetVatForAll?: (vatRate: number) => void;
+  onEditDiscount?: () => void;
 }
 
 export function EstimateItemsToolbar({
@@ -49,6 +51,8 @@ export function EstimateItemsToolbar({
   onOpenFilter,
   onClearFilter,
   readOnly = false,
+  onSetVatForAll,
+  onEditDiscount,
 }: EstimateItemsToolbarProps) {
   const t = useTranslations("estimates");
 
@@ -101,6 +105,8 @@ export function EstimateItemsToolbar({
             marginPercent={marginPercent}
             onMarginChange={onMarginChange}
             onMarginBlur={onMarginBlur}
+            onSetVatForAll={onSetVatForAll}
+            onEditDiscount={onEditDiscount}
             showTopPanelToggle={false}
             triggerButtonClassName="size-9"
           />

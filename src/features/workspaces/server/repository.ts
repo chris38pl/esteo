@@ -139,6 +139,7 @@ export async function updateWorkspaceSettingsRecord(
     companyTaxId?: string | null;
     companyEmail?: string | null;
     companyPhone?: string | null;
+    defaultVatRate?: number;
   },
 ) {
   return prisma.workspaceSettings.upsert({
@@ -152,6 +153,7 @@ export async function updateWorkspaceSettingsRecord(
       companyTaxId: data.companyTaxId ?? undefined,
       companyEmail: data.companyEmail ?? undefined,
       companyPhone: data.companyPhone ?? undefined,
+      defaultVatRate: data.defaultVatRate,
     },
     update: {
       branding: data.branding ?? undefined,
@@ -161,6 +163,7 @@ export async function updateWorkspaceSettingsRecord(
       companyTaxId: data.companyTaxId ?? undefined,
       companyEmail: data.companyEmail ?? undefined,
       companyPhone: data.companyPhone ?? undefined,
+      defaultVatRate: data.defaultVatRate,
     },
   });
 }

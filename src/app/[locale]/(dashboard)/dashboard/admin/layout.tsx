@@ -1,5 +1,6 @@
 import { setRequestLocale } from "next-intl/server";
 
+import { ClientMessages } from "@/components/i18n/client-messages";
 import { resolveRequestLocale } from "@/i18n/request-locale";
 import type { Locale } from "@/lib/locale";
 import { assertPlatformAdminAccess } from "@/server/auth/require-platform-admin";
@@ -18,5 +19,9 @@ export default async function DashboardAdminLayout({
 
   await assertPlatformAdminAccess(resolvedLocale);
 
-  return children;
+  return (
+    <ClientMessages locale={resolvedLocale} scope="admin">
+      {children}
+    </ClientMessages>
+  );
 }

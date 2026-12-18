@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +18,26 @@ import type { PaymentInstallmentClient } from "@/features/estimates/lib/serializ
 import { formatCurrency, type Currency } from "@/i18n/formatters";
 import type { Locale } from "@/lib/locale";
 
+export type PaymentRecordDialogMessageKey =
+  | "title"
+  | "subtitle"
+  | "amountLabel"
+  | "alreadyPaid"
+  | "noteLabel"
+  | "notePlaceholder"
+  | "cancel"
+  | "submit"
+  | "saving";
+
+/**
+ * The caller passes its own translations: the editor and the receivables list
+ * load different message namespaces, and this dialog serves both.
+ */
+export type PaymentRecordDialogTranslate = (
+  key: PaymentRecordDialogMessageKey,
+  values?: Record<string, string>,
+) => string;
+
 export type PaymentRecordFormValues = {
   paymentAmount: string;
   note: string;
@@ -31,6 +50,7 @@ interface EstimatePaymentRecordDialogProps {
   locale: Locale;
   currency: Currency;
   onSubmit: (values: PaymentRecordFormValues) => Promise<boolean>;
+  translate: PaymentRecordDialogTranslate;
 }
 
 export function EstimatePaymentRecordDialog({
@@ -40,8 +60,8 @@ export function EstimatePaymentRecordDialog({
   locale,
   currency,
   onSubmit,
+  translate: t,
 }: EstimatePaymentRecordDialogProps) {
-  const t = useTranslations("estimates.editor.payments.recordPayment");
   const [values, setValues] = useState<PaymentRecordFormValues>({ paymentAmount: "", note: "" });
   const [isSubmitting, setIsSubmitting] = useState(false);
 

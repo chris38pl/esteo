@@ -23,6 +23,7 @@ import {
 } from "@/features/estimates/lib/assistant/serialize-assistant-messages";
 import { snapshotTotals } from "@/features/estimates/lib/assistant/simulate";
 import { findStaleOperations } from "@/features/estimates/lib/assistant/staleness";
+import { discountFromColumns } from "@/features/estimates/lib/estimate-discount";
 import { syncVersionTotals } from "@/features/estimates/lib/sync-version-totals";
 import { resolveStoredConfigurationSnapshot } from "@/features/workspaces/lib/configuration-snapshot";
 import { loadEstimateGenerationContext } from "@/features/workspaces/lib/load-estimate-generation-context";
@@ -123,6 +124,7 @@ function loadVersionTree(
 export function versionTreeToAssistantSnapshot(version: VersionTreeRow): AssistantSnapshot {
   return {
     marginPercent: Number(version.marginPercent),
+    discount: discountFromColumns(version),
     sections: version.sections.map((section) => ({
       id: section.id,
       title: section.title,

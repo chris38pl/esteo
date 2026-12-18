@@ -2,7 +2,7 @@
 
 import { ArrowRight, Globe, Menu } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -17,27 +17,20 @@ import { MarketingCTA } from "@/features/marketing/components/cta";
 import { MarketingUserAvatarButton } from "@/features/marketing/components/marketing-user-avatar-button";
 import type { MarketingNavigationItem } from "@/features/marketing/lib/navigation";
 import { useMarketingAuthCta } from "@/features/marketing/lib/use-marketing-auth-cta";
-import { switchAppLocale } from "@/lib/locale-navigation";
+import { readCurrentSearchParams, switchAppLocale } from "@/lib/locale-navigation";
 import { localeOptions, type Locale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 
 type MarketingMobileNavProps = {
   locale: Locale;
   navigation: MarketingNavigationItem[];
-  isSignedIn: boolean;
 };
 
-export function MarketingMobileNav({
-  locale,
-  navigation,
-  isSignedIn,
-}: MarketingMobileNavProps) {
+export function MarketingMobileNav({ locale, navigation }: MarketingMobileNavProps) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const pathname = usePathname() ?? "";
-  const searchParams = useSearchParams();
-  const query = searchParams?.toString();
-  const { copy, appHref, resolvePrimaryCta } = useMarketingAuthCta(locale);
+  const { isSignedIn, copy, appHref, resolvePrimaryCta } = useMarketingAuthCta(locale);
 
   const primaryCta = resolvePrimaryCta(
     {
@@ -48,7 +41,7 @@ export function MarketingMobileNav({
   );
 
   function handleLocaleSwitch(nextLocale: Locale) {
-    const nextPath = switchAppLocale(pathname, locale, nextLocale, query);
+    const nextPath = switchAppLocale(pathname, locale, nextLocale, readCurrentSearchParams());
     if (!nextPath) {
       return;
     }

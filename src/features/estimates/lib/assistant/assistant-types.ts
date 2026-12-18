@@ -5,6 +5,8 @@
  * `normalizeAssistantOperations` turns it into the typed union below and drops invalid entries.
  */
 
+import type { EstimateDiscount } from "@/features/estimates/lib/estimate-discount";
+
 export type AssistantResponseType = "patch" | "answer" | "clarify";
 
 export type AssistantIntent =
@@ -59,6 +61,8 @@ export type AssistantOperationKind = AssistantOperation["op"];
 /** Minimal estimate state used for simulation (server and client). */
 export type AssistantSnapshot = {
   marginPercent: number;
+  /** Missing in proposals stored before discounts existed. */
+  discount?: EstimateDiscount | null;
   sections: Array<{
     id: string;
     title: string;
@@ -75,6 +79,7 @@ export type AssistantSnapshot = {
   }>;
 };
 
+/** What the customer pays: totals after the estimate discount. */
 export type Totals = { net: number; gross: number };
 
 export type OperationImpact = {

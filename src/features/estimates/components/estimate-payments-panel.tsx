@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { AlertTriangle } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { appToast } from "@/components/ui/app-toast";
@@ -55,6 +55,8 @@ interface EstimatePaymentsPanelProps {
   customerTotalGross: number;
   installments: PaymentInstallmentClient[];
   onInstallmentsChange: (installments: PaymentInstallmentClient[]) => void;
+  /** Called after each change the estimate history records. */
+  onActivityLogged: () => void;
   /** True for workspace VIEWERs: the schedule is shown, but it cannot be changed. */
   readOnly?: boolean;
 }
@@ -92,14 +94,17 @@ export function EstimatePaymentsPanel({
   customerTotalGross,
   installments,
   onInstallmentsChange,
+  onActivityLogged,
   readOnly = false,
 }: EstimatePaymentsPanelProps) {
-  const router = useRouter();
   const t = useTranslations("estimates.editor.payments");
+  const tRecord = useTranslations("estimates.editor.payments.recordPayment");
 
-  const refreshHistory = useCallback(() => {
-    router.refresh();
-  }, [router]);
+  const refreshHistory = onActivityLogged;
+
+  const notifyActionError = useCallback(() => {
+    appToast.error(t("actionError"));
+  }, [t]);
 
   const [formOpen, setFormOpen] = useState(false);
   const [recordOpen, setRecordOpen] = useState(false);
@@ -168,7 +173,7 @@ export function EstimatePaymentsPanel({
         });
 
         if (!result.success) {
-          appToast.error(result.error);
+          notifyActionError();
           return false;
         }
 
@@ -183,7 +188,7 @@ export function EstimatePaymentsPanel({
 
       const result = await createPaymentInstallmentAction(payload);
       if (!result.success) {
-        appToast.error(result.error);
+        notifyActionError();
         return false;
       }
 
@@ -191,7 +196,14 @@ export function EstimatePaymentsPanel({
       refreshHistory();
       return true;
     },
-    [actionContext, editingInstallment, installments, onInstallmentsChange, refreshHistory],
+    [
+      actionContext,
+      editingInstallment,
+      installments,
+      notifyActionError,
+      onInstallmentsChange,
+      refreshHistory,
+    ],
   );
 
   const openDeleteDialog = useCallback(
@@ -216,14 +228,21 @@ export function EstimatePaymentsPanel({
     setPendingId(null);
 
     if (!result.success) {
-      appToast.error(result.error);
+      notifyActionError();
       return;
     }
 
     setDeleteTarget(null);
     onInstallmentsChange(installments.filter((row) => row.id !== installmentId));
     refreshHistory();
-  }, [actionContext, deleteTarget, installments, onInstallmentsChange, refreshHistory]);
+  }, [
+    actionContext,
+    deleteTarget,
+    installments,
+    notifyActionError,
+    onInstallmentsChange,
+    refreshHistory,
+  ]);
 
   const handleMarkPaid = useCallback(
     async (installmentId: string) => {
@@ -235,7 +254,7 @@ export function EstimatePaymentsPanel({
       setPendingId(null);
 
       if (!result.success) {
-        appToast.error(result.error);
+        notifyActionError();
         return;
       }
 
@@ -246,7 +265,7 @@ export function EstimatePaymentsPanel({
       );
       refreshHistory();
     },
-    [actionContext, installments, onInstallmentsChange, refreshHistory],
+    [actionContext, installments, notifyActionError, onInstallmentsChange, refreshHistory],
   );
 
   const handleMarkUnpaid = useCallback(
@@ -259,7 +278,7 @@ export function EstimatePaymentsPanel({
       setPendingId(null);
 
       if (!result.success) {
-        appToast.error(result.error);
+        notifyActionError();
         return;
       }
 
@@ -270,7 +289,7 @@ export function EstimatePaymentsPanel({
       );
       refreshHistory();
     },
-    [actionContext, installments, onInstallmentsChange, refreshHistory],
+    [actionContext, installments, notifyActionError, onInstallmentsChange, refreshHistory],
   );
 
   const runGeneratePreset = useCallback(
@@ -285,14 +304,21 @@ export function EstimatePaymentsPanel({
       setGeneratingPreset(null);
 
       if (!result.success) {
-        appToast.error(result.error);
+        notifyActionError();
         return;
       }
 
       onInstallmentsChange(result.data.installments);
       refreshHistory();
     },
-    [actionContext, customerTotalGross, onInstallmentsChange, presetNames, refreshHistory],
+    [
+      actionContext,
+      customerTotalGross,
+      notifyActionError,
+      onInstallmentsChange,
+      presetNames,
+      refreshHistory,
+    ],
   );
 
   function handlePresetClick(presetId: PaymentSchedulePresetId) {
@@ -352,13 +378,14 @@ export function EstimatePaymentsPanel({
       if (!result.success) {
         appToast.error(result.error);
         onInstallmentsChange(previous);
+        notifyActionError();
         return;
       }
 
       onInstallmentsChange(result.data.installments);
       refreshHistory();
     },
-    [actionContext, installments, onInstallmentsChange, refreshHistory],
+    [actionContext, installments, notifyActionError, onInstallmentsChange, refreshHistory],
   );
 
   function handleDrop(targetIndex: number) {
@@ -411,7 +438,7 @@ export function EstimatePaymentsPanel({
       setPendingId(null);
 
       if (!result.success) {
-        appToast.error(result.error);
+        notifyActionError();
         return false;
       }
 
@@ -423,8 +450,36 @@ export function EstimatePaymentsPanel({
       refreshHistory();
       return true;
     },
-    [actionContext, installments, onInstallmentsChange, recordingInstallment, refreshHistory],
+    [
+      actionContext,
+      installments,
+      notifyActionError,
+      onInstallmentsChange,
+      recordingInstallment,
+      refreshHistory,
+    ],
   );
+
+  // Cents, so float sums of many installments do not raise a false mismatch.
+  const scheduleDifferenceCents =
+    installments.length > 0
+      ? Math.round(installments.reduce((sum, row) => sum + row.amount, 0) * 100) -
+        Math.round(customerTotalGross * 100)
+      : 0;
+  const scheduleMismatch =
+    scheduleDifferenceCents !== 0
+      ? {
+          scheduled: formatCurrency(
+            (Math.round(customerTotalGross * 100) + scheduleDifferenceCents) / 100,
+            locale,
+            currency,
+          ),
+          total: formatCurrency(customerTotalGross, locale, currency),
+          difference: formatCurrency(scheduleDifferenceCents / 100, locale, currency, {
+            signDisplay: "exceptZero",
+          }),
+        }
+      : null;
 
   const overdueAmountLabel =
     summary.overdueAmount > 0
@@ -467,6 +522,16 @@ export function EstimatePaymentsPanel({
             {t("summary.progress", { percent: Math.round(summary.progressPercent) })}
           </p>
         </div>
+
+        {scheduleMismatch ? (
+          <div
+            role="status"
+            className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-sm text-amber-800 dark:text-amber-300"
+          >
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <p>{t("scheduleMismatch", scheduleMismatch)}</p>
+          </div>
+        ) : null}
       </div>
 
       {!readOnly ? (
@@ -500,11 +565,11 @@ export function EstimatePaymentsPanel({
               <TableHeader>
                 <TableRow>
                   {!readOnly ? <TableHead className="w-9 px-1" aria-hidden /> : null}
-                  <TableHead>{t("columns.name")}</TableHead>
+                  <TableHead className="min-w-[9rem]">{t("columns.name")}</TableHead>
                   <TableHead className="w-px whitespace-nowrap">{t("columns.amount")}</TableHead>
                   <TableHead className="w-px whitespace-nowrap">{t("columns.dueDate")}</TableHead>
                   <TableHead className="w-px whitespace-nowrap">{t("columns.status")}</TableHead>
-                  <TableHead className="w-full min-w-[10rem]">{t("columns.note")}</TableHead>
+                  <TableHead className="w-full min-w-[5rem]">{t("columns.note")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -569,6 +634,7 @@ export function EstimatePaymentsPanel({
         locale={locale}
         currency={currency}
         onSubmit={handleRecordSubmit}
+        translate={(key, values) => tRecord(key, values)}
       />
 
       <EstimatePaymentInstallmentDeleteDialog

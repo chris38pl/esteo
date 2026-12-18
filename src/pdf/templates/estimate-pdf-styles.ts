@@ -214,6 +214,14 @@ body {
   padding: 0 4px 16px;
 }
 
+.summary-discount {
+  padding: 0 20px 14px;
+  font-size: 10px;
+  color: #334155;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 .summary-metric {
   position: relative;
   display: flex;

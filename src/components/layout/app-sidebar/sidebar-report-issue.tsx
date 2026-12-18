@@ -1,16 +1,22 @@
 "use client";
 
 import { Bug } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { ReportIssueDialog } from "@/features/issues/components/report-issue-dialog";
 import { useWorkspaceContext } from "@/components/layout/app-sidebar/workspace-context";
+import { useHasOpened } from "@/lib/use-has-opened";
 import { sidebarInsetClass } from "@/components/layout/app-sidebar/sidebar-layout";
 import { useSidebarLayout } from "@/components/layout/app-sidebar/sidebar-layout-context";
 import { useSidebarStore } from "@/components/layout/app-sidebar/sidebar-store";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+
+// The form (zod schemas, screenshot upload, request fields) loads on first open, not with every page.
+const ReportIssueDialog = dynamic(() =>
+  import("@/features/issues/components/report-issue-dialog").then((mod) => mod.ReportIssueDialog),
+);
 
 export function SidebarReportIssue({
   collapsedOverride,
@@ -23,6 +29,7 @@ export function SidebarReportIssue({
   const collapsed = collapsedOverride ?? collapsedFromStore;
   const { inDrawer } = useSidebarLayout();
   const [open, setOpen] = useState(false);
+  const hasOpened = useHasOpened(open);
 
   if (!issueTrackerEnabled) {
     return null;
@@ -81,12 +88,14 @@ export function SidebarReportIssue({
         </ul>
       </div>
 
-      <ReportIssueDialog
-        open={open}
-        onOpenChange={setOpen}
-        locale={locale}
-        workspaceSlug={activeWorkspace?.slug ?? null}
-      />
+      {hasOpened ? (
+        <ReportIssueDialog
+          open={open}
+          onOpenChange={setOpen}
+          locale={locale}
+          workspaceSlug={activeWorkspace?.slug ?? null}
+        />
+      ) : null}
     </>
   );
 }

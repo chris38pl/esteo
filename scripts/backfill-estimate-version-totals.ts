@@ -12,6 +12,7 @@
 import { PrismaClient } from "@prisma/client";
 
 import { calculateEstimate } from "../src/features/estimates/lib/calculate-estimate";
+import { discountFromColumns } from "../src/features/estimates/lib/estimate-discount";
 
 const prisma = new PrismaClient();
 
@@ -40,7 +41,7 @@ async function syncVersionTotals(versionId: string, workspaceId: string) {
     })),
   );
 
-  const { totalNet, totalGross } = calculateEstimate(items, 0);
+  const { totalNet, totalGross } = calculateEstimate(items, 0, discountFromColumns(version));
 
   await prisma.$executeRaw`
     UPDATE "EstimateVersion"

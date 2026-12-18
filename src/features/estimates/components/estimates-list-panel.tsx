@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -18,8 +19,8 @@ import {
   hasActiveListFilters,
 } from "@/features/estimates/lib/estimate-list-filter";
 import type { Locale } from "@/lib/locale";
+import { useHasOpened } from "@/lib/use-has-opened";
 import { cn } from "@/lib/utils";
-import { CreateEstimateModal } from "./create-estimate-modal";
 import { EstimateEditorLayoutStyles } from "./estimate-editor-layout-styles";
 import {
   ActivationEstimatesSection,
@@ -28,7 +29,6 @@ import { useActivationUiState } from "@/features/activation/hooks/use-activation
 import { copyPublicFormLink } from "@/features/activation/lib/copy-public-form-link";
 import { notifyFormLinkShared } from "@/features/activation/lib/notify-form-link-shared";
 import type { ActivationProgressClient } from "@/features/activation/lib/activation-types";
-import { EstimatesListFilterSheet } from "./estimates-list-filter-sheet";
 import { EstimatesListHeroCards } from "./estimates-list-hero-cards";
 import { EstimatesListPlanLimitBanner } from "./estimates-list-plan-limit-banner";
 import { EstimatesListStatsCards } from "./estimates-list-stats-cards";
@@ -42,6 +42,14 @@ import { EstimatesListToolbar } from "./estimates-list-toolbar";
 import type { EstimateListPageItem } from "@/features/estimates/server/list-estimates-page-data";
 import type { CreateEstimateGate } from "@/features/estimates/lib/create-estimate-gate";
 import type { PublicEstimateRequestPageData } from "@/features/estimate-requests/server/public-service";
+
+// Opened on demand: the create form (voice intake, request fields) and the mobile filter sheet.
+const CreateEstimateModal = dynamic(() =>
+  import("./create-estimate-modal").then((mod) => mod.CreateEstimateModal),
+);
+const EstimatesListFilterSheet = dynamic(() =>
+  import("./estimates-list-filter-sheet").then((mod) => mod.EstimatesListFilterSheet),
+);
 
 interface EstimatesListPanelProps {
   estimates: EstimateListPageItem[];
@@ -93,10 +101,12 @@ export function EstimatesListPanel({
     useEstimatesListPreferences(workspaceSlug);
   const { visibleColumns, pageSize } = preferences;
   const [createOpen, setCreateOpen] = useState(false);
+  const createModalMounted = useHasOpened(createOpen);
   const [searchQuery, setSearchQuery] = useState("");
   const [listFilter, setListFilter] = useState(EMPTY_ESTIMATE_LIST_FILTER);
   const [dateRange, setDateRange] = useState(EMPTY_ESTIMATE_LIST_DATE_RANGE);
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const filterSheetMounted = useHasOpened(filterSheetOpen);
   const [page, setPage] = useState(1);
 
   useEffect(() => {
@@ -313,17 +323,19 @@ export function EstimatesListPanel({
         )}
       </div>
 
-      <EstimatesListFilterSheet
-        open={filterSheetOpen}
-        onOpenChange={setFilterSheetOpen}
-        estimates={estimates}
-        searchQuery={searchQuery}
-        appliedDateRange={dateRange}
-        appliedFilter={listFilter}
-        onApply={setListFilter}
-      />
+      {filterSheetMounted ? (
+        <EstimatesListFilterSheet
+          open={filterSheetOpen}
+          onOpenChange={setFilterSheetOpen}
+          estimates={estimates}
+          searchQuery={searchQuery}
+          appliedDateRange={dateRange}
+          appliedFilter={listFilter}
+          onApply={setListFilter}
+        />
+      ) : null}
 
-      {canEdit ? (
+      {canEdit && createModalMounted ? (
         <CreateEstimateModal
           open={createOpen}
           onOpenChange={setCreateOpen}

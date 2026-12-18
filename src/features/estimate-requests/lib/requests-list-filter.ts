@@ -1,3 +1,4 @@
+import { REQUEST_PROGRESS_VALUES } from "@/features/estimate-requests/lib/request-progress";
 import type { WorkspaceRequestListItem } from "@/features/estimate-requests/server/workspace-requests";
 
 export type RequestListFilterField =
@@ -30,6 +31,11 @@ export interface RequestListFilterCondition {
   operator: RequestListFilterOperator;
   value: string;
 }
+
+/** Archived requests stay out of the list unless the contractor asks for them. */
+export const REQUEST_LIST_ARCHIVE_SCOPES = ["active", "archived", "all"] as const;
+export type RequestListArchiveScope = (typeof REQUEST_LIST_ARCHIVE_SCOPES)[number];
+export const DEFAULT_REQUEST_LIST_ARCHIVE_SCOPE: RequestListArchiveScope = "active";
 
 export interface RequestListFilterState {
   conditions: RequestListFilterCondition[];
@@ -84,7 +90,8 @@ export const REQUEST_LIST_FILTER_FIELDS: RequestListFilterField[] = [
   "attachmentCount",
 ];
 
-export const REQUEST_LIST_STATUS_VALUES = ["PENDING", "PROCESSING", "COMPLETED", "FAILED"] as const;
+/** The status filter works on the derived progress, the same status the list shows. */
+export const REQUEST_LIST_STATUS_VALUES = REQUEST_PROGRESS_VALUES;
 
 export function isTextRequestListFilterField(field: RequestListFilterField): boolean {
   return TEXT_FIELDS.has(field);
@@ -123,7 +130,7 @@ function getFieldValues(
     case "requestNumber":
       return { text: request.requestNumber ?? "" };
     case "status":
-      return { text: request.status };
+      return { text: request.progress };
     case "customerName":
       return { text: request.customerFullName ?? "" };
     case "customerEmail":
@@ -307,15 +314,29 @@ export function requestMatchesSearch(request: WorkspaceRequestListItem, query: s
   return haystack.includes(normalizedQuery);
 }
 
+export function requestMatchesArchiveScope(
+  request: Pick<WorkspaceRequestListItem, "archivedAt">,
+  scope: RequestListArchiveScope,
+): boolean {
+  if (scope === "all") {
+    return true;
+  }
+  return scope === "archived" ? request.archivedAt !== null : request.archivedAt === null;
+}
+
+export interface RequestListVisibilityOptions {
+  searchQuery: string;
+  filter: RequestListFilterState;
+  dateRange: RequestListDateRange;
+  archiveScope: RequestListArchiveScope;
+}
+
 export function requestIsVisible(
   request: WorkspaceRequestListItem,
-  options: {
-    searchQuery: string;
-    filter: RequestListFilterState;
-    dateRange: RequestListDateRange;
-  },
+  options: RequestListVisibilityOptions,
 ): boolean {
   return (
+    requestMatchesArchiveScope(request, options.archiveScope) &&
     requestMatchesSearch(request, options.searchQuery) &&
     requestMatchesFilters(request, options.filter) &&
     requestMatchesDateRange(request, options.dateRange)
@@ -324,11 +345,7 @@ export function requestIsVisible(
 
 export function countMatchingRequests(
   requests: WorkspaceRequestListItem[],
-  options: {
-    searchQuery: string;
-    filter: RequestListFilterState;
-    dateRange: RequestListDateRange;
-  },
+  options: RequestListVisibilityOptions,
 ): number {
   return requests.filter((request) => requestIsVisible(request, options)).length;
 }

@@ -24,6 +24,7 @@ export async function enqueueEstimateSend(input: {
   attachPdf: boolean;
   isResend: boolean;
   activityNote?: string;
+  customerMessage?: string;
 }): Promise<{ sendId: string; runId: string }> {
   await assertEstimateInWorkspace(input.estimateId, input.workspaceId);
 
@@ -126,6 +127,7 @@ export async function enqueueEstimateSend(input: {
     {
       sendId,
       activityNote: input.activityNote,
+      customerMessage: input.customerMessage,
     },
   );
 

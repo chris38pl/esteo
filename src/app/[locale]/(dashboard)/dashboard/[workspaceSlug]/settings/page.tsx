@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 
 import { createAppMetadata } from "@/features/app/metadata/create-app-metadata";
 import { resolvePageTitle } from "@/features/app/metadata/resolve-page-title";
+import { DEFAULT_VAT_RATE } from "@/features/estimates/lib/dominant-vat-rate";
 import { WorkspaceSettingsPanel } from "@/features/workspaces/components/workspace-settings-panel";
 import { getWorkspaceSettingsPageData } from "@/features/workspaces/server/get-workspace-settings-page-data";
 import { workspaceBrandingSchema } from "@/features/workspaces/schemas/branding";
@@ -13,6 +14,7 @@ import type { Locale } from "@/lib/locale";
 import { isLocale } from "@/lib/locale";
 import { isAvatarPreset } from "@/lib/avatars/user-avatar-presets";
 import { requireAuth } from "@/server/auth/require-auth";
+import { timed } from "@/server/request-timing";
 import { inaccessibleWorkspaceHref } from "@/server/workspaces/inaccessible-workspace";
 import { isPlatformAdmin } from "@/server/permissions/require-workspace";
 import { resolveWorkspaceBySlug } from "@/server/workspaces/active-workspace";
@@ -65,7 +67,9 @@ export default async function WorkspaceSettingsPage({
     redirect(await inaccessibleWorkspaceHref(resolvedLocale, workspaceSlug, user.id));
   }
 
-  const data = await getWorkspaceSettingsPageData(user, resolved.workspace.id);
+  const data = await timed("page.data", () =>
+    getWorkspaceSettingsPageData(user, resolved.workspace.id),
+  );
 
   if (!data) {
     redirect(dashboardEstimatesHref(resolvedLocale, resolved.canonicalSlug));
@@ -84,40 +88,41 @@ export default async function WorkspaceSettingsPage({
 
   const isOwner = workspace.ownerId === user.id || isPlatformAdmin(user);
 
-  const referralClaim = isOwner
-    ? await import("@/features/referrals/server/get-workspace-referral-claim-view").then((m) =>
-        m.getWorkspaceReferralClaimView(workspace.id),
+  // Owner-only data: one wave for what needs only the workspace, then the
+  // integration details, which need to know whether the feature is on.
+  const [referralClaim, integrationsFeatureState, initialApiKeys] = isOwner
+    ? await timed("page.owner", () =>
+        Promise.all([
+          import("@/features/referrals/server/get-workspace-referral-claim-view").then((m) =>
+            m.getWorkspaceReferralClaimView(workspace.id),
+          ),
+          import("@/server/billing/entitlement-service").then((m) =>
+            m.getFeatureState(workspace.id, "INTEGRATIONS"),
+          ),
+          import("@/server/integrations/keys/service").then((m) =>
+            m.listWorkspaceApiKeys(workspace.id),
+          ),
+        ]),
       )
-    : null;
-
-  const integrationsFeatureState = isOwner
-    ? await import("@/server/billing/entitlement-service").then((m) =>
-        m.getFeatureState(workspace.id, "INTEGRATIONS"),
-      )
-    : "DISABLED";
+    : [null, "DISABLED" as const, []];
 
   const integrationsEnabled = integrationsFeatureState === "ACTIVE";
 
-  const [initialApiKeys, initialIntegrationSchema, initialIntegrationLogs] = isOwner
-    ? await Promise.all([
-        import("@/server/integrations/keys/service").then((m) =>
-          m.listWorkspaceApiKeys(workspace.id),
-        ),
-        integrationsEnabled
-          ? import("@/server/integrations/schema/builder").then((m) =>
-              m.buildIntegrationSchemaForWorkspace({
-                workspaceId: workspace.id,
-                locale: resolvedLocale,
-              }),
-            )
-          : Promise.resolve(null),
-        integrationsEnabled
-          ? import("@/server/integrations/logs/service").then((m) =>
-              m.listIntegrationRequestLogs({ workspaceId: workspace.id, take: 50 }),
-            )
-          : Promise.resolve([]),
-      ])
-    : [[], null, []];
+  const [initialIntegrationSchema, initialIntegrationLogs] = integrationsEnabled
+    ? await timed("page.integrations", () =>
+        Promise.all([
+          import("@/server/integrations/schema/builder").then((m) =>
+            m.buildIntegrationSchemaForWorkspace({
+              workspaceId: workspace.id,
+              locale: resolvedLocale,
+            }),
+          ),
+          import("@/server/integrations/logs/service").then((m) =>
+            m.listIntegrationRequestLogs({ workspaceId: workspace.id, take: 50 }),
+          ),
+        ]),
+      )
+    : [null, []];
 
   const brandingResult = workspaceBrandingSchema.safeParse(
     workspace.settings?.branding ?? {},
@@ -136,6 +141,7 @@ export default async function WorkspaceSettingsPage({
         initialCompanyTaxId={workspace.settings?.companyTaxId ?? ""}
         initialCompanyEmail={workspace.settings?.companyEmail ?? ""}
         initialCompanyPhone={workspace.settings?.companyPhone ?? ""}
+        initialDefaultVatRate={workspace.settings?.defaultVatRate ?? DEFAULT_VAT_RATE}
         initialBranding={initialBranding}
         members={members.map((member) => ({
           id: member.id,

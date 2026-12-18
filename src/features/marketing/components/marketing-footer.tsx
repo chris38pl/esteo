@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -55,9 +54,7 @@ export function MarketingFooter({ locale }: { locale: Locale }) {
         <MarketingFooterStatusCard locale={locale} />
       </div>
 
-      <Suspense fallback={null}>
-        <MarketingFooterBottomBar locale={locale} />
-      </Suspense>
+      <MarketingFooterBottomBar locale={locale} />
     </footer>
   );
 }

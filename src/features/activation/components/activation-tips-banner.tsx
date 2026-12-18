@@ -8,13 +8,13 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { useWorkspaceContext } from "@/components/layout/app-sidebar/workspace-context";
 import { Button } from "@/components/ui/button";
-import { ReportIssueDialog } from "@/features/issues/components/report-issue-dialog";
 import { TipsCarousel } from "@/features/tips/components/tips-carousel";
 import { useTipsStorageState } from "@/features/tips/hooks/use-tips-storage-state";
 import {
@@ -24,7 +24,13 @@ import {
 import { TIPS_BANNER_CATALOG } from "@/features/tips/lib/tips-catalog";
 import { dashboardTipsHref } from "@/lib/dashboard-routes";
 import type { Locale } from "@/lib/locale";
+import { useHasOpened } from "@/lib/use-has-opened";
 import { cn } from "@/lib/utils";
+
+// The report form (zod schemas, screenshot upload) loads on first open, not with the page.
+const ReportIssueDialog = dynamic(() =>
+  import("@/features/issues/components/report-issue-dialog").then((mod) => mod.ReportIssueDialog),
+);
 
 interface ActivationTipsBannerProps {
   workspaceSlug: string;
@@ -42,6 +48,7 @@ export function ActivationTipsBanner({
   const tBanner = useTranslations("tips.banner");
   const { issueTrackerEnabled, currentUserId } = useWorkspaceContext();
   const [reportOpen, setReportOpen] = useState(false);
+  const reportMounted = useHasOpened(reportOpen);
   const {
     dismissedIds,
     pinnedIds,
@@ -206,7 +213,7 @@ export function ActivationTipsBanner({
         </div>
       </section>
 
-      {issueTrackerEnabled ? (
+      {issueTrackerEnabled && reportMounted ? (
         <ReportIssueDialog
           open={reportOpen}
           onOpenChange={setReportOpen}

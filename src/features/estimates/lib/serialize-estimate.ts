@@ -1,5 +1,6 @@
 import type { EstimateRequestStatus, EstimateVersionStatus, Prisma } from "@prisma/client";
 
+import { discountFromColumns, type EstimateDiscount } from "@/features/estimates/lib/estimate-discount";
 import { computeEstimateDraftRecoveryFlags } from "@/features/estimates/lib/estimate-generation-stale";
 import type {
   getEstimateForEditor,
@@ -67,6 +68,7 @@ export type VersionTreeClient = {
   status: EstimateVersionStatus;
   archivedAt: string | null;
   marginPercent: number;
+  discount: EstimateDiscount | null;
   createdByUserId: string | null;
   createdAt: string;
   updatedAt: string;
@@ -170,6 +172,7 @@ export function serializeVersionWithTree(raw: RawVersionTree): VersionTreeClient
     status: raw.status,
     archivedAt: raw.archivedAt?.toISOString() ?? null,
     marginPercent: toNumber(raw.marginPercent),
+    discount: discountFromColumns(raw),
     createdByUserId: raw.createdByUserId,
     createdAt: raw.createdAt.toISOString(),
     updatedAt: raw.updatedAt.toISOString(),

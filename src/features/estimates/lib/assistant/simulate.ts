@@ -23,6 +23,7 @@ export function snapshotTotals(snapshot: AssistantSnapshot): Totals {
       })),
     ),
     snapshot.marginPercent,
+    snapshot.discount,
   );
   return { net: roundMoney(result.totalNet), gross: roundMoney(result.totalGross) };
 }

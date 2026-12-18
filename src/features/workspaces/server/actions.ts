@@ -223,6 +223,7 @@ export async function updateWorkspaceCompanyProfileAction(
     companyTaxId?: string | null;
     companyEmail?: string | null;
     companyPhone?: string | null;
+    defaultVatRate?: number;
   },
   locale: Locale = "pl",
 ) {

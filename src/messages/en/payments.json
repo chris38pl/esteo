@@ -1,8 +1,8 @@
 {
   "page": {
-    "title": "Payments",
+    "title": "Receivables",
     "subtitle": "Browse all payments in one place.",
-    "empty": "No scheduled payments yet. Add a payment schedule in the Payments tab of an estimate."
+    "empty": "No receivables yet. Installments from an estimate's Payments tab show up here once you send the estimate to the client or record the first payment."
   },
   "list": {
     "searchPlaceholder": "Search payments, clients, estimates…",
@@ -14,14 +14,13 @@
       "totalGross": "Gross value",
       "received": "Received",
       "remaining": "To pay",
-      "overdue": "Overdue",
-      "count": "Payment count"
+      "overdue": "Overdue"
     },
     "statusTabs": {
       "label": "Filter by status",
       "more": "More filters",
       "ALL": "All",
-      "PAID": "Received",
+      "PAID": "Paid",
       "PARTIAL": "Partial",
       "PENDING": "Pending",
       "OVERDUE": "Overdue"
@@ -36,7 +35,6 @@
       "payment": "Payment",
       "client": "Client",
       "estimate": "Estimate",
-      "dueDate": "Due date",
       "grossValue": "Gross value",
       "received": "Received",
       "remaining": "Remaining",
@@ -58,7 +56,56 @@
     },
     "actions": {
       "more": "More actions",
-      "openEstimate": "Open estimate"
+      "openEstimate": "Open estimate",
+      "recordPayment": "Record payment",
+      "markPaid": "Mark as paid",
+      "sendReminder": "Send reminder"
+    },
+    "due": {
+      "overdueDays": "{count, plural, one {# day overdue} other {# days overdue}}",
+      "today": "Due today",
+      "inDays": "{count, plural, one {Due tomorrow} other {Due in # days}}"
+    },
+    "recordPayment": {
+      "title": "Record payment",
+      "subtitle": "{name} - {remaining} remaining",
+      "amountLabel": "Payment amount",
+      "alreadyPaid": "Already received {paid} of {total}",
+      "noteLabel": "Note (optional)",
+      "notePlaceholder": "e.g. Bank transfer, ref. 12345",
+      "cancel": "Cancel",
+      "submit": "Record payment",
+      "saving": "Saving…"
+    },
+    "toast": {
+      "paymentRecorded": "Payment of {amount} recorded",
+      "markedPaid": "Marked “{name}” as paid",
+      "undo": "Undo",
+      "undone": "Marked as unpaid again",
+      "actionError": "Could not save the change. Please try again."
+    },
+    "exportCsv": "Export CSV",
+    "exportCsvHint": "Download the payments shown (all pages, current filters) for Excel",
+    "csv": {
+      "requestNumber": "Request number",
+      "dueDate": "Due date",
+      "amount": "Amount",
+      "currency": "Currency",
+      "daysOverdue": "Days overdue",
+      "fileName": "receivables"
+    },
+    "reminder": {
+      "title": "Send a payment reminder?",
+      "description": "The customer gets an email at {email} reminding them of \"{name}\" for {amount}. Replies go to your company address.",
+      "cancel": "Cancel",
+      "confirm": "Send reminder",
+      "sent": "Reminder sent to {email}",
+      "error": {
+        "noEmail": "No customer email. Add it to the request.",
+        "nothingDue": "This payment is already paid.",
+        "recentlySent": "A reminder for this payment went out within the last day.",
+        "failed": "Could not send the reminder. Please try again."
+      }
     }
   }
 }

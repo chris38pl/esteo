@@ -12,6 +12,8 @@ import { RequestsListFilterSheet } from "@/features/estimate-requests/components
 import { RequestsListTable } from "@/features/estimate-requests/components/requests-list-table";
 import { RequestsListToolbar } from "@/features/estimate-requests/components/requests-list-toolbar";
 import {
+  countMatchingRequests,
+  DEFAULT_REQUEST_LIST_ARCHIVE_SCOPE,
   EMPTY_REQUEST_LIST_DATE_RANGE,
   EMPTY_REQUEST_LIST_FILTER,
   hasActiveRequestDateRange,
@@ -54,6 +56,7 @@ export function RequestsListPanel({
   const [searchQuery, setSearchQuery] = useState("");
   const [listFilter, setListFilter] = useState(EMPTY_REQUEST_LIST_FILTER);
   const [dateRange, setDateRange] = useState(EMPTY_REQUEST_LIST_DATE_RANGE);
+  const [archiveScope, setArchiveScope] = useState(DEFAULT_REQUEST_LIST_ARCHIVE_SCOPE);
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
@@ -69,13 +72,14 @@ export function RequestsListPanel({
         searchQuery,
         filter: listFilter,
         dateRange,
+        archiveScope,
       }),
     );
 
     list.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 
     return list;
-  }, [requests, searchQuery, listFilter, dateRange]);
+  }, [requests, searchQuery, listFilter, dateRange, archiveScope]);
 
   const totalCount = filteredRequests.length;
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
@@ -87,6 +91,16 @@ export function RequestsListPanel({
 
   const hasRequests = requests.length > 0;
   const hasFilteredResults = filteredRequests.length > 0;
+  // An empty default list must not look like a lost request: say when matches sit in the archive.
+  const archivedMatchCount =
+    !hasFilteredResults && archiveScope === "active"
+      ? countMatchingRequests(requests, {
+          searchQuery,
+          filter: listFilter,
+          dateRange,
+          archiveScope: "archived",
+        })
+      : 0;
 
   function handleSearchQueryChange(value: string) {
     setSearchQuery(value);
@@ -120,6 +134,11 @@ export function RequestsListPanel({
             setDateRange(range);
             setPage(1);
           }}
+          archiveScope={archiveScope}
+          onArchiveScopeChange={(scope) => {
+            setArchiveScope(scope);
+            setPage(1);
+          }}
         />
 
         {!hasRequests ? (
@@ -129,8 +148,24 @@ export function RequestsListPanel({
         ) : !hasFilteredResults ? (
           <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
             <p className="text-sm text-muted-foreground">
-              {hasActiveQuery ? t("list.noSearchResults") : t("page.empty")}
+              {hasActiveQuery
+                ? t("list.noSearchResults")
+                : archiveScope === "archived"
+                  ? t("list.archiveScope.emptyArchive")
+                  : t("list.archiveScope.emptyActive")}
             </p>
+            {archivedMatchCount > 0 ? (
+              <button
+                type="button"
+                className="mt-2 text-sm font-medium text-primary hover:underline"
+                onClick={() => {
+                  setArchiveScope("archived");
+                  setPage(1);
+                }}
+              >
+                {t("list.archiveScope.showArchived", { count: archivedMatchCount })}
+              </button>
+            ) : null}
           </div>
         ) : (
           <RequestsListTable
@@ -166,6 +201,7 @@ export function RequestsListPanel({
         requests={requests}
         searchQuery={searchQuery}
         appliedDateRange={dateRange}
+        archiveScope={archiveScope}
         appliedFilter={listFilter}
         onApply={(filter) => {
           setListFilter(filter);

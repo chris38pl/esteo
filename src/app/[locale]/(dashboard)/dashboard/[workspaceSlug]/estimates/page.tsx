@@ -4,6 +4,7 @@ import type { Locale } from "@/lib/locale";
 import { isLocale } from "@/lib/locale";
 import { requireAuth } from "@/server/auth/require-auth";
 import { canEditWorkspaceContent } from "@/server/permissions/require-workspace";
+import { timed } from "@/server/request-timing";
 import { inaccessibleWorkspaceHref } from "@/server/workspaces/inaccessible-workspace";
 import { resolveWorkspaceBySlug } from "@/server/workspaces/active-workspace";
 import { redirect } from "next/navigation";
@@ -38,7 +39,7 @@ export default async function EstimatesPage({
 
   const isOwner = resolved.workspace.ownerId === user.id;
 
-  const [estimates, createFormData, entitlements, activationProgress, canEdit] = await Promise.all([
+  const [estimates, createFormData, entitlements, activationProgress, canEdit] = await timed("page.data", () => Promise.all([
     loadEstimatesForListPage(workspaceId, resolvedLocale),
     getEstimateRequestFormDataForWorkspace({
       workspaceId,
@@ -55,7 +56,7 @@ export default async function EstimatesPage({
       : Promise.resolve(null),
     // VIEWERs cannot create estimates (the server requires MEMBER).
     canEditWorkspaceContent(user, workspaceId),
-  ]);
+  ]));
 
   const processingGate = deriveEstimateProcessingGate(entitlements);
   const createEstimateGate = {

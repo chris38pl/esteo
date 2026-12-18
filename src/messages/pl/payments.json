@@ -1,8 +1,8 @@
 {
   "page": {
-    "title": "Płatności",
+    "title": "Należności",
     "subtitle": "Przeglądaj wszystkie płatności w jednym miejscu.",
-    "empty": "Brak zaplanowanych płatności. Dodaj harmonogram w zakładce Płatności w wycenie."
+    "empty": "Brak należności. Raty z zakładki Płatności w wycenie pojawią się tutaj, gdy wyślesz wycenę klientowi albo zarejestrujesz pierwszą wpłatę."
   },
   "list": {
     "searchPlaceholder": "Szukaj płatności, klienta, wyceny…",
@@ -14,14 +14,13 @@
       "totalGross": "Wartość brutto",
       "received": "Otrzymano",
       "remaining": "Do zapłaty",
-      "overdue": "Po terminie",
-      "count": "Liczba płatności"
+      "overdue": "Po terminie"
     },
     "statusTabs": {
       "label": "Filtruj według statusu",
       "more": "Więcej filtrów",
       "ALL": "Wszystkie",
-      "PAID": "Otrzymane",
+      "PAID": "Opłacone",
       "PARTIAL": "Częściowe",
       "PENDING": "Oczekujące",
       "OVERDUE": "Po terminie"
@@ -36,7 +35,6 @@
       "payment": "Płatność",
       "client": "Klient",
       "estimate": "Wycena",
-      "dueDate": "Termin",
       "grossValue": "Wartość brutto",
       "received": "Otrzymano",
       "remaining": "Pozostało",
@@ -58,7 +56,56 @@
     },
     "actions": {
       "more": "Więcej akcji",
-      "openEstimate": "Otwórz wycenę"
+      "openEstimate": "Otwórz wycenę",
+      "recordPayment": "Zarejestruj wpłatę",
+      "markPaid": "Oznacz jako opłacone",
+      "sendReminder": "Wyślij przypomnienie"
+    },
+    "due": {
+      "overdueDays": "{count, plural, one {# dzień po terminie} few {# dni po terminie} many {# dni po terminie} other {# dni po terminie}}",
+      "today": "Termin dziś",
+      "inDays": "{count, plural, one {Termin jutro} few {Termin za # dni} many {Termin za # dni} other {Termin za # dni}}"
+    },
+    "recordPayment": {
+      "title": "Zarejestruj wpłatę",
+      "subtitle": "{name} - pozostało {remaining}",
+      "amountLabel": "Kwota wpłaty",
+      "alreadyPaid": "Otrzymano już {paid} z {total}",
+      "noteLabel": "Notatka (opcjonalnie)",
+      "notePlaceholder": "np. Przelew, nr ref. 12345",
+      "cancel": "Anuluj",
+      "submit": "Zarejestruj wpłatę",
+      "saving": "Zapisywanie…"
+    },
+    "toast": {
+      "paymentRecorded": "Zapisano wpłatę {amount}",
+      "markedPaid": "Oznaczono „{name}” jako opłacone",
+      "undo": "Cofnij",
+      "undone": "Cofnięto oznaczenie jako opłacone",
+      "actionError": "Nie udało się zapisać zmiany. Spróbuj ponownie."
+    },
+    "exportCsv": "Eksportuj CSV",
+    "exportCsvHint": "Pobierz widoczne płatności (wszystkie strony, z bieżącymi filtrami) do Excela",
+    "csv": {
+      "requestNumber": "Numer zapytania",
+      "dueDate": "Termin",
+      "amount": "Kwota",
+      "currency": "Waluta",
+      "daysOverdue": "Dni po terminie",
+      "fileName": "naleznosci"
+    },
+    "reminder": {
+      "title": "Wysłać przypomnienie o płatności?",
+      "description": "Klient dostanie maila na {email} z przypomnieniem o płatności „{name}” na kwotę {amount}. Odpowiedź trafi na adres firmy.",
+      "cancel": "Anuluj",
+      "confirm": "Wyślij przypomnienie",
+      "sent": "Wysłano przypomnienie na {email}",
+      "error": {
+        "noEmail": "Brak adresu e-mail klienta. Uzupełnij go w zapytaniu.",
+        "nothingDue": "Ta płatność jest już opłacona.",
+        "recentlySent": "Przypomnienie o tej płatności poszło w ciągu ostatniej doby.",
+        "failed": "Nie udało się wysłać przypomnienia. Spróbuj ponownie."
+      }
     }
   }
 }

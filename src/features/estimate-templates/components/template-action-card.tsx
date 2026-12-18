@@ -23,7 +23,7 @@ export function TemplateActionCard({
   const content = (
     <div
       className={cn(
-        "flex h-full min-h-[280px] flex-col items-center justify-center rounded-2xl border border-dashed border-border/80 bg-background/20 p-6 text-center transition-colors dark:bg-muted/10",
+        "flex h-full min-h-40 flex-col items-center justify-center rounded-2xl border border-dashed border-border/80 bg-background/20 p-6 text-center transition-colors sm:min-h-[280px] dark:bg-muted/10",
         disabled
           ? "opacity-60"
           : "hover:border-primary/50 hover:bg-background/40 dark:hover:bg-muted/20",

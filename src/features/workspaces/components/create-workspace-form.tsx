@@ -55,7 +55,10 @@ export function CreateWorkspaceForm({
   freeSlotTaken?: boolean;
   manageFreeWorkspaceSlug?: string | null;
 }) {
-  const t = useTranslations("workspaces");
+  const tErrors = useTranslations("workspaces.errors");
+  const tOnboarding = useTranslations("workspaces.onboarding");
+  const tNew = useTranslations("workspaces.new");
+  const tMode = mode === "new" ? tNew : tOnboarding;
   const tForm = useTranslations("workspaces.createForm");
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -96,7 +99,7 @@ export function CreateWorkspaceForm({
     });
 
     if (!parsed.success) {
-      setError(resolveCreateWorkspaceZodError(parsed.error, tForm, t));
+      setError(resolveCreateWorkspaceZodError(parsed.error, tForm, tErrors));
       return;
     }
 
@@ -118,7 +121,7 @@ export function CreateWorkspaceForm({
 
         if (!result.success) {
           setError(
-            resolveCreateWorkspaceActionError(result, tForm, t, {
+            resolveCreateWorkspaceActionError(result, tForm, tErrors, {
               freeSlotCooldownDays: FREE_WORKSPACE_COOLDOWN_DAYS,
               freeSlotDeleteLimit: FREE_WORKSPACE_MONTHLY_DELETE_LIMIT,
             }),
@@ -140,7 +143,7 @@ export function CreateWorkspaceForm({
 
         router.replace(destination);
       } catch {
-        setError(t("errors.generic"));
+        setError(tErrors("generic"));
       }
     });
   }
@@ -248,7 +251,7 @@ export function CreateWorkspaceForm({
         disabled={isPending}
         className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 text-white shadow-md shadow-blue-900/20 hover:from-blue-500 hover:to-violet-500"
       >
-        {isPending ? t(`${mode}.submitting`) : t(`${mode}.submit`)}
+        {isPending ? tMode("submitting") : tMode("submit")}
         {!isPending ? <Rocket className="ml-2 size-4" strokeWidth={1.75} /> : null}
       </Button>
     </form>

@@ -9,6 +9,7 @@ export function normalizeTitle(title: string): string {
 export function cloneSnapshot(snapshot: AssistantSnapshot): AssistantSnapshot {
   return {
     marginPercent: snapshot.marginPercent,
+    discount: snapshot.discount,
     sections: snapshot.sections.map((section) => ({
       ...section,
       items: section.items.map((item) => ({ ...item })),

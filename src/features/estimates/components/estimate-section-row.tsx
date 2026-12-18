@@ -18,9 +18,11 @@ import {
 } from "@/features/estimates/lib/calculate-estimate";
 import {
   estimateFlatInputClassName,
+  estimateItemsColumnClassNames,
   estimateSectionRowClassName,
 } from "./estimate-table-input-styles";
 import type { LineItemData } from "./estimate-line-item-row";
+import { cn } from "@/lib/utils";
 
 interface EstimateSectionRowProps {
   id: string;
@@ -36,6 +38,7 @@ interface EstimateSectionRowProps {
   onBlur: () => void | Promise<void>;
   currency?: string;
   titleColSpan: number;
+  advancedMode?: boolean;
   readOnly?: boolean;
 }
 
@@ -62,9 +65,11 @@ export function EstimateSectionRow({
   onBlur,
   currency = "PLN",
   titleColSpan,
+  advancedMode = false,
   readOnly = false,
 }: EstimateSectionRowProps) {
   const t = useTranslations("estimates");
+  const cols = estimateItemsColumnClassNames[advancedMode ? "advanced" : "basic"];
   const [localTitle, setLocalTitle] = useState(title);
 
   useEffect(() => {
@@ -91,7 +96,12 @@ export function EstimateSectionRow({
           {expanded ? <Minus className="size-4" /> : <Plus className="size-4" />}
         </Button>
       </td>
-      <td className="w-14 px-2 py-2.5 align-middle text-xs font-semibold text-muted-foreground">
+      <td
+        className={cn(
+          cols.position,
+          "px-2 py-2.5 align-middle text-xs font-semibold text-muted-foreground",
+        )}
+      >
         {sectionNumber}
       </td>
       <td colSpan={titleColSpan} className="px-2 py-2.5 align-middle">
@@ -106,13 +116,13 @@ export function EstimateSectionRow({
           className={`${estimateFlatInputClassName} px-0 font-semibold`}
         />
       </td>
-      <td className="px-3 py-2.5 text-right text-sm font-semibold tabular-nums">
+      <td className={cn(cols.net, "px-3 py-2.5 text-right text-sm font-semibold tabular-nums")}>
         {formatCurrency(sectionCalc.totalNet, currency)}
       </td>
-      <td className="px-3 py-2.5 text-right text-sm font-semibold tabular-nums">
+      <td className="px-2 py-2.5 text-right text-sm font-semibold tabular-nums">
         {formatCurrency(sectionCalc.totalVat, currency)}
       </td>
-      <td className="px-3 py-2.5 text-right text-sm font-semibold tabular-nums">
+      <td className="px-2 py-2.5 text-right text-sm font-semibold tabular-nums">
         {formatCurrency(sectionCalc.totalGross, currency)}
       </td>
       <td className="w-10 px-2 py-2.5 align-middle">
@@ -123,6 +133,7 @@ export function EstimateSectionRow({
                 variant="ghost"
                 size="icon-sm"
                 className="size-8 rounded-md text-muted-foreground"
+                aria-label={t("editor.mobile.sectionActions")}
               >
                 <MoreHorizontal className="size-4" />
               </Button>

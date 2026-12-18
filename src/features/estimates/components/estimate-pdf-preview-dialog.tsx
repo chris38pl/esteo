@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Download, ExternalLink, Loader2 } from "lucide-react";
+import { Download, ExternalLink, Loader2, Send } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -34,11 +34,14 @@ export type EstimatePdfPreviewDialogState =
 interface EstimatePdfPreviewDialogProps {
   state: EstimatePdfPreviewDialogState;
   onOpenChange: (open: boolean) => void;
+  /** Shown while the version can still be sent: closes the preview and opens the send form. */
+  onSend?: () => void;
 }
 
 export function EstimatePdfPreviewDialog({
   state,
   onOpenChange,
+  onSend,
 }: EstimatePdfPreviewDialogProps) {
   const t = useTranslations("estimates");
   const isMobile = useEstimateMobileLayout();
@@ -160,20 +163,43 @@ export function EstimatePdfPreviewDialog({
                 >
                   {t("editor.pdfPreview.close")}
                 </Button>
-                <Button type="button" className="w-full" onClick={handleDownload}>
+                <Button
+                  type="button"
+                  variant={onSend ? "outline" : "default"}
+                  className="w-full"
+                  onClick={handleDownload}
+                >
                   <Download className="size-4" />
                   {t("editor.pdfPreview.download")}
                 </Button>
+                {onSend ? (
+                  <Button type="button" className="w-full" onClick={onSend}>
+                    <Send className="size-4" />
+                    {t("editor.pdfPreview.send")}
+                  </Button>
+                ) : null}
               </>
             ) : (
               <>
                 <Button type="button" variant="outline" onClick={handleClose}>
                   {t("editor.pdfPreview.close")}
                 </Button>
-                <Button type="button" onClick={handleDownload}>
-                  <Download className="size-4" />
-                  {t("editor.pdfPreview.download")}
-                </Button>
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant={onSend ? "outline" : "default"}
+                    onClick={handleDownload}
+                  >
+                    <Download className="size-4" />
+                    {t("editor.pdfPreview.download")}
+                  </Button>
+                  {onSend ? (
+                    <Button type="button" onClick={onSend}>
+                      <Send className="size-4" />
+                      {t("editor.pdfPreview.send")}
+                    </Button>
+                  ) : null}
+                </div>
               </>
             )}
           </DialogFooter>

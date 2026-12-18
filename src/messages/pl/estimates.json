@@ -43,7 +43,7 @@
     "planLimitBanner": {
       "title": "Osiągnięto miesięczny limit wycen",
       "description": "Wykorzystano {used} z {limit} wycen w tym miesiącu. Nowe wyceny i automatyczne przetwarzanie zapytań są zablokowane do odnowienia limitu lub zmiany planu.",
-      "cta": "Przejdź do płatności"
+      "cta": "Przejdź do subskrypcji"
     },
     "toolbar": {
       "filters": "Filtry",
@@ -176,10 +176,10 @@
     "createUnavailable": "Tworzenie wycen jest obecnie niedostępne dla tej przestrzeni."
   },
   "editor": {
-    "titleEyebrow": "Kosztorys",
+    "titleEyebrow": "Wycena",
     "titleWithVersion": "{title} – Wersja {version}",
     "titleVersionSuffix": " – Wersja {version}",
-    "titleEditLabel": "Tytuł kosztorysu",
+    "titleEditLabel": "Tytuł wyceny",
     "titleSaveError": "Nie udało się zapisać tytułu.",
     "items": "Pozycje wyceny",
     "itemsEyebrow": "Kosztorys",
@@ -234,7 +234,8 @@
       "mobileHint": "Przeglądarki mobilne zwykle nie wyświetlają PDF w oknie podglądu. Otwórz dokument w nowej karcie lub pobierz plik.",
       "open": "Otwórz PDF",
       "close": "Zamknij",
-      "download": "Pobierz PDF"
+      "download": "Pobierz PDF",
+      "send": "Wyślij do klienta"
     },
     "toolbar": {
       "importPriceList": "Import z cennika",
@@ -312,6 +313,8 @@
       "markUnpaid": "Oznacz jako nieopłacone",
       "dragHandle": "Przeciągnij, aby zmienić kolejność",
       "noDueDate": "Brak terminu",
+      "actionError": "Nie udało się zapisać zmiany w płatnościach. Spróbuj ponownie.",
+      "scheduleMismatch": "Transze sumują się do {scheduled}, a wycena jest warta {total} (różnica {difference}). Popraw kwoty albo wygeneruj harmonogram od nowa.",
       "deleteConfirm": "Usunąć tę transzę?",
       "deleteDialog": {
         "title": "Usunąć transzę?",
@@ -322,8 +325,8 @@
         "deleting": "Usuwanie…"
       },
       "replaceConfirm": "Zastąpić wszystkie istniejące transze nowym harmonogramem?",
-      "dismissOverdueBanner": "Zamknij informację o zaległych płatnościach",
-      "overdueBanner": "{count, plural, one {# zaległa płatność} few {# zaległe płatności} many {# zaległych płatności} other {# zaległych płatności}}",
+      "dismissOverdueBanner": "Zamknij informację o płatnościach po terminie",
+      "overdueBanner": "{count, plural, one {# płatność po terminie} few {# płatności po terminie} many {# płatności po terminie} other {# płatności po terminie}}",
       "replaceDialog": {
         "title": "Zastąpić harmonogram płatności?",
         "description": "Wszystkie obecne transze zostaną usunięte i zastąpione nowym harmonogramem.",
@@ -334,9 +337,9 @@
       },
       "summary": {
         "estimateValue": "Wartość wyceny",
-        "paid": "Opłacono",
+        "paid": "Otrzymano",
         "remaining": "Pozostało",
-        "overdueAmount": "Kwota zaległa",
+        "overdueAmount": "Kwota po terminie",
         "progress": "Opłacono {percent}%"
       },
       "columns": {
@@ -352,7 +355,7 @@
         "PAID": "Opłacone",
         "PARTIAL": "Częściowo opłacone",
         "PENDING": "Oczekujące",
-        "OVERDUE": "Zaległe"
+        "OVERDUE": "Po terminie"
       },
       "actions": {
         "more": "Więcej akcji",
@@ -364,7 +367,7 @@
         "title": "Zarejestruj wpłatę",
         "subtitle": "{name} - pozostało {remaining}",
         "amountLabel": "Kwota wpłaty",
-        "alreadyPaid": "Wpłacono już {paid} z {total}",
+        "alreadyPaid": "Otrzymano już {paid} z {total}",
         "noteLabel": "Notatka (opcjonalnie)",
         "notePlaceholder": "np. Przelew, nr ref. 12345",
         "cancel": "Anuluj",
@@ -411,17 +414,17 @@
       "actorSystem": "System",
       "actorAi": "AI",
       "categories": {
-        "estimate": "Kosztorys",
+        "estimate": "Wycena",
         "version": "Wersja",
         "financial": "Finanse",
         "ai": "AI",
         "sharing": "Udostępnianie"
       },
       "actions": {
-        "estimate_created": "Utworzono kosztorys",
-        "estimate_created_manual": "Utworzono kosztorys",
-        "estimate_created_public_request": "Utworzono kosztorys z formularza publicznego",
-        "estimate_renamed": "Zmieniono nazwę kosztorysu",
+        "estimate_created": "Utworzono wycenę",
+        "estimate_created_manual": "Utworzono wycenę",
+        "estimate_created_public_request": "Utworzono wycenę z formularza publicznego",
+        "estimate_renamed": "Zmieniono nazwę wyceny",
         "version_created": "Utworzono wersję {versionNumber}",
         "version_deleted": "Usunięto wersję {versionNumber}",
         "version_archived": "Zarchiwizowano wersję {versionNumber}",
@@ -429,10 +432,12 @@
         "version_modified": "Wersja została zmodyfikowana",
         "version_modified_price_list": "Wersja zmodyfikowana (import z cennika)",
         "margin_changed": "Zmieniono marżę z {oldMargin}% na {newMargin}%",
-        "ai_generated": "AI wygenerowało szkic kosztorysu",
+        "discount_set": "Ustawiono rabat {value}",
+        "discount_removed": "Usunięto rabat",
+        "ai_generated": "AI wygenerowało szkic wyceny",
         "ai_modified": "Zastosowano sugestie AI",
         "imported_from_price_list": "Import z cennika",
-        "estimate_exported": "Wyeksportowano kosztorys",
+        "estimate_exported": "Wyeksportowano wycenę",
         "sent_to_customer": "Wysłano do klienta ({email})",
         "estimate_resent": "Wysłano ponownie do klienta ({email})",
         "estimate_accepted": "Oznaczono jako zaakceptowaną",
@@ -451,7 +456,8 @@
         "note_deleted_with_replies": "Usunięto notatkę wraz z {count, plural, one {# odpowiedzią} few {# odpowiedziami} many {# odpowiedziami} other {# odpowiedziami}}",
         "attachment_added": "Dodano załącznik „{fileName}”",
         "attachment_added_multiple": "Dodano {count} załączników",
-        "attachment_deleted": "Usunięto załącznik „{fileName}”"
+        "attachment_deleted": "Usunięto załącznik „{fileName}”",
+        "payment_reminder_sent": "Wysłano przypomnienie o płatności „{name}” na {email}"
       }
     },
     "summary": {
@@ -461,7 +467,7 @@
         "activeBadge": "Aktywna",
         "manageVersions": "Zarządzaj wersjami",
         "manageHint": "Akcje dla aktualnie wybranej wersji V{version}.",
-        "empty": "Brak wersji kosztorysu.",
+        "empty": "Brak wersji wyceny.",
         "statusActive": "Aktywna",
         "statusDraft": "Szkic",
         "statusSent": "Wysłana do klienta",
@@ -486,7 +492,7 @@
         "inquiry": "Zapytanie",
         "inquiryDesc": "Otrzymane zapytanie od klienta",
         "estimate": "Wycena",
-        "estimateDesc": "Przygotowano kosztorys",
+        "estimateDesc": "Przygotowano wycenę",
         "sent": "Wysłana",
         "sentDesc": "Wysłano do klienta",
         "acceptance": "Zaakceptowana",
@@ -498,15 +504,15 @@
       },
       "scope": {
         "title": "Zakres wyceny",
-        "empty": "Brak sekcji w tej wersji kosztorysu.",
+        "empty": "Brak sekcji w tej wersji wyceny.",
         "showMore": "Pokaż więcej",
         "showLess": "Pokaż mniej"
       },
       "payments": {
         "title": "Płatności",
-        "paid": "Wpłacono",
+        "paid": "Otrzymano",
         "remaining": "Pozostało",
-        "overdue": "Zaległe"
+        "overdue": "Po terminie"
       },
       "brief": {
         "title": "Brief klienta",
@@ -560,6 +566,7 @@
     "addingItem": "Dodawanie pozycji…",
     "addSectionError": "Nie udało się dodać sekcji. Spróbuj ponownie.",
     "addItemError": "Nie udało się dodać pozycji. Spróbuj ponownie.",
+    "deleteSectionError": "Nie udało się usunąć sekcji. Spróbuj ponownie.",
     "sectionCount": "{count, plural, one {# sekcja} few {# sekcje} many {# sekcji} other {# sekcji}}",
     "itemCount": "{count, plural, one {# pozycja} few {# pozycje} many {# pozycji} other {# pozycji}}",
     "collapseSection": "Zwiń sekcję",
@@ -570,12 +577,13 @@
     "readOnlyBanner": "Wysłano do klienta - nie można już edytować. Utwórz nową wersję, jeśli coś zmieniasz.",
     "viewOnlyBanner": "Masz tylko podgląd tej wyceny: możesz ją przeglądać, ale nie możesz jej zmieniać. O uprawnienia do edycji poproś właściciela przestrzeni.",
     "sendInProgressBanner": "Trwa wysyłka wyceny… Edycja pozycji jest tymczasowo zablokowana.",
-    "conflictBanner": "Inny użytkownik zapisał tę wycenę. Odśwież, aby kontynuować edycję.",
+    "conflictBanner": "Ta wersja została zmieniona w innym miejscu (w innej karcie albo przez innego użytkownika), więc Twoich ostatnich zmian nie zapisaliśmy, żeby niczego nie nadpisać. Odśwież, aby wczytać aktualną wersję.",
     "reload": "Odśwież",
     "columns": {
       "no": "Lp.",
       "name": "Nazwa pozycji",
       "unit": "Jednostka",
+      "unitShort": "J.m.",
       "qty": "Ilość",
       "baseUnitPrice": "Cena bazowa",
       "unitPrice": "Cena jedn. (netto)",
@@ -597,7 +605,7 @@
     "retryGenerationPending": "Ponawianie…",
     "retryGenerationError": "Nie udało się wznowić generowania. Spróbuj ponownie.",
     "refreshStatus": "Odśwież, aby sprawdzić status",
-    "aiDraftMissing": "Kosztorys AI nie został wygenerowany.",
+    "aiDraftMissing": "Wycena AI nie została wygenerowana.",
     "aiDraftMissingHint": "Możesz ponowić generowanie AI lub dodać sekcje ręcznie.",
     "generatingStaleHint": "Generowanie trwa dłużej niż zwykle. Możesz bezpiecznie ponowić próbę.",
     "generationActive": "Generowanie w toku. Poczekaj chwilę lub spróbuj ponownie, gdy proces się zatrzyma.",
@@ -631,7 +639,22 @@
       "advancedView": "Widok zaawansowany",
       "marginBadge": "marża {value}%",
       "marginBadgeAria": "Marża projektu: {value}%",
-      "estimateStatsAria": "{sections, plural, one {# sekcja} few {# sekcje} many {# sekcji} other {# sekcji}}, {items, plural, one {# pozycja} few {# pozycje} many {# pozycji} other {# pozycji}}"
+      "estimateStatsAria": "{sections, plural, one {# sekcja} few {# sekcje} many {# sekcji} other {# sekcji}}, {items, plural, one {# pozycja} few {# pozycje} many {# pozycji} other {# pozycji}}",
+      "grossLabel": "brutto",
+      "vatRate": "VAT {rate}%"
+    },
+    "duplicateItem": "Duplikuj",
+    "moveToSection": "Przenieś do sekcji",
+    "itemMoved": "Przeniesiono do sekcji „{section}”",
+    "moveItemError": "Nie udało się przenieść pozycji. Odśwież stronę i spróbuj ponownie.",
+    "sectionUntitled": "Sekcja bez nazwy",
+    "vatBulk": {
+      "menu": "Ustaw VAT dla wszystkich",
+      "option": "{rate}%",
+      "applied": "VAT {rate}% ustawiony w {count, plural, one {# pozycji} few {# pozycjach} many {# pozycjach} other {# pozycji}}",
+      "unchanged": "Wszystkie pozycje mają już VAT {rate}%",
+      "undo": "Cofnij",
+      "undone": "Przywrócono poprzednie stawki VAT"
     }
   },
   "header": {
@@ -649,6 +672,7 @@
       "archiveVersion": "Archiwizuj",
       "unarchiveVersion": "Przywróć z archiwum",
       "deleteVersion": "Usuń wersję",
+      "versionActionError": "Nie udało się zmienić wersji. Spróbuj ponownie.",
       "morePlaceholder": "Dodatkowe akcje",
       "send": "Wyślij",
       "resend": "Wyślij ponownie",
@@ -659,7 +683,7 @@
       "sendToClient": "Wyślij do klienta",
       "savePdf": "Zapisz jako PDF",
       "rename": "Zmień nazwę",
-      "generateAiDraft": "Wygeneruj kosztorys AI",
+      "generateAiDraft": "Wygeneruj wycenę AI",
       "pinSuccess": "Wycena przypięta",
       "unpinSuccess": "Wycena odpięta"
     },
@@ -687,7 +711,7 @@
     "toLabel": "Do",
     "toPlaceholder": "klient@firma.pl",
     "attachPdf": "Dołącz PDF",
-    "reasonLabel": "Powód (opcjonalnie)",
+    "reasonLabel": "Powód, do historii wyceny (opcjonalnie)",
     "reasonPlaceholder": "Np. poprawiono kwoty po rozmowie telefonicznej",
     "cancel": "Anuluj",
     "submit": "Wyślij",
@@ -702,7 +726,9 @@
       "generatingPdf": "Generowanie PDF…",
       "sending": "Wysyłanie e-maila…",
       "hint": "Przygotowujemy dokument i e-mail. To może potrwać kilka sekund."
-    }
+    },
+    "messageLabel": "Wiadomość do klienta (opcjonalnie)",
+    "messagePlaceholder": "Np. W załączniku wycena zgodnie z ustaleniami z wizyty. Termin rozpoczęcia prac: od 10 stycznia."
   },
   "workflow": {
     "acceptTitle": "Oznacz jako zaakceptowaną",
@@ -723,7 +749,18 @@
     "rejected": "Wycena oznaczona jako odrzucona",
     "reopened": "Wycena ponownie otwarta do statusu Wysłana"
   },
+  "confirmDelete": {
+    "cancel": "Anuluj",
+    "deleting": "Usuwanie…",
+    "versionTitle": "Usunąć wersję {number}?",
+    "versionDescription": "Wersja zostanie trwale usunięta razem ze wszystkimi sekcjami i pozycjami. Tej operacji nie można cofnąć.",
+    "sectionTitle": "Usunąć sekcję?",
+    "sectionTitleWithName": "Usunąć sekcję „{name}”?",
+    "sectionDescription": "{count, plural, one {Usuniesz ją razem z # pozycją.} few {Usuniesz ją razem z # pozycjami.} many {Usuniesz ją razem z # pozycjami.} other {Usuniesz ją razem z # pozycjami.}} W edytorze nie da się tego cofnąć.",
+    "sectionConfirm": "Usuń sekcję"
+  },
   "autosave": {
+    "pending": "Niezapisane zmiany",
     "saving": "Zapisywanie…",
     "saved": "Zapisano",
     "error": "Błąd zapisu",
@@ -737,6 +774,30 @@
     "net": "Suma netto",
     "vat": "VAT",
     "gross": "Suma brutto"
+  },
+  "discount": {
+    "menu": "Rabat…",
+    "add": "+ Rabat",
+    "edit": "Zmień rabat",
+    "title": "Rabat na wycenie",
+    "description": "Obniża cenę całej wyceny. Klient zobaczy go w PDF i w e-mailu, a raty liczą się od ceny po rabacie.",
+    "typeLabel": "Rodzaj rabatu",
+    "type": {
+      "PERCENT": "Procent",
+      "AMOUNT": "Kwota"
+    },
+    "valueLabel": {
+      "PERCENT": "Ile procent",
+      "AMOUNT": "Kwota rabatu (brutto)"
+    },
+    "aboveTotal": "Rabat jest większy niż wartość wyceny, więc cena wyniesie 0.",
+    "label": "Rabat",
+    "labelPercent": "Rabat {percent}",
+    "grossBefore": "Brutto przed rabatem",
+    "grossAfter": "Brutto po rabacie",
+    "remove": "Usuń rabat",
+    "cancel": "Anuluj",
+    "apply": "Zastosuj"
   },
   "profitability": {
     "title": "Rentowność",
@@ -890,7 +951,7 @@
     "creating": "Tworzenie wersji…",
     "creatingHint": "Przygotowujemy nowy szkic na podstawie bieżącej wersji.",
     "switching": "Przełączanie wersji…",
-    "switchingHint": "Ładujemy wybraną wersję kosztorysu."
+    "switchingHint": "Ładujemy wybraną wersję wyceny."
   },
   "context": {
     "request": "Zapytanie",
@@ -900,7 +961,7 @@
     "userIdShort": "Użytkownik {id}",
     "created": "Utworzono",
     "createdOn": "z {date}",
-    "lastUpdated": "Zaaktualizowano",
+    "lastUpdated": "Zaktualizowano",
     "editedBy": "przez {user}",
     "investmentFallback": "Typ inwestycji",
     "empty": "-",

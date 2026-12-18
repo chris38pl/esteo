@@ -24,6 +24,7 @@ function buildVersionTree(
     status: "DRAFT",
     archivedAt: null,
     marginPercent: 0,
+    discount: null,
     createdByUserId: null,
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",

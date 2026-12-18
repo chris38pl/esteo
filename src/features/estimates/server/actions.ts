@@ -401,7 +401,7 @@ export async function addLineItemAction(input: {
   sectionId: string;
   workspaceId: string;
   locale?: Locale;
-}): Promise<ActionResult<{ itemId: string }>> {
+}): Promise<ActionResult<{ itemId: string; vatRate: number }>> {
   serverPerfStart("addLineItemAction");
   try {
     const user = await requireAuth(input.locale ?? "pl");
@@ -410,7 +410,7 @@ export async function addLineItemAction(input: {
       workspaceId: input.workspaceId,
       sectionId: input.sectionId,
     });
-    return { success: true, data: { itemId: item.id } };
+    return { success: true, data: { itemId: item.id, vatRate: Number(item.vatRate) } };
   } catch (error) {
     return toActionError(error, input.locale ?? "pl");
   } finally {

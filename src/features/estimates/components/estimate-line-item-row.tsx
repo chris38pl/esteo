@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { GripVertical, MoreHorizontal, Sparkles, Trash2 } from "lucide-react";
+import { Copy, FolderInput, GripVertical, MoreHorizontal, Sparkles, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -9,17 +9,27 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { DecimalInput, PercentInput } from "@/components/ui/decimal-input";
-import { EstimateHighlightedInput } from "./estimate-highlighted-input";
+import {
+  EstimateHighlightedInput,
+  EstimateHighlightedTextarea,
+} from "./estimate-highlighted-input";
 import { cn } from "@/lib/utils";
 import { assistantRowClassName, useAssistantRowState } from "./estimate-ai-row-state-context";
 import { calculateLineItem } from "@/features/estimates/lib/calculate-estimate";
 import { roundEstimateDecimal } from "@/features/estimates/lib/estimate-decimals";
 import {
+  estimateItemsColumnClassNames,
   estimateLineItemFlatInputClassName,
+  estimateLineItemFlatTextareaClassName,
   estimateLineItemRowClassName,
+  estimateRowMenuButtonClassName,
 } from "./estimate-table-input-styles";
 
 export interface LineItemData {
@@ -39,6 +49,10 @@ interface EstimateLineItemRowProps {
   advancedMode: boolean;
   onUpdate: (id: string, data: Partial<Omit<LineItemData, "id" | "sortOrder">>) => void;
   onDelete: (id: string) => void;
+  onDuplicate?: () => void;
+  /** Other sections of the version this item can be moved to. */
+  moveTargets?: { id: string; label: string }[];
+  onMoveToSection?: (sectionId: string) => void;
   onBlur: () => void | Promise<void>;
   isDragging?: boolean;
   isDragOver?: boolean;
@@ -64,6 +78,9 @@ export function EstimateLineItemRow({
   advancedMode,
   onUpdate,
   onDelete,
+  onDuplicate,
+  moveTargets = [],
+  onMoveToSection,
   onBlur,
   isDragging = false,
   isDragOver = false,
@@ -106,9 +123,11 @@ export function EstimateLineItemRow({
   };
 
   const cellClass = "px-2 py-1.5 align-middle";
+  const cols = estimateItemsColumnClassNames[advancedMode ? "advanced" : "basic"];
 
   return (
     <tr
+      data-estimate-item-id={item.id}
       className={cn(
         estimateLineItemRowClassName,
         isDragging && "opacity-50",
@@ -148,23 +167,25 @@ export function EstimateLineItemRow({
       <td
         className={cn(
           cellClass,
-          "w-14 text-xs font-medium tabular-nums text-muted-foreground",
+          cols.position,
+          "text-xs font-medium tabular-nums text-muted-foreground",
         )}
       >
         {positionLabel}
       </td>
       <td className={cellClass}>
-        <EstimateHighlightedInput
+        <EstimateHighlightedTextarea
           value={local.name}
           searchQuery={searchQuery}
           onChange={(e) => handleChange("name", e.target.value)}
           onBlur={onBlur}
           disabled={readOnly}
-          className={estimateLineItemFlatInputClassName}
+          className={estimateLineItemFlatTextareaClassName}
           placeholder={t("editor.itemNamePlaceholder")}
+          aria-label={t("editor.columns.name")}
         />
       </td>
-      <td className={cn(cellClass, "w-20")}>
+      <td className={cn(cellClass, cols.unit)}>
         <EstimateHighlightedInput
           value={local.unit ?? ""}
           searchQuery={searchQuery}
@@ -175,7 +196,7 @@ export function EstimateLineItemRow({
           placeholder={t("editor.unitPlaceholder")}
         />
       </td>
-      <td className={cn(cellClass, "w-20")}>
+      <td className={cn(cellClass, cols.quantity)}>
         <DecimalInput
           min={0}
           value={local.quantity}
@@ -192,7 +213,7 @@ export function EstimateLineItemRow({
         />
       </td>
       {advancedMode ? (
-        <td className={cn(cellClass, "w-28")}>
+        <td className={cn(cellClass, cols.price)}>
           <DecimalInput
             min={0}
             value={local.baseUnitPrice}
@@ -209,7 +230,7 @@ export function EstimateLineItemRow({
           />
         </td>
       ) : null}
-      <td className={cn(cellClass, "w-28")}>
+      <td className={cn(cellClass, cols.price)}>
         {advancedMode ? (
           <span className="block px-1 text-right text-sm tabular-nums text-muted-foreground">
             {formatCurrency(local.unitPrice)}
@@ -231,10 +252,10 @@ export function EstimateLineItemRow({
           />
         )}
       </td>
-      <td className={cn(cellClass, "w-28 text-right text-sm tabular-nums")}>
+      <td className={cn(cellClass, cols.net, "text-right text-sm tabular-nums")}>
         {formatCurrency(calc.netValue)}
       </td>
-      <td className={cn(cellClass, "w-16")}>
+      <td className={cn(cellClass, cols.vat)}>
         <PercentInput
           value={local.vatRate}
           onValueChange={(value) => {
@@ -248,7 +269,7 @@ export function EstimateLineItemRow({
           className={cn(estimateLineItemFlatInputClassName, "text-right")}
         />
       </td>
-      <td className={cn(cellClass, "w-28 text-right text-sm font-medium tabular-nums")}>
+      <td className={cn(cellClass, cols.gross, "text-right text-sm font-medium tabular-nums")}>
         {formatCurrency(calc.grossValue)}
       </td>
       <td className={cn(cellClass, "w-10")}>
@@ -258,17 +279,45 @@ export function EstimateLineItemRow({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                className="size-8 rounded-md opacity-0 transition-opacity group-hover:opacity-100"
+                className={estimateRowMenuButtonClassName}
+                aria-label={t("editor.mobile.positionActions")}
               >
                 <MoreHorizontal className="size-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              {onDuplicate ? (
+                <DropdownMenuItem onClick={onDuplicate} className="gap-2">
+                  <Copy className="size-4" />
+                  {t("editor.duplicateItem")}
+                </DropdownMenuItem>
+              ) : null}
+              {onMoveToSection && moveTargets.length > 0 ? (
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger className="gap-2">
+                    <FolderInput className="size-4" />
+                    {t("editor.moveToSection")}
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent className="max-w-72">
+                    {moveTargets.map((target) => (
+                      <DropdownMenuItem
+                        key={target.id}
+                        onClick={() => onMoveToSection(target.id)}
+                      >
+                        <span className="truncate">{target.label}</span>
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+              ) : null}
               {askAboutItem ? (
                 <DropdownMenuItem onClick={() => askAboutItem(local.name)} className="gap-2">
                   <Sparkles className="size-4" />
                   {t("ai.askAboutItem")}
                 </DropdownMenuItem>
+              ) : null}
+              {onDuplicate || askAboutItem || (onMoveToSection && moveTargets.length > 0) ? (
+                <DropdownMenuSeparator />
               ) : null}
               <DropdownMenuItem
                 onClick={() => onDelete(item.id)}

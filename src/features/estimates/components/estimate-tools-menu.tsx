@@ -1,6 +1,6 @@
 "use client";
 
-import { Maximize2, Minimize2, Percent, Settings } from "lucide-react";
+import { BadgePercent, Maximize2, Minimize2, Percent, Receipt, Settings } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { DecimalInput } from "@/components/ui/decimal-input";
@@ -13,8 +13,12 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { COMMON_VAT_RATES } from "@/features/estimates/lib/dominant-vat-rate";
 import { roundEstimateDecimal } from "@/features/estimates/lib/estimate-decimals";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +32,10 @@ interface EstimateToolsMenuProps {
   onToggleTopPanel?: () => void;
   showTopPanelToggle?: boolean;
   triggerButtonClassName?: string;
+  /** Sets one VAT rate (a fraction) on every item of the version. */
+  onSetVatForAll?: (vatRate: number) => void;
+  /** Opens the discount dialog; it stays reachable here when the summary card is hidden. */
+  onEditDiscount?: () => void;
 }
 
 const menuMarginInputClassName =
@@ -46,6 +54,8 @@ export function EstimateToolsMenu({
   onToggleTopPanel,
   showTopPanelToggle = true,
   triggerButtonClassName,
+  onSetVatForAll,
+  onEditDiscount,
 }: EstimateToolsMenuProps) {
   const t = useTranslations("estimates");
   const tTopPanel = useTranslations("estimates.editor.topPanel");
@@ -119,6 +129,33 @@ export function EstimateToolsMenu({
         ) : null}
 
         <DropdownMenuSeparator />
+
+        {onSetVatForAll ? (
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger className="gap-2">
+              <Receipt className="size-4 text-muted-foreground" />
+              {t("editor.vatBulk.menu")}
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              {COMMON_VAT_RATES.map((rate) => (
+                <DropdownMenuItem
+                  key={rate}
+                  className="tabular-nums"
+                  onClick={() => onSetVatForAll(rate)}
+                >
+                  {t("editor.vatBulk.option", { rate: Math.round(rate * 100) })}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        ) : null}
+
+        {onEditDiscount ? (
+          <DropdownMenuItem onSelect={onEditDiscount} className="gap-2">
+            <BadgePercent className="size-4 text-muted-foreground" />
+            {t("discount.menu")}
+          </DropdownMenuItem>
+        ) : null}
 
         {showTopPanelToggle && onToggleTopPanel ? (
           <>

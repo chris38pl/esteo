@@ -39,6 +39,11 @@ function EstimateMobilePositionCardComponent({
     item.unit ?? "-",
     formatEstimateCurrency(item.unitPrice, currency, locale),
   ];
+  // quantity × price is the net value; the amount on the right includes VAT, so say so.
+  const vatLabel = t("editor.mobile.vatRate", {
+    // vatRate is stored as a fraction (0.23).
+    rate: formatEstimateDecimal(Math.round(item.vatRate * 10000) / 100, locale),
+  });
 
   return (
     <div
@@ -62,12 +67,19 @@ function EstimateMobilePositionCardComponent({
             <span className="line-clamp-2 text-sm font-medium leading-snug text-foreground">
               {item.name || t("editor.itemNamePlaceholder")}
             </span>
-            <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
-              {formatEstimateCurrency(calc.grossValue, currency, locale)}
+            <span className="flex shrink-0 flex-col items-end">
+              <span className="text-sm font-semibold tabular-nums text-foreground">
+                {formatEstimateCurrency(calc.grossValue, currency, locale)}
+              </span>
+              <span className="text-[10px] leading-tight text-muted-foreground">
+                {t("editor.mobile.grossLabel")}
+              </span>
             </span>
           </span>
           <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">
             {metaParts.join(" × ")}
+            {" · "}
+            {vatLabel}
           </span>
           {advancedMode && costBasis > 0 ? (
             <span className="mt-0.5 block text-[11px] tabular-nums text-muted-foreground/75">

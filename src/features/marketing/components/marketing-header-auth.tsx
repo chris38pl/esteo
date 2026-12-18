@@ -5,14 +5,12 @@ import { MarketingUserAvatarButton } from "@/features/marketing/components/marke
 import { useMarketingAuthCta } from "@/features/marketing/lib/use-marketing-auth-cta";
 import type { Locale } from "@/lib/locale";
 
-export function MarketingHeaderAuth({
-  locale,
-  isSignedIn,
-}: {
-  locale: Locale;
-  isSignedIn: boolean;
-}) {
-  const { copy, appHref } = useMarketingAuthCta(locale);
+/**
+ * The static HTML has the signed-out button; Clerk `useAuth` swaps in "go to app" + avatar
+ * on the client once it knows the session. The header's right column leaves room for both.
+ */
+export function MarketingHeaderAuth({ locale }: { locale: Locale }) {
+  const { isSignedIn, copy, appHref } = useMarketingAuthCta(locale);
 
   if (!isSignedIn) {
     return (

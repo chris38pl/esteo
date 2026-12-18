@@ -234,7 +234,8 @@
       "mobileHint": "Mobile browsers usually cannot show PDFs inline in a preview. Open the document in a new tab or download the file.",
       "open": "Open PDF",
       "close": "Close",
-      "download": "Download PDF"
+      "download": "Download PDF",
+      "send": "Send to customer"
     },
     "toolbar": {
       "importPriceList": "Import from price list",
@@ -312,6 +313,8 @@
       "markUnpaid": "Mark unpaid",
       "dragHandle": "Drag to reorder",
       "noDueDate": "No due date",
+      "actionError": "Could not save the payment change. Try again.",
+      "scheduleMismatch": "The installments add up to {scheduled}, but the estimate is worth {total} ({difference}). Correct the amounts or generate the schedule again.",
       "deleteConfirm": "Delete this installment?",
       "deleteDialog": {
         "title": "Delete installment?",
@@ -429,6 +432,8 @@
         "version_modified": "Version modified",
         "version_modified_price_list": "Version modified (price list import)",
         "margin_changed": "Margin changed from {oldMargin}% to {newMargin}%",
+        "discount_set": "Discount set to {value}",
+        "discount_removed": "Discount removed",
         "ai_generated": "AI generated estimate draft",
         "ai_modified": "AI suggestions applied",
         "imported_from_price_list": "Imported from price list",
@@ -451,7 +456,8 @@
         "note_deleted_with_replies": "Deleted a note and {count, plural, one {# reply} other {# replies}}",
         "attachment_added": "Added attachment \"{fileName}\"",
         "attachment_added_multiple": "Added {count} attachments",
-        "attachment_deleted": "Removed attachment \"{fileName}\""
+        "attachment_deleted": "Removed attachment \"{fileName}\"",
+        "payment_reminder_sent": "Sent a payment reminder for \"{name}\" to {email}"
       }
     },
     "summary": {
@@ -560,6 +566,7 @@
     "addingItem": "Adding item…",
     "addSectionError": "Could not add section. Please try again.",
     "addItemError": "Could not add item. Please try again.",
+    "deleteSectionError": "Could not delete section. Please try again.",
     "sectionCount": "{count, plural, one {# section} other {# sections}}",
     "itemCount": "{count, plural, one {# item} other {# items}}",
     "collapseSection": "Collapse section",
@@ -570,12 +577,13 @@
     "readOnlyBanner": "Sent to the client - editing is locked. Create a new version if you need to make changes.",
     "viewOnlyBanner": "View only: you can look through this estimate but not change it. Ask the workspace owner for edit access.",
     "sendInProgressBanner": "Sending estimate… Line-item editing is temporarily locked.",
-    "conflictBanner": "Another user saved this estimate. Reload to continue editing.",
+    "conflictBanner": "This version was changed elsewhere (in another tab or by another user), so your latest changes were not saved to avoid overwriting anything. Reload to load the current version.",
     "reload": "Reload",
     "columns": {
       "no": "#",
       "name": "Item name",
       "unit": "Unit",
+      "unitShort": "Unit",
       "qty": "Qty",
       "baseUnitPrice": "Base unit price",
       "unitPrice": "Unit price (net)",
@@ -631,7 +639,22 @@
       "advancedView": "Advanced view",
       "marginBadge": "margin {value}%",
       "marginBadgeAria": "Project margin: {value}%",
-      "estimateStatsAria": "{sections, plural, one {# section} other {# sections}}, {items, plural, one {# item} other {# items}}"
+      "estimateStatsAria": "{sections, plural, one {# section} other {# sections}}, {items, plural, one {# item} other {# items}}",
+      "grossLabel": "gross",
+      "vatRate": "VAT {rate}%"
+    },
+    "duplicateItem": "Duplicate",
+    "moveToSection": "Move to section",
+    "itemMoved": "Moved to “{section}”",
+    "moveItemError": "Could not move the item. Refresh the page and try again.",
+    "sectionUntitled": "Untitled section",
+    "vatBulk": {
+      "menu": "Set VAT for all items",
+      "option": "{rate}%",
+      "applied": "VAT {rate}% set on {count, plural, one {# item} other {# items}}",
+      "unchanged": "All items already have VAT {rate}%",
+      "undo": "Undo",
+      "undone": "Previous VAT rates restored"
     }
   },
   "header": {
@@ -649,6 +672,7 @@
       "archiveVersion": "Archive",
       "unarchiveVersion": "Unarchive",
       "deleteVersion": "Remove version",
+      "versionActionError": "Could not change the version. Please try again.",
       "morePlaceholder": "Additional actions",
       "send": "Send",
       "resend": "Resend",
@@ -687,7 +711,7 @@
     "toLabel": "To",
     "toPlaceholder": "client@company.com",
     "attachPdf": "Attach PDF",
-    "reasonLabel": "Reason (optional)",
+    "reasonLabel": "Reason, for the estimate history (optional)",
     "reasonPlaceholder": "E.g. updated amounts after a phone call",
     "cancel": "Cancel",
     "submit": "Send",
@@ -702,7 +726,9 @@
       "generatingPdf": "Generating PDF…",
       "sending": "Sending email…",
       "hint": "Preparing the document and email. This may take a few seconds."
-    }
+    },
+    "messageLabel": "Message to the customer (optional)",
+    "messagePlaceholder": "E.g. Attached is the estimate we discussed during the visit. We can start from January 10."
   },
   "workflow": {
     "acceptTitle": "Mark as accepted",
@@ -723,7 +749,18 @@
     "rejected": "Estimate marked as rejected",
     "reopened": "Estimate reopened to sent"
   },
+  "confirmDelete": {
+    "cancel": "Cancel",
+    "deleting": "Deleting…",
+    "versionTitle": "Remove version {number}?",
+    "versionDescription": "The version will be permanently deleted with all its sections and items. This cannot be undone.",
+    "sectionTitle": "Delete section?",
+    "sectionTitleWithName": "Delete section “{name}”?",
+    "sectionDescription": "{count, plural, one {This also removes its # item.} other {This also removes its # items.}} There is no undo in the editor.",
+    "sectionConfirm": "Delete section"
+  },
   "autosave": {
+    "pending": "Unsaved changes",
     "saving": "Saving…",
     "saved": "Saved",
     "error": "Save error",
@@ -737,6 +774,30 @@
     "net": "Net total",
     "vat": "VAT",
     "gross": "Gross total"
+  },
+  "discount": {
+    "menu": "Discount…",
+    "add": "+ Discount",
+    "edit": "Edit discount",
+    "title": "Estimate discount",
+    "description": "Lowers the price of the whole estimate. The customer sees it in the PDF and the email, and installments are based on the price after the discount.",
+    "typeLabel": "Discount type",
+    "type": {
+      "PERCENT": "Percent",
+      "AMOUNT": "Amount"
+    },
+    "valueLabel": {
+      "PERCENT": "Percent off",
+      "AMOUNT": "Discount amount (gross)"
+    },
+    "aboveTotal": "The discount is larger than the estimate, so the price will be 0.",
+    "label": "Discount",
+    "labelPercent": "Discount {percent}",
+    "grossBefore": "Gross before discount",
+    "grossAfter": "Gross after discount",
+    "remove": "Remove discount",
+    "cancel": "Cancel",
+    "apply": "Apply"
   },
   "profitability": {
     "title": "Profitability",

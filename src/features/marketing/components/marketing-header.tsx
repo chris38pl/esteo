@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { Locale } from "@/lib/locale";
 import { buildLocalizedPath } from "@/features/marketing/lib/build-url";
@@ -13,13 +13,11 @@ import { MarketingMobileNav } from "@/features/marketing/components/marketing-mo
 import { MarketingPolishProductBadge } from "@/features/marketing/components/marketing-polish-product-badge";
 import { cn } from "@/lib/utils";
 
-function MarketingHeaderInner({
-  locale,
-  isSignedIn,
-}: {
-  locale: Locale;
-  isSignedIn: boolean;
-}) {
+/**
+ * Part of the prerendered marketing HTML: no `useSearchParams` here or in its children,
+ * or the header drops out of the static page.
+ */
+export function MarketingHeader({ locale }: { locale: Locale }) {
   const navigation = getMarketingHeaderNavigation(locale);
   const pathname = usePathname() ?? "";
   const [scrolled, setScrolled] = useState(false);
@@ -41,9 +39,15 @@ function MarketingHeaderInner({
         scrolled && "border-border/50 bg-background/90",
       )}
     >
+      {/*
+        From md up the row is a 1fr | auto | 1fr grid: the nav stays put while the right column
+        switches from "sign in" to "go to app" + avatar once Clerk knows the session.
+        The right column fills the rest of the row (flex-1, self-stretch), so its own box does not
+        move either when its content changes size.
+      */}
       <div
         className={cn(
-          "mx-auto flex w-full max-w-7xl items-center justify-between px-5 transition-[height] duration-300 sm:px-8",
+          "mx-auto flex w-full max-w-7xl items-center justify-between px-5 transition-[height] duration-300 sm:px-8 md:grid md:grid-cols-[1fr_auto_1fr] md:gap-6",
           scrolled ? "h-14" : "h-16",
         )}
       >
@@ -77,30 +81,12 @@ function MarketingHeaderInner({
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
-          <MarketingHeaderAuth locale={locale} isSignedIn={isSignedIn} />
+        <div className="flex flex-1 items-center justify-end gap-2 self-stretch">
+          <MarketingHeaderAuth locale={locale} />
 
-          <MarketingMobileNav
-            locale={locale}
-            navigation={navigation}
-            isSignedIn={isSignedIn}
-          />
+          <MarketingMobileNav locale={locale} navigation={navigation} />
         </div>
       </div>
     </header>
-  );
-}
-
-export function MarketingHeader({
-  locale,
-  isSignedIn,
-}: {
-  locale: Locale;
-  isSignedIn: boolean;
-}) {
-  return (
-    <Suspense fallback={null}>
-      <MarketingHeaderInner locale={locale} isSignedIn={isSignedIn} />
-    </Suspense>
   );
 }

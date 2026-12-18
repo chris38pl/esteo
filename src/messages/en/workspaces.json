@@ -344,6 +344,13 @@
         "save": "Save",
         "saving": "Saving…"
       },
+      "deleteDialog": {
+        "title": "Delete template?",
+        "titleWithName": "Delete template “{name}”?",
+        "description": "Existing estimates will not change, but the template cannot be restored in the app.",
+        "descriptionDefault": "This is your default template. New estimates will no longer follow it. Existing estimates will not change, but the template cannot be restored in the app.",
+        "confirm": "Delete template"
+      },
       "toast": {
         "defaultSet": "Default template updated",
         "defaultCleared": "Default template cleared",
@@ -535,6 +542,8 @@
       "emailPlaceholder": "contact@company.com",
       "phoneLabel": "Phone",
       "phonePlaceholder": "+48 123 456 789",
+      "defaultVatRateLabel": "Default VAT rate",
+      "defaultVatRateHint": "Items you add by hand to an empty estimate start at this rate. Later ones follow the rate the estimate uses most.",
       "saved": "Company details saved.",
       "saveSuccessToast": "Company details saved",
       "errors": {

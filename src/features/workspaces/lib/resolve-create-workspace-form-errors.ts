@@ -2,16 +2,16 @@ import type { useTranslations } from "next-intl";
 import type { ZodError } from "zod";
 
 type CreateFormTranslator = ReturnType<typeof useTranslations<"workspaces.createForm">>;
-type WorkspacesTranslator = ReturnType<typeof useTranslations<"workspaces">>;
+type WorkspaceErrorsTranslator = ReturnType<typeof useTranslations<"workspaces.errors">>;
 
 export function resolveCreateWorkspaceZodError(
   error: ZodError,
   tForm: CreateFormTranslator,
-  tWorkspaces: WorkspacesTranslator,
+  tErrors: WorkspaceErrorsTranslator,
 ): string {
   const issue = error.issues[0];
   if (!issue) {
-    return tWorkspaces("errors.generic");
+    return tErrors("generic");
   }
 
   const field = issue.path[0];
@@ -42,13 +42,13 @@ export function resolveCreateWorkspaceZodError(
     return tForm("errors.descriptionMax");
   }
 
-  return tWorkspaces("errors.generic");
+  return tErrors("generic");
 }
 
 export function resolveCreateWorkspaceActionError(
   result: { error: string; code?: string },
   tForm: CreateFormTranslator,
-  tWorkspaces: WorkspacesTranslator,
+  tErrors: WorkspaceErrorsTranslator,
   options: { freeSlotCooldownDays: number; freeSlotDeleteLimit: number },
 ): string {
   if (result.code === "FREE_SLOT_COOLDOWN") {
@@ -63,7 +63,7 @@ export function resolveCreateWorkspaceActionError(
   }
 
   if (result.code === "GENERIC" || result.error === "Something went wrong.") {
-    return tWorkspaces("errors.generic");
+    return tErrors("generic");
   }
 
   return result.error;

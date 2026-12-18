@@ -12,6 +12,7 @@ import { dashboardEstimatesHref } from "@/lib/dashboard-routes";
 import type { Locale } from "@/lib/locale";
 import { isLocale } from "@/lib/locale";
 import { requireAuth } from "@/server/auth/require-auth";
+import { timed } from "@/server/request-timing";
 import { inaccessibleWorkspaceHref } from "@/server/workspaces/inaccessible-workspace";
 import { resolveWorkspaceBySlug } from "@/server/workspaces/active-workspace";
 import { resolveRequestLocale } from "@/i18n/request-locale";
@@ -61,7 +62,9 @@ export default async function WorkspaceConfigurationPage({
     redirect(await inaccessibleWorkspaceHref(resolvedLocale, workspaceSlug, user.id));
   }
 
-  const data = await getWorkspaceConfigurationPageData(user, resolved.workspace.id);
+  const data = await timed("page.data", () =>
+    getWorkspaceConfigurationPageData(user, resolved.workspace.id),
+  );
 
   if (!data) {
     redirect(dashboardEstimatesHref(resolvedLocale, resolved.canonicalSlug));

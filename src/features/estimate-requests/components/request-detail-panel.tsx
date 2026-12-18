@@ -3,14 +3,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  Archive,
   ArrowRight,
+  Ban,
   CalendarClock,
   ChevronDown,
   ExternalLink,
   FileSpreadsheet,
   FileText,
   MapPin,
+  MoreHorizontal,
   Paperclip,
+  Phone,
   User,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -18,15 +22,25 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   estimateOutlineButtonClassName,
+  estimateOutlineIconButtonClassName,
   estimatePrimaryButtonClassName,
 } from "@/features/estimates/components/estimate-action-button-styles";
 import { EstimateContextCards } from "@/features/estimates/components/estimate-context-cards";
 import { EstimateEditorLayoutStyles } from "@/features/estimates/components/estimate-editor-layout-styles";
 import { estimateEditorMaxWidthClass } from "@/features/estimates/lib/estimate-layout-config";
 import "@/features/estimates/styles/estimate-editor-layout.css";
+import { RequestDeclineDialog } from "@/features/estimate-requests/components/request-decline-dialog";
 import { RequestStatusBadge } from "@/features/estimate-requests/components/request-status-badge";
+import { RequestTriageMenuItems } from "@/features/estimate-requests/components/request-triage-menu-items";
 import { ConvertRequestToEstimateButton } from "@/features/estimate-requests/components/convert-request-to-estimate-button";
+import { RequestAttachmentsGallery } from "@/features/estimate-requests/components/request-attachments-gallery";
+import { useRequestTriage } from "@/features/estimate-requests/hooks/use-request-triage";
 import type { WorkspaceRequestDetail } from "@/features/estimate-requests/server/workspace-requests";
 import {
   formatPreferredStartDate,
@@ -181,6 +195,10 @@ export function RequestDetailPanel({
 }: RequestDetailPanelProps) {
   const t = useTranslations("requests");
   const dateLocale = locale === "pl" ? "pl-PL" : "en-US";
+  const [declineDialogOpen, setDeclineDialogOpen] = useState(false);
+  const triage = useRequestTriage({ requestId: request.id, workspaceId, workspaceSlug, locale });
+  const isArchived = request.archivedAt !== null;
+  const isDeclined = request.progress === "DECLINED";
 
   const formatDateTime = (value: Date) =>
     new Intl.DateTimeFormat(dateLocale, {
@@ -197,6 +215,20 @@ export function RequestDetailPanel({
     : null;
 
   const headerTitle = request.requestNumber ?? t("detail.requestLabel");
+  const phone = request.customerData?.phone?.trim() || null;
+  const phoneHref = phone ? `tel:${phone.replace(/[^\d+]/g, "")}` : null;
+  const mapQuery = [
+    request.address?.streetAddress,
+    request.address?.postalCode,
+    request.address?.city,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const mapHref = mapQuery
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`
+    : null;
+  const hasAttachmentFiles =
+    request.attachments.length > 0 || request.failedAttachments.length > 0;
 
   return (
     <div className={cn("mx-auto min-w-0 w-full space-y-6 pb-8", estimateEditorMaxWidthClass)}>
@@ -209,8 +241,8 @@ export function RequestDetailPanel({
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-semibold tracking-tight text-foreground">{headerTitle}</h1>
             <RequestStatusBadge
-              status={request.status}
-              label={t(`status.${request.status}`)}
+              status={request.progress}
+              label={t(`progress.${request.progress}`)}
               className="px-2.5 py-1 text-xs"
             />
           </div>
@@ -222,10 +254,18 @@ export function RequestDetailPanel({
           </p>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+        <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto sm:shrink-0">
           <Button variant="outline" size="sm" className={estimateOutlineButtonClassName} asChild>
             <Link href={listHref}>{t("detail.backToList")}</Link>
           </Button>
+          {phoneHref ? (
+            <Button variant="outline" size="sm" className={estimateOutlineButtonClassName} asChild>
+              <a href={phoneHref}>
+                <Phone className="size-4" />
+                {t("detail.call")}
+              </a>
+            </Button>
+          ) : null}
           {estimateHref ? (
             <Button size="sm" className={estimatePrimaryButtonClassName} asChild>
               <Link href={estimateHref}>
@@ -245,8 +285,76 @@ export function RequestDetailPanel({
               billingHref={billingHref}
             />
           ) : null}
+          {canEdit ? (
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className={estimateOutlineIconButtonClassName}
+                  aria-label={t("list.actions.more")}
+                >
+                  <MoreHorizontal className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <RequestTriageMenuItems
+                  progress={request.progress}
+                  archived={isArchived}
+                  triage={triage}
+                  onDecline={() => setDeclineDialogOpen(true)}
+                />
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
         </div>
       </header>
+
+      <RequestDeclineDialog
+        open={declineDialogOpen}
+        onOpenChange={setDeclineDialogOpen}
+        isPending={triage.isPending}
+        onSubmit={(input) => triage.decline(input, () => setDeclineDialogOpen(false))}
+      />
+
+      {isDeclined || isArchived ? (
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/40 px-5 py-3.5">
+          <div className="flex min-w-0 items-start gap-3">
+            {isDeclined ? (
+              <Ban className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+            ) : (
+              <Archive className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+            )}
+            <div className="min-w-0 text-sm">
+              <p className="font-medium text-foreground">
+                {isDeclined
+                  ? isArchived
+                    ? t("triage.notice.declinedArchived")
+                    : t("triage.notice.declined")
+                  : t("triage.notice.archived")}
+              </p>
+              {request.declineReason ? (
+                <p className="mt-0.5 break-words whitespace-pre-wrap text-muted-foreground">
+                  {t("triage.notice.reason", { reason: request.declineReason })}
+                </p>
+              ) : null}
+            </div>
+          </div>
+          {canEdit ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className={estimateOutlineButtonClassName}
+              disabled={triage.isPending}
+              onClick={isDeclined ? triage.restore : triage.unarchive}
+            >
+              {isDeclined ? t("triage.restore") : t("triage.unarchive")}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="estimate-top-band-card min-w-0">
         <EstimateContextCards
@@ -260,6 +368,72 @@ export function RequestDetailPanel({
           updatedAt={request.updatedAt}
           locale={locale}
         />
+      </div>
+
+      {/* What the customer asks for comes first: the contact and address cards repeat
+          the context cards above, so on a phone they would push the description far down. */}
+      <div className="grid min-w-0 gap-6 lg:grid-cols-2 lg:items-start">
+        <div className="flex min-w-0 flex-col gap-6">
+          <DetailCard icon={FileText} title={t("detail.projectSection")}>
+            <ProjectDescriptionBlock description={request.projectDescription} />
+          </DetailCard>
+
+          {hasAttachmentFiles ? (
+            <DetailCard icon={Paperclip} title={t("detail.attachments")}>
+              <RequestAttachmentsGallery
+                requestId={request.id}
+                workspaceId={workspaceId}
+                locale={locale}
+                attachments={request.attachments}
+                failedAttachments={request.failedAttachments}
+              />
+            </DetailCard>
+          ) : null}
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-6">
+          <DetailCard icon={CalendarClock} title={t("detail.additionalSection")}>
+            {request.industryFields.map((field) => (
+              <DetailRow key={field.key} label={field.label}>
+                {field.value}
+              </DetailRow>
+            ))}
+            <DetailRow label={t("detail.preferredStartDate")}>
+              {formatPreferredStartDate(
+                request.customerData?.project?.preferredStartDate,
+                locale,
+              )}
+            </DetailRow>
+            {hasAttachmentFiles ? null : (
+              <DetailRow label={t("detail.attachments")}>
+                <span className="inline-flex items-center gap-1.5">
+                  <Paperclip className="size-3.5 text-muted-foreground" aria-hidden />
+                  {t("detail.attachmentCount", { count: 0 })}
+                </span>
+              </DetailRow>
+            )}
+          </DetailCard>
+
+          <DetailCard icon={FileSpreadsheet} title={t("detail.estimateSection")}>
+            {request.estimate && estimateHref ? (
+              <DetailRow label={t("detail.linkedEstimate")}>
+                <Link
+                  href={estimateHref}
+                  className="inline-flex min-w-0 items-center gap-1.5 font-medium text-primary hover:underline"
+                >
+                  <span className="truncate">{request.estimate.title ?? t("detail.openEstimate")}</span>
+                  <ExternalLink className="size-3.5 shrink-0" aria-hidden />
+                </Link>
+              </DetailRow>
+            ) : (
+              // The header already offers "Create estimate"; a second button here only repeated it.
+
+              <DetailRow label={t("detail.linkedEstimate")}>
+                <span className="text-muted-foreground">{t("detail.noEstimateYet")}</span>
+              </DetailRow>
+            )}
+          </DetailCard>
+        </div>
       </div>
 
       <div className="grid min-w-0 gap-6 lg:grid-cols-2 lg:items-start">
@@ -280,7 +454,13 @@ export function RequestDetailPanel({
             )}
           </DetailRow>
           <DetailRow label={t("detail.phone")}>
-            {request.customerData?.phone ?? "-"}
+            {phone && phoneHref ? (
+              <a href={phoneHref} className="text-primary hover:underline">
+                {phone}
+              </a>
+            ) : (
+              "-"
+            )}
           </DetailRow>
         </DetailCard>
 
@@ -295,66 +475,21 @@ export function RequestDetailPanel({
           <DetailRow label={t("detail.voivodeship")}>
             {formatVoivodeship(request.address?.voivodeship, locale)}
           </DetailRow>
+          {mapHref ? (
+            <div className="px-5 py-3">
+              <a
+                href={mapHref}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+              >
+                <MapPin className="size-3.5" aria-hidden />
+                {t("detail.showOnMap")}
+                <ExternalLink className="size-3.5" aria-hidden />
+              </a>
+            </div>
+          ) : null}
         </DetailCard>
-      </div>
-
-      <div className="grid min-w-0 gap-6 lg:grid-cols-2 lg:items-start">
-        <DetailCard icon={FileText} title={t("detail.projectSection")}>
-          <ProjectDescriptionBlock description={request.projectDescription} />
-        </DetailCard>
-
-        <div className="flex min-w-0 flex-col gap-6">
-          <DetailCard icon={CalendarClock} title={t("detail.additionalSection")}>
-            {request.industryFields.map((field) => (
-              <DetailRow key={field.key} label={field.label}>
-                {field.value}
-              </DetailRow>
-            ))}
-            <DetailRow label={t("detail.preferredStartDate")}>
-              {formatPreferredStartDate(
-                request.customerData?.project?.preferredStartDate,
-                locale,
-              )}
-            </DetailRow>
-            <DetailRow label={t("detail.attachments")}>
-              <span className="inline-flex items-center gap-1.5">
-                <Paperclip className="size-3.5 text-muted-foreground" aria-hidden />
-                {t("detail.attachmentCount", { count: request.attachmentCount })}
-              </span>
-            </DetailRow>
-          </DetailCard>
-
-          <DetailCard icon={FileSpreadsheet} title={t("detail.estimateSection")}>
-            {request.estimate && estimateHref ? (
-              <DetailRow label={t("detail.linkedEstimate")}>
-                <Link
-                  href={estimateHref}
-                  className="inline-flex min-w-0 items-center gap-1.5 font-medium text-primary hover:underline"
-                >
-                  <span className="truncate">{request.estimate.title ?? t("detail.openEstimate")}</span>
-                  <ExternalLink className="size-3.5 shrink-0" aria-hidden />
-                </Link>
-              </DetailRow>
-            ) : !request.estimate && canEdit ? (
-              <div className="px-5 py-4">
-                <ConvertRequestToEstimateButton
-                  requestId={request.id}
-                  workspaceId={workspaceId}
-                  workspaceSlug={workspaceSlug}
-                  locale={locale}
-                  variant="outline"
-                  canCreateEstimate={canCreateEstimate}
-                  estimateLimitReached={estimateLimitReached}
-                  billingHref={billingHref}
-                />
-              </div>
-            ) : (
-              <DetailRow label={t("detail.linkedEstimate")}>
-                <span className="text-muted-foreground">{t("detail.noEstimateYet")}</span>
-              </DetailRow>
-            )}
-          </DetailCard>
-        </div>
       </div>
     </div>
   );

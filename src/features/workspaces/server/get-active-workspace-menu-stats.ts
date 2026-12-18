@@ -11,8 +11,9 @@ export async function getActiveWorkspaceMenuStats(
   workspaceId: string,
 ): Promise<ActiveWorkspaceMenuStats> {
   const [requestCount, estimateCount] = await Promise.all([
+    // Same requests as the default list, which leaves archived ones out.
     prisma.estimateRequest.count({
-      where: { workspaceId, deletedAt: null },
+      where: { workspaceId, deletedAt: null, archivedAt: null },
     }),
     prisma.estimate.count({
       where: { workspaceId, deletedAt: null },

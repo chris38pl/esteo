@@ -1,6 +1,7 @@
 "use client";
 
 import { Building2, CalendarClock, FileText, User } from "lucide-react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import type { Locale } from "@/lib/locale";
@@ -8,6 +9,8 @@ import { cn } from "@/lib/utils";
 
 interface EstimateContextCardsProps {
   requestNumber?: string | null;
+  /** When set, the request number links to the request it came from. */
+  requestHref?: string | null;
   customerName?: string | null;
   customerEmail?: string | null;
   investmentPropertyType?: string | null;
@@ -24,6 +27,7 @@ const iconClassName =
 
 export function EstimateContextCards({
   requestNumber,
+  requestHref,
   customerName,
   customerEmail,
   investmentPropertyType,
@@ -34,7 +38,7 @@ export function EstimateContextCards({
   updatedByEmail,
   locale,
 }: EstimateContextCardsProps) {
-  const t = useTranslations("estimates");
+  const t = useTranslations("estimates.context");
   const dateLocale = locale === "pl" ? "pl-PL" : "en-US";
 
   const formatDate = (value: string | Date) =>
@@ -57,33 +61,34 @@ export function EstimateContextCards({
     {
       key: "request",
       icon: FileText,
-      heading: t("context.request"),
-      primary: requestNumber ?? t("context.empty"),
+      heading: t("request"),
+      primary: requestNumber ?? t("empty"),
+      href: requestNumber && requestHref ? requestHref : null,
       secondary: requestCreatedAt
-        ? t("context.createdOn", { date: formatDate(requestCreatedAt) })
-        : t("context.noDate"),
+        ? t("createdOn", { date: formatDate(requestCreatedAt) })
+        : t("noDate"),
     },
     {
       key: "investment",
       icon: Building2,
-      heading: t("context.investment"),
-      primary: investmentPropertyType ?? t("context.investmentFallback"),
-      secondary: [investmentStreet, investmentCity].filter(Boolean).join(", ") || t("context.noAddress"),
+      heading: t("investment"),
+      primary: investmentPropertyType ?? t("investmentFallback"),
+      secondary: [investmentStreet, investmentCity].filter(Boolean).join(", ") || t("noAddress"),
     },
     {
       key: "client",
       icon: User,
-      heading: t("context.client"),
-      primary: customerName ?? customerEmail ?? t("context.empty"),
-      secondary: customerName && customerEmail ? customerEmail : t("context.noEmail"),
+      heading: t("client"),
+      primary: customerName ?? customerEmail ?? t("empty"),
+      secondary: customerName && customerEmail ? customerEmail : t("noEmail"),
     },
     {
       key: "updated",
       icon: CalendarClock,
-      heading: t("context.lastUpdated"),
-      primary: updatedAt ? formatDateTime(updatedAt) : t("context.noDate"),
-      secondary: t("context.editedBy", {
-        user: updatedByEmail ?? t("context.system"),
+      heading: t("lastUpdated"),
+      primary: updatedAt ? formatDateTime(updatedAt) : t("noDate"),
+      secondary: t("editedBy", {
+        user: updatedByEmail ?? t("system"),
       }),
     },
   ];
@@ -110,7 +115,16 @@ export function EstimateContextCards({
                   {card.heading}
                 </p>
                 <p className="estimate-context-card__primary mt-1 truncate text-sm font-semibold text-foreground">
-                  {card.primary}
+                  {"href" in card && card.href ? (
+                    <Link
+                      href={card.href}
+                      className="text-primary underline-offset-4 hover:underline"
+                    >
+                      {card.primary}
+                    </Link>
+                  ) : (
+                    card.primary
+                  )}
                 </p>
                 <p className="mt-0.5 truncate text-xs text-muted-foreground">
                   {card.secondary}

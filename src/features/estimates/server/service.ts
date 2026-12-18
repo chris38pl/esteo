@@ -8,6 +8,11 @@ import {
 import { buildEstimateTitleFromPublicRequest } from "@/features/estimates/lib/build-estimate-title-from-public-request";
 import { coerceIndustryFieldValues } from "@/features/estimate-requests/lib/coerce-industry-field-values";
 import type { InternalEstimateCreateInput } from "@/features/estimate-requests/schemas/request";
+import {
+  discountFromColumns,
+  isSameDiscount,
+  normalizeDiscount,
+} from "@/features/estimates/lib/estimate-discount";
 import type { Locale } from "@/lib/locale";
 import {
   assertCanCreateEstimate,
@@ -31,6 +36,7 @@ import {
   archiveEstimateVersion as archiveEstimateVersionInRepository,
   autoSave,
   createVersionCopy,
+  ESTIMATE_WRITE_TRANSACTION,
   deleteEstimateVersion as deleteEstimateVersionInRepository,
   deleteRevision,
   getRevisions,
@@ -391,23 +397,10 @@ export async function autoSaveVersion(input: {
   data: AutoSaveData;
   expectedUpdatedAt: Date;
 }): Promise<AutoSaveResult> {
-  serverPerfStart("autoSaveAction.autoSaveVersion.preamble");
-  const current = await prisma.estimateVersion.findFirst({
-    where: { id: input.versionId, workspaceId: input.workspaceId },
-    select: {
-      marginPercent: true,
-      estimateId: true,
-      versionNumber: true,
-    },
-  });
-  serverPerfEnd("autoSaveAction.autoSaveVersion.preamble");
-
-  if (!current) {
-    return { conflict: true };
-  }
-
+  // autoSave reads the version once and returns the values from before the save
+  // (margin, discount, estimate, number) that the logs below need.
   serverPerfStart("autoSaveAction.autoSaveVersion.autoSave");
-  const result = await autoSave({
+  const { before: current, ...result } = await autoSave({
     versionId: input.versionId,
     workspaceId: input.workspaceId,
     data: input.data,
@@ -416,6 +409,7 @@ export async function autoSaveVersion(input: {
   serverPerfEnd("autoSaveAction.autoSaveVersion.autoSave");
 
   if (
+    current &&
     !result.conflict &&
     input.data.marginPercent !== undefined &&
     Number(current.marginPercent) !== input.data.marginPercent
@@ -435,6 +429,29 @@ export async function autoSaveVersion(input: {
       },
     });
     serverPerfEnd("autoSaveAction.autoSaveVersion.logMarginActivity");
+  }
+
+  if (
+    current &&
+    !result.conflict &&
+    input.data.discount !== undefined &&
+    !isSameDiscount(current.discount, input.data.discount)
+  ) {
+    const discount = normalizeDiscount(input.data.discount);
+    await logEstimateActivity({
+      estimateId: current.estimateId,
+      workspaceId: input.workspaceId,
+      actorType: "USER",
+      actorUserId: input.userId,
+      category: "FINANCIAL",
+      action: discount
+        ? ESTIMATE_ACTIVITY_ACTIONS.discount_set
+        : ESTIMATE_ACTIVITY_ACTIONS.discount_removed,
+      metadata: {
+        versionNumber: current.versionNumber,
+        ...(discount ? { discountType: discount.type, discountValue: discount.value } : {}),
+      },
+    });
   }
 
   return result;

@@ -13,24 +13,22 @@ import { useEstimatePdfPreview } from "@/features/estimates/hooks/use-estimate-p
 import { useEstimateMobileLayout } from "@/features/estimates/hooks/use-estimate-mobile-layout";
 import { useEstimateAdvancedMode } from "@/features/estimates/hooks/use-estimate-advanced-mode";
 import { useEstimateFocusMode } from "@/features/estimates/hooks/use-estimate-focus-mode";
+import { useEstimateLineItemHandlers } from "@/features/estimates/hooks/use-estimate-line-item-handlers";
+import { useEstimateSectionHandlers } from "@/features/estimates/hooks/use-estimate-section-handlers";
+import {
+  applyMarginToSections,
+  versionTreeToSections,
+} from "@/features/estimates/lib/estimate-editor-sections";
+import type { EstimateDiscount } from "@/features/estimates/lib/estimate-discount";
 import type {
   EstimateForEditorClient,
   VersionTreeClient,
 } from "@/features/estimates/lib/serialize-estimate";
-import {
-  addLineItemAction,
-  addSectionAction,
-  deleteLineItemAction,
-  deleteSectionAction,
-  patchLineItemAction,
-  reorderAction,
-} from "@/features/estimates/server/actions";
 import type { Locale } from "@/lib/locale";
-import type { LineItemData } from "./estimate-line-item-row";
 import type { SectionData } from "./estimate-items-table";
+import { EstimateDiscountDialog } from "./estimate-discount-dialog";
 import { EstimateHeader } from "./estimate-header";
 import { EstimatePdfPreviewDialog } from "./estimate-pdf-preview-dialog";
-import { EstimatePdfDocumentsSection } from "./estimate-pdf-documents-section";
 import { EstimateMobileStickyBar } from "./estimate-mobile-sticky-bar";
 import {
   EstimateSendDialog,
@@ -57,19 +55,24 @@ import type { EstimateActivityLogClient } from "@/features/estimates/lib/seriali
 import type { EstimateNoteClient } from "@/features/estimates/lib/serialize-estimate-notes";
 import type { PaymentInstallmentClient } from "@/features/estimates/lib/serialize-payment-installments";
 import { computePaymentSummary } from "@/features/estimates/lib/payment-installment-summary";
+import { isEstimateReceivable } from "@/features/payments/lib/receivable-estimate";
 import type { Currency } from "@/i18n/formatters";
-import { EstimateHistoryPanel } from "./estimate-history-panel";
-import { EstimateAttachmentsPanel } from "@/features/attachments/components/estimate-attachments-panel";
 import type {
   EstimateAttachmentClient,
   WorkspaceStorageSummaryClient,
 } from "@/features/attachments/lib/serialize-attachments";
 import type { EstimatePdfClient } from "@/features/estimates/lib/serialize-estimate-pdfs";
 import type { WorkspaceCompanyProfileClient } from "@/features/workspaces/lib/company-profile-for-export";
-import { EstimateNotesPanel } from "./estimate-notes-panel";
-import { EstimatePaymentsPanel } from "./estimate-payments-panel";
-import { EstimateSummaryPanel } from "./summary/estimate-summary-panel";
+import {
+  EstimateAttachmentsPanel,
+  EstimateHistoryPanel,
+  EstimateNotesPanel,
+  EstimatePaymentsPanel,
+  EstimatePdfDocumentsSection,
+  EstimateSummaryPanel,
+} from "./estimate-editor-lazy-tabs";
 import { EstimateOverduePaymentsBanner } from "./estimate-overdue-payments-banner";
+import { EstimateConfirmDeleteDialog } from "./estimate-confirm-delete-dialog";
 import { EstimateEditorLayoutStyles } from "./estimate-editor-layout-styles";
 import { EstimateGeneratingSkeleton } from "./estimate-generating-skeleton";
 import { EstimateAiDraftRecoveryBanner } from "./estimate-ai-draft-recovery-banner";
@@ -154,47 +157,6 @@ interface EstimateEditorProps {
   hasCurrentPdf: boolean;
 }
 
-function lineItemFromServer(
-  li: VersionTreeClient["sections"][number]["lineItems"][number],
-  marginPercent: number,
-): LineItemData {
-  const baseUnitPrice = baseUnitPriceFromUnitPrice(li.unitPrice, marginPercent);
-  return {
-    id: li.id,
-    name: li.name,
-    unit: li.unit,
-    quantity: li.quantity,
-    baseUnitPrice,
-    unitPrice: li.unitPrice,
-    vatRate: li.vatRate,
-    sortOrder: li.sortOrder,
-  };
-}
-
-function versionTreeToSections(tree: VersionTreeClient | null): SectionData[] {
-  if (!tree) return [];
-  const marginPercent = tree.marginPercent ?? 0;
-  return tree.sections.map((s) => ({
-    id: s.id,
-    title: s.title,
-    sortOrder: s.sortOrder,
-    items: s.lineItems.map((li) => lineItemFromServer(li, marginPercent)),
-  }));
-}
-
-function applyMarginToSections(
-  sections: SectionData[],
-  marginPercent: number,
-): SectionData[] {
-  return sections.map((s) => ({
-    ...s,
-    items: s.items.map((li) => ({
-      ...li,
-      unitPrice: unitPriceFromBase(li.baseUnitPrice, marginPercent),
-    })),
-  }));
-}
-
 export function EstimateEditor({
   estimate,
   versionTree,
@@ -247,6 +209,11 @@ export function EstimateEditor({
   const [marginPercent, setMarginPercent] = useState<number>(versionTree?.marginPercent ?? 0);
   const marginPercentRef = useRef(marginPercent);
   marginPercentRef.current = marginPercent;
+  const [discount, setDiscount] = useState<EstimateDiscount | null>(versionTree?.discount ?? null);
+  /** Written together with the state, so a save started in the same tick sees the new value. */
+  const discountRef = useRef(discount);
+  const [discountDialogOpen, setDiscountDialogOpen] = useState(false);
+  const openDiscountDialog = useCallback(() => setDiscountDialogOpen(true), []);
   const [versionUpdatedAt, setVersionUpdatedAt] = useState(
     versionTree?.updatedAt ?? new Date().toISOString(),
   );
@@ -264,9 +231,6 @@ export function EstimateEditor({
   const [mobilePositionSheetOpen, setMobilePositionSheetOpen] = useState(false);
   const [sendDialogOpen, setSendDialogOpen] = useState(false);
   const [sendDialogMode, setSendDialogMode] = useState<EstimateSendDialogMode>("send");
-  const [isAddingSection, setIsAddingSection] = useState(false);
-  const [addingItemSectionIds, setAddingItemSectionIds] = useState<string[]>([]);
-  const addingItemSectionIdsRef = useRef(new Set<string>());
   const [paymentInstallments, setPaymentInstallments] = useState<PaymentInstallmentClient[]>(
     initialPaymentInstallments,
   );
@@ -278,7 +242,7 @@ export function EstimateEditor({
 
   useEffect(() => {
     const mq = window.matchMedia(
-      mediaQueryMin(ESTIMATE_LAYOUT_CONFIG.breakpoints.aiSideLayout),
+      mediaQueryMin(ESTIMATE_LAYOUT_CONFIG.breakpoints.aiAutoOpen),
     );
     if (mq.matches && canEdit) {
       setShowAiPanel(true);
@@ -292,6 +256,24 @@ export function EstimateEditor({
       setActiveTab("attachments");
     }
   }, [searchParams]);
+
+  // History and the summary show activity loaded with the page. Payment changes
+  // mark it stale, and it is reloaded once one of those tabs opens, instead of
+  // reloading the whole page after every change.
+  const activityStaleRef = useRef(false);
+  const markActivityStale = useCallback(() => {
+    activityStaleRef.current = true;
+  }, []);
+  const openTab = useCallback(
+    (tab: EstimateEditorTabId) => {
+      setActiveTab(tab);
+      if ((tab === "history" || tab === "summary") && activityStaleRef.current) {
+        activityStaleRef.current = false;
+        router.refresh();
+      }
+    },
+    [router],
+  );
 
   const isItemsTab = activeTab === "items";
   const isWideTabShell = activeTab === "items" || activeTab === "summary";
@@ -396,6 +378,7 @@ export function EstimateEditor({
     const { sections: sectionsPayload } = sectionsToAutoSaveData(sectionsRef.current);
     const payload = {
       marginPercent: marginPercentRef.current,
+      discount: discountRef.current,
       sections: sectionsPayload,
     };
     devTimeEnd("buildAutosavePayload");
@@ -529,6 +512,9 @@ export function EstimateEditor({
     const nextMargin = tree?.marginPercent ?? 0;
     marginPercentRef.current = nextMargin;
     setMarginPercent(nextMargin);
+    const nextDiscount = tree?.discount ?? null;
+    discountRef.current = nextDiscount;
+    setDiscount(nextDiscount);
     if (tree?.updatedAt) {
       setVersionUpdatedAt(tree.updatedAt);
     }
@@ -618,76 +604,44 @@ export function EstimateEditor({
     devTimeEnd("blurSave");
   }, [activeVersionId, autosaveOnBlur, buildAutosavePayload]);
 
-  const applyItemPatch = useCallback(
-    (
-      prev: SectionData[],
-      itemId: string,
-      data: Partial<Omit<LineItemData, "id" | "sortOrder">>,
-    ): SectionData[] =>
-      prev.map((s) => ({
-        ...s,
-        items: s.items.map((li) => {
-          if (li.id !== itemId) return li;
-          const next = { ...li, ...data };
-          if (advancedMode && data.baseUnitPrice !== undefined) {
-            next.unitPrice = unitPriceFromBase(next.baseUnitPrice, marginPercent);
-          } else if (!advancedMode && data.unitPrice !== undefined) {
-            next.baseUnitPrice = next.unitPrice;
-          }
-          return next;
-        }),
-      })),
-    [advancedMode, marginPercent],
-  );
-
-  const handleAddSection = async (): Promise<string | undefined> => {
-    if (!activeVersionId || isVersionReadOnly || isAddingSection) return undefined;
-    setIsAddingSection(true);
-    try {
-      const result = await addSectionAction({
-        versionId: activeVersionId,
-        workspaceId: estimate.workspaceId,
-        title: t("editor.newSection"),
-        locale,
-      });
-      if (result.success) {
-        const sectionId = result.data.sectionId;
-        commitSections((prev) => [
-          ...prev,
-          {
-            id: sectionId,
-            title: t("editor.newSection"),
-            sortOrder: prev.length,
-            items: [],
-          },
-        ]);
-        return sectionId;
-      }
-      appToast.error(t("editor.addSectionError"));
-      return undefined;
-    } finally {
-      setIsAddingSection(false);
-    }
+  const editingContext = {
+    activeVersionId,
+    workspaceId: estimate.workspaceId,
+    locale,
+    isVersionReadOnly,
+    sectionsRef,
+    commitSections,
+    markDirty,
+    triggerSave,
   };
-
-  const handleUpdateSection = (sectionId: string, title: string) => {
-    if (isVersionReadOnly) return;
-    commitSections((prev) =>
-      prev.map((s) => (s.id === sectionId ? { ...s, title } : s)),
-    );
-    markDirty();
-    triggerSave();
-  };
-
-  const handleDeleteSection = async (sectionId: string) => {
-    if (isVersionReadOnly) return;
-    commitSections((prev) => prev.filter((s) => s.id !== sectionId));
-    await deleteSectionAction({
-      sectionId,
-      workspaceId: estimate.workspaceId,
-      locale,
-    });
-  };
+  const {
+    isAddingSection,
+    handleAddSection,
+    handleUpdateSection,
+    handleDeleteSection,
+    deleteSectionNow,
+    sectionPendingDelete,
+    sectionDeleteOpen,
+    setSectionDeleteOpen,
+  } = useEstimateSectionHandlers(editingContext);
+  const {
+    addingItemSectionIds,
+    handleAddItem,
+    handleUpdateItem,
+    handlePersistItem,
+    handleDeleteItem,
+    handleDuplicateItem,
+    handleSetVatForAll,
+    handleMoveItem,
+    handleReorderItems,
+  } = useEstimateLineItemHandlers({
+    ...editingContext,
+    advancedMode,
+    marginPercent,
+    versionUpdatedAt,
+    setVersionUpdatedAt,
+    isDirtyRef,
+  });
 
   const handleAdvancedModeChange = useCallback(
     (nextAdvanced: boolean) => {
@@ -753,211 +707,16 @@ export function EstimateEditor({
     [advancedMode, activeVersionId, isVersionReadOnly, autosaveOnBlur, commitSections, markDirty, buildAutosavePayload],
   );
 
-  const handleAddItem = async (sectionId: string) => {
-    if (!activeVersionId || isVersionReadOnly) return;
-    if (addingItemSectionIdsRef.current.has(sectionId)) return;
-
-    addingItemSectionIdsRef.current.add(sectionId);
-    setAddingItemSectionIds((prev) => [...prev, sectionId]);
-
-    try {
-      devTime("addItem.total");
-      const result = await addLineItemAction({
-        sectionId,
-        workspaceId: estimate.workspaceId,
-        locale,
-      });
-      if (result.success) {
-        devTime("addItem.commit");
-        commitSections((prev) =>
-          prev.map((s) =>
-            s.id === sectionId
-              ? {
-                  ...s,
-                  items: [
-                    ...s.items,
-                    {
-                      id: result.data.itemId,
-                      name: "",
-                      unit: null,
-                      quantity: 0,
-                      baseUnitPrice: 0,
-                      unitPrice: 0,
-                      vatRate: 0.23,
-                      sortOrder: s.items.length,
-                    },
-                  ],
-                }
-              : s,
-          ),
-        );
-        devTimeEnd("addItem.commit");
-      } else {
-        appToast.error(t("editor.addItemError"));
-      }
-      devTimeEnd("addItem.total");
-    } finally {
-      addingItemSectionIdsRef.current.delete(sectionId);
-      setAddingItemSectionIds((prev) => prev.filter((id) => id !== sectionId));
-    }
-  };
-
-  const handleUpdateItem = (
-    itemId: string,
-    data: Partial<Omit<LineItemData, "id" | "sortOrder">>,
-  ) => {
-    if (isVersionReadOnly) return;
-    commitSections((prev) => applyItemPatch(prev, itemId, data));
-    markDirty();
-    triggerSave();
-  };
-
-  const handlePersistItem = useCallback(
-    async (
-      itemId: string,
-      data: Partial<Omit<LineItemData, "id" | "sortOrder">>,
-    ) => {
-      if (isVersionReadOnly || !activeVersionId) return;
-      devTime("persist.total");
-      devTime("persist.commit");
-      commitSections((prev) => applyItemPatch(prev, itemId, data));
-      devTimeEnd("persist.commit");
-
-      const patchedItem = sectionsRef.current
-        .flatMap((s) => s.items)
-        .find((li) => li.id === itemId);
-      if (!patchedItem) {
-        throw new Error("Line item not found.");
-      }
-
-      devTime("persist.autosave");
-      const result = await patchLineItemAction({
-        versionId: activeVersionId,
-        workspaceId: estimate.workspaceId,
-        itemId,
-        data: {
-          name: patchedItem.name,
-          unit: patchedItem.unit,
-          quantity: patchedItem.quantity,
-          unitPrice: patchedItem.unitPrice,
-          vatRate: patchedItem.vatRate,
-        },
-        expectedUpdatedAt: versionUpdatedAt,
-        locale,
-      });
-      devTimeEnd("persist.autosave");
-
-      if (!result.success) {
-        appToast.error(result.error);
-        devTimeEnd("persist.total");
-        throw new Error(result.error);
-      }
-
-      if (result.data.conflict) {
-        appToast.error(t("editor.conflictBanner"));
-        devTimeEnd("persist.total");
-        throw new Error("conflict");
-      }
-
-      setVersionUpdatedAt(result.data.updatedAt);
-      isDirtyRef.current = false;
-      devTimeEnd("persist.total");
+  const handleDiscountChange = useCallback(
+    (next: EstimateDiscount | null) => {
+      if (isVersionReadOnly) return;
+      discountRef.current = next;
+      setDiscount(next);
+      markDirty();
+      markActivityStale();
+      triggerSave();
     },
-    [
-      activeVersionId,
-      applyItemPatch,
-      commitSections,
-      estimate.workspaceId,
-      isVersionReadOnly,
-      locale,
-      t,
-      versionUpdatedAt,
-    ],
-  );
-
-  const handleDeleteItem = async (itemId: string) => {
-    if (isVersionReadOnly) return;
-    devTime("deleteItem.total");
-    devTime("deleteItem.commit");
-    commitSections((prev) =>
-      prev.map((s) => ({ ...s, items: s.items.filter((li) => li.id !== itemId) })),
-    );
-    devTimeEnd("deleteItem.commit");
-    await deleteLineItemAction({
-      itemId,
-      workspaceId: estimate.workspaceId,
-      locale,
-    });
-    devTimeEnd("deleteItem.total");
-  };
-
-  const handleDuplicateItem = async (sectionId: string, itemId: string) => {
-    if (!activeVersionId || isVersionReadOnly) return;
-    const sourceSection = sectionsRef.current.find((s) => s.id === sectionId);
-    const sourceItem = sourceSection?.items.find((li) => li.id === itemId);
-    if (!sourceItem) return;
-
-    const result = await addLineItemAction({
-      sectionId,
-      workspaceId: estimate.workspaceId,
-      locale,
-    });
-    if (!result.success) return;
-
-    const duplicated: LineItemData = {
-      id: result.data.itemId,
-      name: sourceItem.name,
-      unit: sourceItem.unit,
-      quantity: sourceItem.quantity,
-      baseUnitPrice: sourceItem.baseUnitPrice,
-      unitPrice: sourceItem.unitPrice,
-      vatRate: sourceItem.vatRate,
-      sortOrder: sourceSection!.items.length,
-    };
-
-    commitSections((prev) =>
-      prev.map((s) =>
-        s.id === sectionId ? { ...s, items: [...s.items, duplicated] } : s,
-      ),
-    );
-    markDirty();
-    triggerSave();
-  };
-
-  const handleReorderItems = useCallback(
-    async (sectionId: string, fromIndex: number, toIndex: number) => {
-      if (!activeVersionId || isVersionReadOnly || fromIndex === toIndex) return;
-
-      const nextSections = commitSections((prev) =>
-        prev.map((s) => {
-          if (s.id !== sectionId) return s;
-          const items = [...s.items];
-          const [moved] = items.splice(fromIndex, 1);
-          items.splice(toIndex, 0, moved!);
-          return {
-            ...s,
-            items: items.map((li, i) => ({ ...li, sortOrder: i })),
-          };
-        }),
-      );
-
-      if (!nextSections) return;
-
-      const payload = nextSections.flatMap((s) =>
-        s.items.map((li, i) => ({
-          id: li.id,
-          sectionId: s.id,
-          sortOrder: i,
-        })),
-      );
-      await reorderAction({
-        versionId: activeVersionId,
-        workspaceId: estimate.workspaceId,
-        items: payload,
-        locale,
-      });
-    },
-    [activeVersionId, estimate.workspaceId, locale, commitSections],
+    [isVersionReadOnly, markActivityStale, markDirty, triggerSave],
   );
 
   const allItems: LineItemCalcInput[] = sections.flatMap((s) =>
@@ -968,8 +727,16 @@ export function EstimateEditor({
     })),
   );
 
-  const customerTotalGross = calculateEstimate(allItems, marginPercent).totalGross;
+  const customerTotalGross = calculateEstimate(allItems, marginPercent, discount).totalGross;
   const paymentSummary = computePaymentSummary(customerTotalGross, paymentInstallments);
+  // Same rule as the receivables list: no overdue alarm for a draft nobody has seen.
+  const overduePaymentsCount = isEstimateReceivable({
+    latestVersionId: estimate.latestVersionId,
+    versions: estimate.versions,
+    installments: paymentInstallments,
+  })
+    ? paymentSummary.overdueCount
+    : 0;
   const estimateCurrency: Currency = estimate.currency === "EUR" ? "EUR" : "PLN";
 
   const customerData = estimate.estimateRequest?.customerData as
@@ -1061,48 +828,83 @@ export function EstimateEditor({
             closePreview();
           }
         }}
+        onSend={
+          canEdit && versionStatus === "DRAFT" && !isArchived && !isSending
+            ? () => {
+                closePreview();
+                openEstimateSendDialogDeferred(openSendDialog, "send");
+              }
+            : undefined
+        }
       />
 
       {companyProfilePdfWarningDialog}
 
-      {!topPanelHidden ? (
-        <div
-          className={cn(
-            "estimate-top-band",
-            isGenerating && "estimate-top-band--stacked",
-            !isGenerating &&
-              (advancedMode ? "estimate-top-band--advanced" : "estimate-top-band--basic"),
-          )}
-        >
-          <div className="estimate-top-band-card min-w-0">
-            <EstimateContextCards
-              requestNumber={estimate.estimateRequest?.requestNumber}
-              customerName={customerData?.fullName}
-              customerEmail={customerData?.email}
-              investmentPropertyType={investmentPropertyType}
-              investmentStreet={addressData?.streetAddress}
-              investmentCity={addressData?.city}
-              requestCreatedAt={estimate.estimateRequest?.createdAt ?? estimate.createdAt}
-              updatedAt={activeVersion?.updatedAt ?? null}
-              updatedByEmail={updatedByEmail}
-              locale={locale}
-            />
-          </div>
+      <EstimateConfirmDeleteDialog
+        open={sectionDeleteOpen}
+        onOpenChange={setSectionDeleteOpen}
+        title={
+          sectionPendingDelete?.title.trim()
+            ? t("confirmDelete.sectionTitleWithName", { name: sectionPendingDelete.title.trim() })
+            : t("confirmDelete.sectionTitle")
+        }
+        description={t("confirmDelete.sectionDescription", {
+          count: sectionPendingDelete?.items.length ?? 0,
+        })}
+        confirmLabel={t("confirmDelete.sectionConfirm")}
+        onConfirm={() => {
+          setSectionDeleteOpen(false);
+          if (sectionPendingDelete) void deleteSectionNow(sectionPendingDelete.id);
+        }}
+      />
 
-          {!isGenerating ? (
+      {!topPanelHidden ? (
+        <div className="estimate-top-band-container">
+          <div
+            className={cn(
+              "estimate-top-band",
+              isGenerating && "estimate-top-band--stacked",
+              !isGenerating &&
+                (advancedMode ? "estimate-top-band--advanced" : "estimate-top-band--basic"),
+            )}
+          >
             <div className="estimate-top-band-card min-w-0">
-              <EstimateRightRail
-                className="h-full w-full min-w-0"
-                items={allItems}
-                marginPercent={marginPercent}
-                onMarginChange={handleMarginChange}
-                onMarginBlur={handleMarginBlur}
-                readOnly={isVersionReadOnly}
-                currency={estimate.currency}
-                advancedMode={advancedMode}
+              <EstimateContextCards
+                requestNumber={estimate.estimateRequest?.requestNumber}
+                requestHref={
+                  estimate.estimateRequest
+                    ? `/${locale}/dashboard/${workspaceSlug}/requests/${estimate.estimateRequest.id}`
+                    : null
+                }
+                customerName={customerData?.fullName}
+                customerEmail={customerData?.email}
+                investmentPropertyType={investmentPropertyType}
+                investmentStreet={addressData?.streetAddress}
+                investmentCity={addressData?.city}
+                requestCreatedAt={estimate.estimateRequest?.createdAt ?? estimate.createdAt}
+                updatedAt={activeVersion?.updatedAt ?? null}
+                updatedByEmail={updatedByEmail}
+                locale={locale}
               />
             </div>
-          ) : null}
+
+            {!isGenerating ? (
+              <div className="estimate-top-band-card min-w-0">
+                <EstimateRightRail
+                  className="h-full w-full min-w-0"
+                  items={allItems}
+                  discount={discount}
+                  onEditDiscount={openDiscountDialog}
+                  marginPercent={marginPercent}
+                  onMarginChange={handleMarginChange}
+                  onMarginBlur={handleMarginBlur}
+                  readOnly={isVersionReadOnly}
+                  currency={estimate.currency}
+                  advancedMode={advancedMode}
+                />
+              </div>
+            ) : null}
+          </div>
         </div>
       ) : null}
 
@@ -1127,7 +929,7 @@ export function EstimateEditor({
         >
           <div className="min-w-0 space-y-4">
             <EstimateOverduePaymentsBanner
-              overdueCount={paymentSummary.overdueCount}
+              overdueCount={overduePaymentsCount}
               onOpenPayments={() => setActiveTab("payments")}
             />
             <div
@@ -1136,12 +938,13 @@ export function EstimateEditor({
                 !isWideTabShell && estimateEditorTabShellNarrowClass,
               )}
             >
-              <div className="min-w-0 overflow-hidden rounded-2xl border bg-card/95 shadow-sm">
+              {/* overflow-clip, not hidden: it rounds the corners without becoming a scroll box, so the items' sticky totals bar can stick to the viewport. */}
+              <div className="min-w-0 overflow-clip rounded-2xl border bg-card/95 shadow-sm">
               <EstimateEditorTabs
                 activeTab={activeTab}
-                onTabChange={setActiveTab}
+                onTabChange={openTab}
                 attachmentsCount={attachmentsCount}
-                overduePaymentsCount={paymentSummary.overdueCount}
+                overduePaymentsCount={overduePaymentsCount}
                 topPanelHidden={topPanelHidden}
                 onToggleTopPanel={toggleTopPanel}
               />
@@ -1169,6 +972,7 @@ export function EstimateEditor({
                   customerTotalGross={customerTotalGross}
                   installments={paymentInstallments}
                   onInstallmentsChange={setPaymentInstallments}
+                  onActivityLogged={markActivityStale}
                   readOnly={!canEdit}
                 />
               ) : activeTab === "attachments" ? (
@@ -1202,7 +1006,7 @@ export function EstimateEditor({
                   installments={paymentInstallments}
                   attachments={initialAttachments}
                   workspaceIndustry={workspaceIndustry}
-                  onOpenTab={setActiveTab}
+                  onOpenTab={openTab}
                   onExportPdf={handleDownloadPdf}
                   canEdit={canEdit}
                 />
@@ -1220,6 +1024,8 @@ export function EstimateEditor({
                   <EstimateItemsView
                     sections={sections}
                     currency={estimate.currency}
+                    discount={discount}
+                    onEditDiscount={openDiscountDialog}
                     advancedMode={advancedMode}
                     marginPercent={marginPercent}
                     tableSearchQuery={tableSearchQuery}
@@ -1242,6 +1048,8 @@ export function EstimateEditor({
                     onPersistItem={handlePersistItem}
                     onDeleteItem={handleDeleteItem}
                     onDuplicateItem={handleDuplicateItem}
+                    onMoveItem={handleMoveItem}
+                    onSetVatForAll={handleSetVatForAll}
                     onReorderItems={handleReorderItems}
                     onBlur={triggerBlurSave}
                     topPanelHidden={topPanelHidden}
@@ -1289,6 +1097,7 @@ export function EstimateEditor({
       {!isGenerating ? (
         <EstimateMobileStickyBar
           items={allItems}
+          discount={discount}
           currency={estimate.currency}
           locale={locale}
           versionStatus={versionStatus}
@@ -1296,6 +1105,23 @@ export function EstimateEditor({
           canSend={canEdit}
           sendSheetOpen={sendDialogOpen}
           onSendClick={() => openEstimateSendDialogDeferred(openSendDialog, "send")}
+          onAiToggle={
+            activeVersionId && !isAiSideLayout && isItemsTab
+              ? () => setShowAiPanel((open) => !open)
+              : undefined
+          }
+          aiOpen={showAiPanel}
+        />
+      ) : null}
+
+      {!isGenerating && !isVersionReadOnly ? (
+        <EstimateDiscountDialog
+          open={discountDialogOpen}
+          onOpenChange={setDiscountDialogOpen}
+          discount={discount}
+          items={allItems}
+          currency={estimate.currency}
+          onApply={handleDiscountChange}
         />
       ) : null}
 

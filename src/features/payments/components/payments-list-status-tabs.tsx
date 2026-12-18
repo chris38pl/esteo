@@ -16,11 +16,13 @@ import {
 import type { PaymentListStatusTab } from "@/features/payments/lib/payment-list-filter";
 import { cn } from "@/lib/utils";
 
-const TAB_IDS: PaymentListStatusTab[] = ["ALL", "PAID", "PARTIAL", "PENDING", "OVERDUE"];
+// Same order as on phones: what needs action first, settled payments last.
+const TAB_IDS: PaymentListStatusTab[] = ["ALL", "OVERDUE", "PENDING", "PARTIAL", "PAID"];
 
-const MOBILE_PINNED_TAB_IDS = ["ALL", "PAID"] as const;
-const MOBILE_DEFAULT_THIRD_TAB: PaymentListStatusTab = "PARTIAL";
-const MOBILE_OVERFLOW_TAB_IDS: PaymentListStatusTab[] = ["PENDING", "OVERDUE"];
+// Phones show three tabs. Overdue is the one to act on, so it never hides in the menu.
+const MOBILE_PINNED_TAB_IDS = ["ALL", "OVERDUE"] as const;
+const MOBILE_DEFAULT_THIRD_TAB: PaymentListStatusTab = "PENDING";
+const MOBILE_OVERFLOW_TAB_IDS: PaymentListStatusTab[] = ["PARTIAL", "PAID"];
 
 function getMobileVisibleTabIds(activeTab: PaymentListStatusTab): PaymentListStatusTab[] {
   const third = MOBILE_OVERFLOW_TAB_IDS.includes(activeTab)

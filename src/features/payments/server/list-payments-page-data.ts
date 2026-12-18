@@ -8,20 +8,25 @@ import {
 } from "@/features/estimate-requests/lib/parse-request-json";
 import { readTypedFieldValue } from "@/features/industry-fields/server/map-field-value";
 import {
+  getDaysUntilDue,
   getInstallmentRemainingAmount,
   getInstallmentStatus,
   type PaymentInstallmentStatus,
 } from "@/features/estimates/lib/payment-installment-status";
 import type { PaymentInstallmentClient } from "@/features/estimates/lib/serialize-payment-installments";
 import { serializePaymentInstallment } from "@/features/estimates/lib/serialize-payment-installments";
+import { receivableEstimateWhere } from "@/features/payments/server/receivable-estimates";
 import type { Locale } from "@/lib/locale";
 
 export type PaymentListPageItem = {
   installment: PaymentInstallmentClient;
   status: PaymentInstallmentStatus;
   remainingAmount: number;
+  /** Counted on the server, like the status, so both use the same "today". */
+  daysUntilDue: number | null;
   estimate: {
     id: string;
+    workspaceId: string;
     title: string | null;
     currency: string;
     requestNumber: string | null;
@@ -31,6 +36,8 @@ export type PaymentListPageItem = {
     customerName: string | null;
     customerLocation: string | null;
     investmentDescription: string | null;
+    /** Where a payment reminder goes: the request's email, else where the estimate was last sent. */
+    customerEmail: string | null;
   };
 };
 
@@ -40,15 +47,13 @@ export async function loadPaymentsForListPage(
 ): Promise<PaymentListPageItem[]> {
   const rows = await prisma.paymentInstallment.findMany({
     where: {
-      estimate: {
-        workspaceId,
-        deletedAt: null,
-      },
+      estimate: receivableEstimateWhere(workspaceId),
     },
     include: {
       estimate: {
         select: {
           id: true,
+          workspaceId: true,
           title: true,
           currency: true,
           estimateRequest: {
@@ -62,6 +67,7 @@ export async function loadPaymentsForListPage(
           latestVersion: {
             select: {
               totalGross: true,
+              lastSentToEmail: true,
             },
           },
         },
@@ -118,8 +124,10 @@ export async function loadPaymentsForListPage(
         paidAmount: serialized.paidAmount,
         dueDate: serialized.dueDate,
       }),
+      daysUntilDue: getDaysUntilDue(serialized.dueDate),
       estimate: {
         id: row.estimate.id,
+        workspaceId: row.estimate.workspaceId,
         title: row.estimate.title,
         currency: row.estimate.currency,
         requestNumber: request?.requestNumber ?? null,
@@ -131,6 +139,8 @@ export async function loadPaymentsForListPage(
         customerName: customer?.fullName ?? null,
         customerLocation: [street, city].filter(Boolean).join(", ") || null,
         investmentDescription: investmentParts.length > 0 ? investmentParts.join(", ") : null,
+        customerEmail:
+          customer?.email?.trim() || row.estimate.latestVersion?.lastSentToEmail?.trim() || null,
       },
     };
   });

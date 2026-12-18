@@ -24,6 +24,7 @@ export type VersionTreeInput = {
   versionNumber: number;
   status: NonNullable<EstimateStatus>;
   marginPercent: number;
+  discount: { type: "PERCENT" | "AMOUNT"; value: number } | null;
   sections: Array<{
     id: string;
     title: string;
@@ -77,6 +78,7 @@ function toVersionTree(tree: VersionTreeInput): EstimateVersionTree {
     versionNumber: tree.versionNumber,
     status: tree.status,
     marginPercent: tree.marginPercent,
+    discount: tree.discount,
     sections: tree.sections.map((section) => ({
       id: section.id,
       title: section.title,

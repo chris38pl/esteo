@@ -100,7 +100,7 @@
     },
     "menu": {
       "account": "Konto",
-      "billing": "Płatności",
+      "billing": "Subskrypcja",
       "settings": "Ustawienia",
       "logout": "Wyloguj"
     }
@@ -115,7 +115,7 @@
     "storageUsed": "{used} / {limit}",
     "storageUsedPercent": "Wykorzystano {percent}% miejsca",
     "planBadge": "PLAN {plan}",
-    "openBilling": "Przejdź do płatności",
+    "openBilling": "Przejdź do subskrypcji",
     "openWorkspaceUsage": "Przejdź do wykorzystania przestrzeni"
   },
   "workspace": {

@@ -81,7 +81,8 @@ export function EstimateHeaderWorkflowActions({
       <>
         {canSend ? (
           <DropdownMenuItem
-            className={menuItemClass}
+            // Hidden once the header shows its own Send button (see estimate-layout-config).
+            className={cn(menuItemClass, "estimate-header-more-menu-send")}
             disabled={isSending}
             onSelect={() => openSendDialog("send")}
           >

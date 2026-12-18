@@ -1,8 +1,8 @@
 /**
- * Who may call the estimate server actions, and which rows they may touch.
+ * Who may call the estimate server actions and Client API mutations, and which rows they may touch.
  *
- * Runs the real actions, role check, service and repository against an in-memory stand-in for
- * Prisma, so it needs no database. Sign-in, next/cache and translations are stubbed.
+ * Runs the real actions, routers, role check, service and repository against an in-memory stand-in
+ * for Prisma, so it needs no database. Sign-in, next/cache and translations are stubbed.
  * Run: `npm run test:estimate-authorization`
  */
 import assert from "node:assert/strict";
@@ -125,6 +125,9 @@ const configurationActions = load("@/features/workspace-configuration/server/act
   string,
   Action
 >;
+const { createClientCaller } = load("@/server/client-api/root") as {
+  createClientCaller: (ctx: Row) => { estimate: Record<string, (input: Row) => Promise<unknown>> };
+};
 
 async function callAs(
   userId: string,
@@ -253,6 +256,66 @@ async function checkRoles(actions: Record<string, Action>, cases: Record<string,
         assert.notEqual(result.error, ROLE_TOO_LOW, `${label} is allowed`);
         assert.notEqual(result.error, SUSPENDED, `${label} is allowed`);
         assert.ok(dbCalls.length > 0, `${label} gets to the data (${result.error})`);
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Client API
+// ---------------------------------------------------------------------------
+
+const apiBase = { workspaceSlug: "acme", estimateId: ESTIMATE };
+
+const apiMutations: Record<string, Row> = {
+  create: { ...estimateCases.createInternalEstimateAction[1], workspaceSlug: "acme" },
+  update: { ...apiBase, title: "Title" },
+  send: { ...apiBase, versionId: VERSION, sentToEmail: "jan@example.com" },
+};
+
+/** Workspaces the caller belongs to, as the slug lookup asks for them. */
+const slugLookupHandlers: Record<string, Handler> = {
+  "user.findUnique": () => ({ platformRole: "NONE" }),
+  "workspaceSlugAlias.findUnique": () => null,
+  "workspace.findMany": ({ where }) => {
+    const { members } = (where ?? {}) as { members?: { some: { userId: string } } };
+    const userId = members ? members.some.userId : where?.ownerId;
+    return userId !== "outsider" && (members || userId === "owner")
+      ? [{ id: WORKSPACE, slug: "acme" }]
+      : [];
+  },
+};
+
+async function checkClientApi() {
+  const lookups = Object.keys(slugLookupHandlers);
+
+  for (const [name, input] of Object.entries(apiMutations)) {
+    for (const [userId, rank] of Object.entries(RANK)) {
+      const user = { id: userId, email: `${userId}@example.com`, platformRole: "NONE" };
+      const api = createClientCaller({ user, locale: "pl", headers: new Headers() });
+      const mutation: Action = async (mutationInput) => {
+        try {
+          await api.estimate[name](mutationInput as Row);
+          return { success: true };
+        } catch (error) {
+          const { code, message } = error as { code: string; message: string };
+          return { success: false, error: `${code}: ${message}` };
+        }
+      };
+      const { result, calls: dbCalls } = await callAs(userId, mutation, input, slugLookupHandlers);
+      const dataCalls = dbCalls.filter((call) => !lookups.includes(call));
+      const label = `estimate.${name} as ${userId}`;
+
+      if (rank < REQUIRED_RANK.MEMBER) {
+        const expected =
+          userId === "outsider"
+            ? "NOT_FOUND: Workspace not found."
+            : `FORBIDDEN: ${REFUSAL[userId] ?? ROLE_TOO_LOW}`;
+        assert.deepEqual(result, { success: false, error: expected }, `${label} is refused`);
+        assert.deepEqual(dataCalls, [], `${label} reaches no data`);
+      } else {
+        assert.ok(!result.error?.includes(ROLE_TOO_LOW), `${label} is allowed`);
+        assert.ok(dataCalls.length > 0, `${label} gets to the data (${result.error})`);
       }
     }
   }
@@ -417,6 +480,7 @@ async function main() {
   await checkRoles(configurationActions, configurationCases);
   await checkReorder();
   await checkForeignProposal();
+  await checkClientApi();
 
   console.log("estimate-actions-authorization.test.ts: all assertions passed");
 }

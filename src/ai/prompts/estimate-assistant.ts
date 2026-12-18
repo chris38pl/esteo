@@ -25,7 +25,7 @@ import {
 import type { Locale } from "@/lib/locale";
 
 /** Bump when instructions or context layout change; stored on every assistant message. */
-export const ESTIMATE_ASSISTANT_PROMPT_VERSION = "assistant-v2.1";
+export const ESTIMATE_ASSISTANT_PROMPT_VERSION = "assistant-v2.2";
 
 export type AssistantHistoryTurn =
   | { role: "user"; content: string }
@@ -77,7 +77,7 @@ Every operation has all fields; set the ones it does not use to null.
 \`reason\` is one short phrase (up to 12 words) the user will read next to the change. Say why this item, without numbers, amounts or percentages: the app shows the exact change.
 
 # Pricing model
-unitPrice is the net customer price per unit. Item net = quantity × unitPrice. Item VAT = net × vatRate (a fraction, 0.08 = 8%). Gross = net + VAT. Totals are sums over items. The estimate margin describes how much of the price is margin over cost: cost = net / (1 + margin/100). set_margin is applied before other operations; prices you give in add_item and update_item are final customer prices.
+unitPrice is the net customer price per unit. Item net = quantity × unitPrice. Item VAT = net × vatRate (a fraction, 0.08 = 8%). Gross = net + VAT. Totals are sums over items. When the estimate has a discount, it comes off the sum of the items, and the totals, targets and percent changes are what the customer pays after it. You cannot change the discount; if asked, answer that it is set next to the estimate summary. The estimate margin describes how much of the price is margin over cost: cost = net / (1 + margin/100). set_margin is applied before other operations; prices you give in add_item and update_item are final customer prices.
 
 # Rules
 1. Change only what the request needs. Do not touch other items unless the request is about the whole estimate (budget, completeness, realism).
@@ -148,9 +148,20 @@ function formatPercent(fraction: number): string {
 
 export function formatEstimateState(snapshot: AssistantSnapshot, currency: string): string {
   const totals = snapshotTotals(snapshot);
+  // Shares compare items with each other, so they use the value before the discount.
+  const { gross: itemsGross } = snapshotTotals({ ...snapshot, discount: null });
   const lines: string[] = [
     `# Current estimate (currency ${currency}, margin ${snapshot.marginPercent}%)`,
     `Totals: net ${formatAmount(totals.net)}, gross ${formatAmount(totals.gross)}`,
+    ...(snapshot.discount
+      ? [
+          `Discount: ${
+            snapshot.discount.type === "PERCENT"
+              ? `${snapshot.discount.value}%`
+              : `${formatAmount(snapshot.discount.value)} gross`
+          }, takes ${formatAmount(itemsGross - totals.gross)} off the items' gross ${formatAmount(itemsGross)}. The totals above are after it; item and section values below are before it.`,
+        ]
+      : []),
     "Columns: [itemId] name | quantity unit | unitPrice | VAT | net | gross",
   ];
 
@@ -170,7 +181,7 @@ export function formatEstimateState(snapshot: AssistantSnapshot, currency: strin
         drivers.push({ id: item.id, name: item.name, gross });
         return `  [${item.id}] ${item.name} | ${item.quantity} ${item.unit ?? ""} | ${formatAmount(item.unitPrice)} | ${formatPercent(item.vatRate)} | ${formatAmount(net)} | ${formatAmount(gross)}`;
       });
-    const share = totals.gross > 0 ? (sectionGross / totals.gross) * 100 : 0;
+    const share = itemsGross > 0 ? (sectionGross / itemsGross) * 100 : 0;
     lines.push(
       `## [${section.id}] ${section.title} (net ${formatAmount(sectionNet)}, gross ${formatAmount(sectionGross)}, ${Math.round(share)}% of gross)`,
     );
@@ -182,10 +193,10 @@ export function formatEstimateState(snapshot: AssistantSnapshot, currency: strin
   }
 
   const top = drivers.sort((a, b) => b.gross - a.gross).slice(0, 6);
-  if (top.length > 0 && totals.gross > 0) {
+  if (top.length > 0 && itemsGross > 0) {
     lines.push(
       `Biggest cost drivers: ${top
-        .map((d) => `[${d.id}] ${d.name} ${Math.round((d.gross / totals.gross) * 100)}%`)
+        .map((d) => `[${d.id}] ${d.name} ${Math.round((d.gross / itemsGross) * 100)}%`)
         .join("; ")}`,
     );
   }

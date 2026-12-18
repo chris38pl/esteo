@@ -344,6 +344,13 @@
         "save": "Zapisz",
         "saving": "Zapisywanie…"
       },
+      "deleteDialog": {
+        "title": "Usunąć szablon?",
+        "titleWithName": "Usunąć szablon „{name}”?",
+        "description": "Istniejące wyceny się nie zmienią, ale szablonu nie da się przywrócić w aplikacji.",
+        "descriptionDefault": "To Twój domyślny szablon. Nowe wyceny nie będą już układane według niego. Istniejące wyceny się nie zmienią, ale szablonu nie da się przywrócić w aplikacji.",
+        "confirm": "Usuń szablon"
+      },
       "toast": {
         "defaultSet": "Domyślny szablon zaktualizowany",
         "defaultCleared": "Domyślny szablon wyczyszczony",
@@ -535,6 +542,8 @@
       "emailPlaceholder": "kontakt@firma.pl",
       "phoneLabel": "Telefon",
       "phonePlaceholder": "+48 123 456 789",
+      "defaultVatRateLabel": "Domyślna stawka VAT",
+      "defaultVatRateHint": "Od tej stawki zaczynają pozycje dodawane ręcznie do pustej wyceny. Kolejne biorą stawkę, której w wycenie jest najwięcej.",
       "saved": "Dane firmy zapisane.",
       "saveSuccessToast": "Dane firmy zapisane",
       "errors": {
@@ -684,7 +693,7 @@
       "sectionTitle": "Przekaż własność",
       "sectionDescription": "Przenieś własność przestrzeni na innego użytkownika. Płatności za subskrypcję nie są przenoszone.",
       "startButton": "Rozpocznij transfer",
-      "openBilling": "Przejdź do płatności",
+      "openBilling": "Przejdź do subskrypcji",
       "eligibleHint": "Przestrzeń pozostanie aktywna do {date}.",
       "pendingTitle": "Oczekujący transfer",
       "pendingDescription": "Wysłano zaproszenie do transferu na adres {email}. Odbiorca musi zaakceptować, zanim transfer zostanie zakończony.",
@@ -730,7 +739,7 @@
       "sectionTitle": "Usuń przestrzeń",
       "sectionDescription": "Trwale usuń tę przestrzeń z konta. Wszyscy członkowie utracą dostęp.",
       "deleteButton": "Usuń przestrzeń",
-      "openBilling": "Przejdź do płatności",
+      "openBilling": "Przejdź do subskrypcji",
       "cancelTransfer": "Anuluj transfer",
       "confirmTitle": "Usunąć {name}?",
       "confirmDescription": "Tej operacji nie można cofnąć w aplikacji. Oczekujące zaproszenia zostaną anulowane, a członkowie natychmiast stracą dostęp.",

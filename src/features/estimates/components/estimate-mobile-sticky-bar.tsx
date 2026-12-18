@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Send } from "lucide-react";
+import { Bot, Send, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { EstimateVersionStatus } from "@prisma/client";
 
 import { Button } from "@/components/ui/button";
 import { calculateEstimate, type LineItemCalcInput } from "@/features/estimates/lib/calculate-estimate";
+import type { EstimateDiscount } from "@/features/estimates/lib/estimate-discount";
 import { estimateMobileStickyBarClass } from "@/features/estimates/lib/estimate-layout-config";
 import { estimatePrimaryButtonClassName } from "./estimate-action-button-styles";
 import type { Locale } from "@/lib/locale";
@@ -15,6 +16,7 @@ import { cn } from "@/lib/utils";
 
 interface EstimateMobileStickyBarProps {
   items: LineItemCalcInput[];
+  discount: EstimateDiscount | null;
   currency: string;
   locale: Locale;
   versionStatus: EstimateVersionStatus;
@@ -23,6 +25,12 @@ interface EstimateMobileStickyBarProps {
   canSend?: boolean;
   sendSheetOpen?: boolean;
   onSendClick: () => void;
+  /**
+   * Opens the AI assistant. On phones it sits here instead of a floating button,
+   * which covered the amounts on the right of the cards.
+   */
+  onAiToggle?: () => void;
+  aiOpen?: boolean;
 }
 
 function formatCurrency(value: number, currency: string, locale: string): string {
@@ -36,6 +44,7 @@ function formatCurrency(value: number, currency: string, locale: string): string
 
 export function EstimateMobileStickyBar({
   items,
+  discount,
   currency,
   locale,
   versionStatus,
@@ -43,10 +52,12 @@ export function EstimateMobileStickyBar({
   canSend: canSendEstimate = true,
   sendSheetOpen = false,
   onSendClick,
+  onAiToggle,
+  aiOpen = false,
 }: EstimateMobileStickyBarProps) {
   const t = useTranslations("estimates");
   const [mounted, setMounted] = useState(false);
-  const calc = calculateEstimate(items, 0);
+  const calc = calculateEstimate(items, 0, discount);
   const canSend = canSendEstimate && versionStatus === "DRAFT" && !isSending;
 
   useEffect(() => {
@@ -67,23 +78,41 @@ export function EstimateMobileStickyBar({
       }}
     >
       <div className="min-w-0">
-        <p className="text-xs text-muted-foreground">{t("summary.gross")}</p>
+        <p className="text-xs text-muted-foreground">
+          {discount ? t("discount.grossAfter") : t("summary.gross")}
+        </p>
         <p className="truncate text-lg font-semibold tabular-nums text-primary">
           {formatCurrency(calc.totalGross, currency, locale)}
         </p>
       </div>
-      {canSend ? (
-        <Button
-          type="button"
-          size="sm"
-          className={cn(estimatePrimaryButtonClassName, "shrink-0")}
-          disabled={isSending}
-          onClick={onSendClick}
-        >
-          {t("header.actions.sendEstimate")}
-          <Send className="size-4" />
-        </Button>
-      ) : null}
+      <div className="flex shrink-0 items-center gap-2">
+        {onAiToggle ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="size-10 rounded-full text-primary"
+            aria-label={aiOpen ? t("editor.closeAi") : t("editor.aiAssistant")}
+            aria-expanded={aiOpen}
+            aria-controls={aiOpen ? "estimate-ai-floating-dialog" : undefined}
+            onClick={onAiToggle}
+          >
+            {aiOpen ? <X className="size-5" /> : <Bot className="size-5" />}
+          </Button>
+        ) : null}
+        {canSend ? (
+          <Button
+            type="button"
+            size="sm"
+            className={cn(estimatePrimaryButtonClassName, "shrink-0")}
+            disabled={isSending}
+            onClick={onSendClick}
+          >
+            {t("header.actions.sendEstimate")}
+            <Send className="size-4" />
+          </Button>
+        ) : null}
+      </div>
     </div>
   );
 

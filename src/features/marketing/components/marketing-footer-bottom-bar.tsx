@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, Globe } from "lucide-react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 import {
   DropdownMenu,
@@ -10,21 +10,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { siteConfig } from "@/features/marketing/seo/site-config";
-import { switchAppLocale } from "@/lib/locale-navigation";
+import { readCurrentSearchParams, switchAppLocale } from "@/lib/locale-navigation";
 import { localeOptions, type Locale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 
 export function MarketingFooterBottomBar({ locale }: { locale: Locale }) {
   const router = useRouter();
   const pathname = usePathname() ?? "";
-  const searchParams = useSearchParams();
-  const query = searchParams?.toString();
 
   const currentLocaleLabel =
     localeOptions.find((option) => option.value === locale)?.label ?? locale;
 
   function handleLocaleSwitch(nextLocale: Locale) {
-    const nextPath = switchAppLocale(pathname, locale, nextLocale, query);
+    const nextPath = switchAppLocale(pathname, locale, nextLocale, readCurrentSearchParams());
     if (nextPath) {
       router.push(nextPath);
     }
