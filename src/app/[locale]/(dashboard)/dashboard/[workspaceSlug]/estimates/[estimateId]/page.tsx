@@ -6,6 +6,7 @@ import type { Locale } from "@/lib/locale";
 import { isLocale } from "@/lib/locale";
 import { isAvatarPreset } from "@/lib/avatars/user-avatar-presets";
 import { requireAuth } from "@/server/auth/require-auth";
+import { canEditWorkspaceContent } from "@/server/permissions/require-workspace";
 import { inaccessibleWorkspaceHref } from "@/server/workspaces/inaccessible-workspace";
 import { resolveWorkspaceBySlug } from "@/server/workspaces/active-workspace";
 import {
@@ -44,6 +45,7 @@ import {
 } from "@/features/attachments/lib/serialize-attachments";
 import { getWorkspaceStorageSummary } from "@/features/attachments/server/assert-workspace-storage";
 import { listEstimatePdfsByEstimateId } from "@/features/estimates/server/estimate-pdf-repository";
+import { isEstimatePdfCacheHit } from "@/features/estimates/server/pdf-export-service";
 import { serializeEstimatePdfs } from "@/features/estimates/lib/serialize-estimate-pdfs";
 import { getMaxUndoSteps } from "@/server/permissions/entitlements";
 import { findWorkspaceSettings } from "@/features/workspaces/server/repository";
@@ -121,6 +123,7 @@ export default async function EstimateEditorPage({
 
   // Everything below depends only on the estimate, so it loads in one wave.
   const [
+    canEdit,
     rawVersionTree,
     generationContext,
     requestFieldValues,
@@ -138,6 +141,8 @@ export default async function EstimateEditorPage({
     workspaceSettings,
     loadedVersionWorkflow,
   ] = await Promise.all([
+    // VIEWERs get a read-only editor: every editor write needs MEMBER on the server.
+    canEditWorkspaceContent(user, workspaceId),
     activeVersionId ? getVersionWithTree(activeVersionId, workspaceId) : Promise.resolve(null),
     loadEstimateGenerationContext(workspaceId, resolvedLocale),
     estimate.estimateRequest
@@ -216,6 +221,18 @@ export default async function EstimateEditorPage({
     }),
   );
   const initialPdfDocuments = serializeEstimatePdfs(pdfRows);
+  // Same test as the export action's fast path, which is the only path open to VIEWERs.
+  const activePdfRow = pdfRows.find((row) => row.versionId === activeVersionId);
+  const hasCurrentPdf =
+    activePdfRow != null &&
+    rawVersionTree != null &&
+    isEstimatePdfCacheHit(
+      activePdfRow,
+      workspaceId,
+      activePdfRow.id,
+      rawVersionTree.updatedAt,
+      resolvedLocale,
+    );
 
   const availableUndoSteps = Math.min(revisionCount, maxUndoSteps);
   const workspaceCompanyProfile = serializeWorkspaceCompanyProfileClient({
@@ -272,6 +289,8 @@ export default async function EstimateEditorPage({
         workspaceLogoUrl={workspaceCompanyProfileExport.logoUrl}
         versionWorkflow={versionWorkflow}
         workspaceIndustry={resolved.workspace.industry}
+        canEdit={canEdit}
+        hasCurrentPdf={hasCurrentPdf}
       />
     </>
   );

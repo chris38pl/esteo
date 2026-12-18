@@ -12,17 +12,18 @@ import {
 } from "@/features/estimates/lib/serialize-estimate";
 import { requireAuth } from "@/server/auth/require-auth";
 import { PermissionError } from "@/server/permissions/errors";
+import type { Locale } from "@/lib/locale";
+import { actionErrorMessage } from "@/server/permissions/action-error-message";
 import { requireWorkspace } from "@/server/permissions/require-workspace";
 import { getEstimateForEditor, getVersionWithTree } from "./repository";
 
 type ActionResult<T> = { success: true; data: T } | { success: false; error: string };
 
-function toActionError(error: unknown): ActionResult<never> {
-  if (error instanceof PermissionError) {
-    return { success: false, error: error.message };
+async function toActionError(error: unknown, locale: Locale): Promise<ActionResult<never>> {
+  if (!(error instanceof PermissionError)) {
+    console.error("[version-comparison action]", error);
   }
-  console.error("[version-comparison action]", error);
-  return { success: false, error: "Something went wrong." };
+  return { success: false, error: await actionErrorMessage(error, locale) };
 }
 
 export async function getVersionComparisonSummaryAction(input: {
@@ -72,6 +73,6 @@ export async function getVersionComparisonSummaryAction(input: {
 
     return { success: true, data: summary };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }

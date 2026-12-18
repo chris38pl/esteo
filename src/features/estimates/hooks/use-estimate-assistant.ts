@@ -56,6 +56,8 @@ export function useEstimateAssistant(input: {
   maxUndoSteps: number;
   availableUndoSteps: number;
   readOnly: boolean;
+  /** True for workspace VIEWERs: they can read the conversation but not use the assistant. */
+  viewOnly?: boolean;
   /** Saves pending autosave edits; resolves false when that failed. */
   ensureSaved: () => Promise<boolean>;
   onVersionMutated: (result: VersionMutation) => void;
@@ -412,7 +414,7 @@ export function useEstimateAssistant(input: {
 
   const rate = useCallback(
     async (messageId: string, feedback: 1 | -1) => {
-      if (!versionId) return;
+      if (!versionId || input.viewOnly) return;
       const current = messagesRef.current.find((m) => m.id === messageId);
       const nextValue: 1 | -1 | null = current?.feedback === feedback ? null : feedback;
       setMessages((prev) =>
@@ -426,7 +428,7 @@ export function useEstimateAssistant(input: {
         locale,
       });
     },
-    [locale, versionId, workspaceId],
+    [input.viewOnly, locale, versionId, workspaceId],
   );
 
   /** Opens the panel with a prefilled request (row menu, suggestions). */
@@ -459,6 +461,7 @@ export function useEstimateAssistant(input: {
     undoStepsLeft,
     maxUndoSteps: input.maxUndoSteps,
     readOnly: input.readOnly,
+    viewOnly: input.viewOnly ?? false,
     locale,
     send,
     stop,

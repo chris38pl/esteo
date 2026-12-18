@@ -22,17 +22,16 @@ import { getStorageProvider } from "@/features/attachments/server/storage";
 import type { Locale } from "@/lib/locale";
 import { requireAuth } from "@/server/auth/require-auth";
 import { PermissionError } from "@/server/permissions/errors";
+import { actionErrorMessage } from "@/server/permissions/action-error-message";
 import { requireRole } from "@/server/permissions/require-workspace";
 
 type ActionResult<T> = { success: true; data: T } | { success: false; error: string };
 
-function toActionError(error: unknown): ActionResult<never> {
-  if (error instanceof PermissionError) {
-    return { success: false, error: error.message };
+async function toActionError(error: unknown, locale: Locale): Promise<ActionResult<never>> {
+  if (!(error instanceof PermissionError)) {
+    console.error("[attachments action]", error);
   }
-
-  console.error("[attachments action]", error);
-  return { success: false, error: "Something went wrong." };
+  return { success: false, error: await actionErrorMessage(error, locale) };
 }
 
 export async function deleteEstimateAttachmentAction(input: {
@@ -72,7 +71,7 @@ export async function deleteEstimateAttachmentAction(input: {
 
     return { success: true, data: { ok: true } };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }
 
@@ -109,7 +108,7 @@ export async function getAttachmentSignedUrlAction(input: {
 
     return { success: true, data: { url } };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }
 
@@ -130,7 +129,7 @@ export async function listEstimateAttachmentsAction(input: {
       data: { attachments: serializeEstimateAttachments(rows) },
     };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }
 

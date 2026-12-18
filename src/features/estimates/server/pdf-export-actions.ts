@@ -23,18 +23,17 @@ import { assertEstimateInWorkspace } from "@/features/estimates/server/notes-rep
 import type { Locale } from "@/lib/locale";
 import { requireAuth } from "@/server/auth/require-auth";
 import { PermissionError } from "@/server/permissions/errors";
+import { actionErrorMessage } from "@/server/permissions/action-error-message";
 import { requireRole } from "@/server/permissions/require-workspace";
 import type { generateEstimatePdfTask } from "@/trigger/generate-estimate-pdf";
 
 type ActionResult<T> = { success: true; data: T } | { success: false; error: string };
 
-function toActionError(error: unknown): ActionResult<never> {
-  if (error instanceof PermissionError) {
-    return { success: false, error: error.message };
+async function toActionError(error: unknown, locale: Locale): Promise<ActionResult<never>> {
+  if (!(error instanceof PermissionError)) {
+    console.error("[pdf-export action]", error);
   }
-
-  console.error("[pdf-export action]", error);
-  return { success: false, error: "Something went wrong." };
+  return { success: false, error: await actionErrorMessage(error, locale) };
 }
 
 function isReadyForDownload(
@@ -80,7 +79,8 @@ export async function exportEstimatePdfAction(input: {
 > {
   try {
     const user = await requireAuth(input.locale);
-    await requireRole(user, input.workspaceId, "MEMBER");
+    // Any member may open a PDF that is already generated; generating one needs MEMBER (below).
+    await requireRole(user, input.workspaceId, "VIEWER");
     await assertEstimateInWorkspace(input.estimateId, input.workspaceId);
 
     const version = await prisma.estimateVersion.findFirst({
@@ -121,6 +121,8 @@ export async function exportEstimatePdfAction(input: {
       };
     }
 
+    await requireRole(user, input.workspaceId, "MEMBER");
+
     const estimatePdfId = existing?.id ?? createEstimatePdfId();
 
     await upsertEstimatePdfExportPending({
@@ -143,7 +145,7 @@ export async function exportEstimatePdfAction(input: {
       data: { status: "generating", runId: handle.id },
     };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }
 
@@ -233,7 +235,7 @@ export async function pollEstimatePdfExportAction(input: {
 
     return { success: true, data: { status: "pending" } };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }
 
@@ -257,6 +259,6 @@ export async function getEstimatePdfDownloadUrlAction(input: {
 
     return { success: true, data: download };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }

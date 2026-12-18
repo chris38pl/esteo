@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import type { Locale } from "@/lib/locale";
 import { requireAuth } from "@/server/auth/require-auth";
 import { PermissionError } from "@/server/permissions/errors";
+import { actionErrorMessage } from "@/server/permissions/action-error-message";
 import {
   pinEstimate,
   reorderPinnedEstimates,
@@ -15,12 +16,11 @@ import {
 
 type ActionResult<T> = { success: true; data: T } | { success: false; error: string };
 
-function toActionError(error: unknown): ActionResult<never> {
-  if (error instanceof PermissionError) {
-    return { success: false, error: error.message };
+async function toActionError(error: unknown, locale: Locale): Promise<ActionResult<never>> {
+  if (!(error instanceof PermissionError)) {
+    console.error("[pinned estimate action]", error);
   }
-  console.error("[pinned estimate action]", error);
-  return { success: false, error: "Something went wrong." };
+  return { success: false, error: await actionErrorMessage(error, locale) };
 }
 
 function revalidatePinnedSidebar(locale: Locale, workspaceSlug: string): void {
@@ -50,7 +50,7 @@ export async function togglePinEstimateAction(input: {
     revalidatePinnedSidebar(input.locale, input.workspaceSlug);
     return { success: true, data: { pinned: input.pin } };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }
 
@@ -69,6 +69,6 @@ export async function reorderPinnedEstimatesAction(input: {
     revalidatePinnedSidebar(input.locale, input.workspaceSlug);
     return { success: true, data: { ok: true } };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }
