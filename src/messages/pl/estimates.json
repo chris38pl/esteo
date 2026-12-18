@@ -708,7 +708,7 @@
     "toLabel": "Do",
     "toPlaceholder": "klient@firma.pl",
     "attachPdf": "Dołącz PDF",
-    "reasonLabel": "Powód (opcjonalnie)",
+    "reasonLabel": "Powód, do historii wyceny (opcjonalnie)",
     "reasonPlaceholder": "Np. poprawiono kwoty po rozmowie telefonicznej",
     "cancel": "Anuluj",
     "submit": "Wyślij",
@@ -723,7 +723,9 @@
       "generatingPdf": "Generowanie PDF…",
       "sending": "Wysyłanie e-maila…",
       "hint": "Przygotowujemy dokument i e-mail. To może potrwać kilka sekund."
-    }
+    },
+    "messageLabel": "Wiadomość do klienta (opcjonalnie)",
+    "messagePlaceholder": "Np. W załączniku wycena zgodnie z ustaleniami z wizyty. Termin rozpoczęcia prac: od 10 stycznia."
   },
   "workflow": {
     "acceptTitle": "Oznacz jako zaakceptowaną",

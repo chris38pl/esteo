@@ -67,6 +67,7 @@ export function EstimateSendDialog({
   const [email, setEmail] = useState(defaultEmail ?? "");
   const [attachPdf, setAttachPdf] = useState(true);
   const [reason, setReason] = useState("");
+  const [customerMessage, setCustomerMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -75,6 +76,7 @@ export function EstimateSendDialog({
       setEmail(defaultEmail ?? "");
       setAttachPdf(true);
       setReason("");
+      setCustomerMessage("");
       setError(null);
     }
   }, [defaultEmail, open]);
@@ -112,6 +114,7 @@ export function EstimateSendDialog({
         attachPdf,
         isResend,
         activityNote: isResend && reason.trim() ? reason.trim() : undefined,
+        customerMessage: customerMessage.trim() || undefined,
       });
 
       if (!result.success) {
@@ -138,6 +141,20 @@ export function EstimateSendDialog({
           disabled={pending}
           autoFocus={!isMobile}
           className="h-11 rounded-xl"
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="estimate-send-message">{t("send.messageLabel")}</Label>
+        <Textarea
+          id="estimate-send-message"
+          value={customerMessage}
+          onChange={(event) => setCustomerMessage(event.target.value)}
+          placeholder={t("send.messagePlaceholder")}
+          disabled={pending}
+          rows={3}
+          maxLength={2000}
+          className="rounded-xl"
         />
       </div>
 

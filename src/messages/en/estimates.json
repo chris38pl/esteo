@@ -708,7 +708,7 @@
     "toLabel": "To",
     "toPlaceholder": "client@company.com",
     "attachPdf": "Attach PDF",
-    "reasonLabel": "Reason (optional)",
+    "reasonLabel": "Reason, for the estimate history (optional)",
     "reasonPlaceholder": "E.g. updated amounts after a phone call",
     "cancel": "Cancel",
     "submit": "Send",
@@ -723,7 +723,9 @@
       "generatingPdf": "Generating PDF…",
       "sending": "Sending email…",
       "hint": "Preparing the document and email. This may take a few seconds."
-    }
+    },
+    "messageLabel": "Message to the customer (optional)",
+    "messagePlaceholder": "E.g. Attached is the estimate we discussed during the visit. We can start from January 10."
   },
   "workflow": {
     "acceptTitle": "Mark as accepted",
