@@ -17,6 +17,8 @@ interface EstimateGeneratingSkeletonProps {
   locale: Locale;
   initialStatus?: string | null;
   initialCanManualRetry?: boolean;
+  /** False for workspace VIEWERs: the retry button is hidden. */
+  canRetry?: boolean;
 }
 
 export function EstimateGeneratingSkeleton({
@@ -26,6 +28,7 @@ export function EstimateGeneratingSkeleton({
   locale,
   initialStatus,
   initialCanManualRetry = false,
+  canRetry = true,
 }: EstimateGeneratingSkeletonProps) {
   const t = useTranslations("estimates");
   const router = useRouter();
@@ -88,9 +91,11 @@ export function EstimateGeneratingSkeleton({
           <p className="text-muted-foreground text-xs">{t("editor.generatingFailedHint")}</p>
         )}
         <div className="flex flex-wrap items-center justify-center gap-3">
-          <Button type="button" variant={isFailed ? "outline" : "default"} size="sm" onClick={handleRetry} disabled={isPending}>
-            {isPending ? t("editor.retryGenerationPending") : t("editor.retryGeneration")}
-          </Button>
+          {canRetry ? (
+            <Button type="button" variant={isFailed ? "outline" : "default"} size="sm" onClick={handleRetry} disabled={isPending}>
+              {isPending ? t("editor.retryGenerationPending") : t("editor.retryGeneration")}
+            </Button>
+          ) : null}
           <button
             type="button"
             onClick={() => router.refresh()}

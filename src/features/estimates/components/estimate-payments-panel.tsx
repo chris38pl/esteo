@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
+import { appToast } from "@/components/ui/app-toast";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -54,6 +55,8 @@ interface EstimatePaymentsPanelProps {
   customerTotalGross: number;
   installments: PaymentInstallmentClient[];
   onInstallmentsChange: (installments: PaymentInstallmentClient[]) => void;
+  /** True for workspace VIEWERs: the schedule is shown, but it cannot be changed. */
+  readOnly?: boolean;
 }
 
 function SummaryMetric({
@@ -89,6 +92,7 @@ export function EstimatePaymentsPanel({
   customerTotalGross,
   installments,
   onInstallmentsChange,
+  readOnly = false,
 }: EstimatePaymentsPanelProps) {
   const router = useRouter();
   const t = useTranslations("estimates.editor.payments");
@@ -163,7 +167,10 @@ export function EstimatePaymentsPanel({
           installmentId: editingInstallment.id,
         });
 
-        if (!result.success) return false;
+        if (!result.success) {
+          appToast.error(result.error);
+          return false;
+        }
 
         onInstallmentsChange(
           installments.map((row) =>
@@ -175,7 +182,10 @@ export function EstimatePaymentsPanel({
       }
 
       const result = await createPaymentInstallmentAction(payload);
-      if (!result.success) return false;
+      if (!result.success) {
+        appToast.error(result.error);
+        return false;
+      }
 
       onInstallmentsChange([...installments, result.data.installment]);
       refreshHistory();
@@ -206,6 +216,7 @@ export function EstimatePaymentsPanel({
     setPendingId(null);
 
     if (!result.success) {
+      appToast.error(result.error);
       return;
     }
 
@@ -223,7 +234,10 @@ export function EstimatePaymentsPanel({
       });
       setPendingId(null);
 
-      if (!result.success) return;
+      if (!result.success) {
+        appToast.error(result.error);
+        return;
+      }
 
       onInstallmentsChange(
         installments.map((row) =>
@@ -244,7 +258,10 @@ export function EstimatePaymentsPanel({
       });
       setPendingId(null);
 
-      if (!result.success) return;
+      if (!result.success) {
+        appToast.error(result.error);
+        return;
+      }
 
       onInstallmentsChange(
         installments.map((row) =>
@@ -267,7 +284,10 @@ export function EstimatePaymentsPanel({
       });
       setGeneratingPreset(null);
 
-      if (!result.success) return;
+      if (!result.success) {
+        appToast.error(result.error);
+        return;
+      }
 
       onInstallmentsChange(result.data.installments);
       refreshHistory();
@@ -330,6 +350,7 @@ export function EstimatePaymentsPanel({
       setIsReordering(false);
 
       if (!result.success) {
+        appToast.error(result.error);
         onInstallmentsChange(previous);
         return;
       }
@@ -389,7 +410,10 @@ export function EstimatePaymentsPanel({
       });
       setPendingId(null);
 
-      if (!result.success) return false;
+      if (!result.success) {
+        appToast.error(result.error);
+        return false;
+      }
 
       onInstallmentsChange(
         installments.map((row) =>
@@ -445,25 +469,27 @@ export function EstimatePaymentsPanel({
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <Button type="button" size="sm" onClick={openAddForm}>
-          {t("addInstallment")}
-        </Button>
-        <div className="flex flex-wrap gap-2">
-          {PAYMENT_SCHEDULE_PRESET_IDS.map((presetId) => (
-            <Button
-              key={presetId}
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={generatingPreset != null || customerTotalGross <= 0}
-              onClick={() => handlePresetClick(presetId)}
-            >
-              {generatingPreset === presetId ? t("generating") : presetLabels[presetId]}
-            </Button>
-          ))}
+      {!readOnly ? (
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <Button type="button" size="sm" onClick={openAddForm}>
+            {t("addInstallment")}
+          </Button>
+          <div className="flex flex-wrap gap-2">
+            {PAYMENT_SCHEDULE_PRESET_IDS.map((presetId) => (
+              <Button
+                key={presetId}
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={generatingPreset != null || customerTotalGross <= 0}
+                onClick={() => handlePresetClick(presetId)}
+              >
+                {generatingPreset === presetId ? t("generating") : presetLabels[presetId]}
+              </Button>
+            ))}
+          </div>
         </div>
-      </div>
+      ) : null}
 
       {installments.length === 0 ? (
         <div className="py-12 text-center text-sm text-muted-foreground">{t("empty")}</div>
@@ -473,7 +499,7 @@ export function EstimatePaymentsPanel({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-9 px-1" aria-hidden />
+                  {!readOnly ? <TableHead className="w-9 px-1" aria-hidden /> : null}
                   <TableHead>{t("columns.name")}</TableHead>
                   <TableHead className="w-px whitespace-nowrap">{t("columns.amount")}</TableHead>
                   <TableHead className="w-px whitespace-nowrap">{t("columns.dueDate")}</TableHead>
@@ -490,7 +516,7 @@ export function EstimatePaymentsPanel({
                     locale={locale}
                     currency={currency}
                     layout="table"
-                    drag={dragHandlers}
+                    drag={readOnly ? undefined : dragHandlers}
                     reorderDisabled={isReordering}
                     onMarkPaid={handleMarkPaid}
                     onMarkUnpaid={handleMarkUnpaid}
@@ -498,6 +524,7 @@ export function EstimatePaymentsPanel({
                     onEdit={openEditForm}
                     onDelete={openDeleteDialog}
                     isPending={pendingId === installment.id}
+                    readOnly={readOnly}
                   />
                 ))}
               </TableBody>
@@ -513,7 +540,7 @@ export function EstimatePaymentsPanel({
                 locale={locale}
                 currency={currency}
                 layout="card"
-                drag={dragHandlers}
+                drag={readOnly ? undefined : dragHandlers}
                 reorderDisabled={isReordering}
                 onMarkPaid={handleMarkPaid}
                 onMarkUnpaid={handleMarkUnpaid}
@@ -521,6 +548,7 @@ export function EstimatePaymentsPanel({
                 onEdit={openEditForm}
                 onDelete={openDeleteDialog}
                 isPending={pendingId === installment.id}
+                readOnly={readOnly}
               />
             ))}
           </div>

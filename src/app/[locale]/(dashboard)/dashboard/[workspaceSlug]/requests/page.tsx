@@ -12,6 +12,7 @@ import {
   deriveEstimateProcessingGate,
   getWorkspaceEntitlements,
 } from "@/server/billing/entitlement-service";
+import { canEditWorkspaceContent } from "@/server/permissions/require-workspace";
 import { resolveWorkspaceBySlug } from "@/server/workspaces/active-workspace";
 
 export default async function WorkspaceRequestsPage({
@@ -31,10 +32,12 @@ export default async function WorkspaceRequestsPage({
     redirect(`/${resolvedLocale}/dashboard`);
   }
 
-  const [requests, entitlements, generationConfiguration] = await Promise.all([
+  const [requests, entitlements, generationConfiguration, canEdit] = await Promise.all([
     listWorkspaceEstimateRequests(resolved.workspace.id, resolvedLocale),
     getWorkspaceEntitlements(resolved.workspace.id),
     getGenerationConfigurationOptions(resolved.workspace.id),
+    // VIEWERs cannot create or delete estimates (the server requires MEMBER).
+    canEditWorkspaceContent(user, resolved.workspace.id),
   ]);
 
   const processingGate = deriveEstimateProcessingGate(entitlements);
@@ -56,6 +59,7 @@ export default async function WorkspaceRequestsPage({
       billingHref={billingHref}
       generationConfiguration={generationConfiguration}
       locale={resolvedLocale}
+      canEdit={canEdit}
     />
   );
 }

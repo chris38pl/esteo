@@ -19,6 +19,8 @@ interface EstimateMobileStickyBarProps {
   locale: Locale;
   versionStatus: EstimateVersionStatus;
   isSending: boolean;
+  /** False for workspace VIEWERs, who cannot send. */
+  canSend?: boolean;
   sendSheetOpen?: boolean;
   onSendClick: () => void;
 }
@@ -38,13 +40,14 @@ export function EstimateMobileStickyBar({
   locale,
   versionStatus,
   isSending,
+  canSend: canSendEstimate = true,
   sendSheetOpen = false,
   onSendClick,
 }: EstimateMobileStickyBarProps) {
   const t = useTranslations("estimates");
   const [mounted, setMounted] = useState(false);
   const calc = calculateEstimate(items, 0);
-  const canSend = versionStatus === "DRAFT" && !isSending;
+  const canSend = canSendEstimate && versionStatus === "DRAFT" && !isSending;
 
   useEffect(() => {
     setMounted(true);

@@ -33,6 +33,8 @@ interface EstimateSummaryPanelProps {
   workspaceIndustry: WorkspaceIndustry;
   onOpenTab?: (tab: EstimateEditorTabId) => void;
   onExportPdf?: () => void;
+  /** False for workspace VIEWERs: suggestions to edit the estimate are hidden. */
+  canEdit?: boolean;
 }
 
 export function EstimateSummaryPanel({
@@ -49,6 +51,7 @@ export function EstimateSummaryPanel({
   workspaceIndustry,
   onOpenTab,
   onExportPdf,
+  canEdit = true,
 }: EstimateSummaryPanelProps) {
   const resolvedActiveVersionId =
     activeVersionId ?? estimate.latestVersionId ?? estimate.versions[0]?.id ?? "";
@@ -89,20 +92,22 @@ export function EstimateSummaryPanel({
           customerTotalGross={customerTotalGross}
           installments={installments}
         />
-        <div
-          className={cn(
-            !showVersionChanges && "lg:col-span-2 xl:col-span-2",
-          )}
-        >
-          <EstimateSummaryRecommendationsCard
-            installments={installments}
-            attachments={attachments}
-            workspaceIndustry={workspaceIndustry}
-            onOpenTab={onOpenTab}
-            onExportPdf={onExportPdf}
-            wide={!showVersionChanges}
-          />
-        </div>
+        {canEdit ? (
+          <div
+            className={cn(
+              !showVersionChanges && "lg:col-span-2 xl:col-span-2",
+            )}
+          >
+            <EstimateSummaryRecommendationsCard
+              installments={installments}
+              attachments={attachments}
+              workspaceIndustry={workspaceIndustry}
+              onOpenTab={onOpenTab}
+              onExportPdf={onExportPdf}
+              wide={!showVersionChanges}
+            />
+          </div>
+        ) : null}
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">

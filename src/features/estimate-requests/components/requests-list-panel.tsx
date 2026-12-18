@@ -32,6 +32,8 @@ interface RequestsListPanelProps {
   billingHref: string | null;
   generationConfiguration: GenerationConfigurationOptions;
   locale: Locale;
+  /** False for workspace VIEWERs: row actions that create or delete estimates are hidden. */
+  canEdit: boolean;
 }
 
 const DEFAULT_PAGE_SIZE = 10;
@@ -44,6 +46,7 @@ export function RequestsListPanel({
   billingHref,
   generationConfiguration,
   locale,
+  canEdit,
 }: RequestsListPanelProps) {
   const t = useTranslations("requests");
   const canCreateEstimate = createEstimateGate.allowed;
@@ -135,6 +138,7 @@ export function RequestsListPanel({
             workspaceSlug={workspaceSlug}
             workspaceId={workspaceId}
             canCreateEstimate={canCreateEstimate}
+            canEdit={canEdit}
             estimateLimitReached={estimateLimitReached}
             billingHref={billingHref}
             generationConfiguration={generationConfiguration}
