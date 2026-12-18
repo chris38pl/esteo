@@ -26,7 +26,6 @@ body {
   position: relative;
   width: 100%;
   max-width: 210mm;
-  min-height: 297mm;
   margin: 0 auto;
   padding: 0;
   background: #fff;

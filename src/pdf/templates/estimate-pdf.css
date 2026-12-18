@@ -24,7 +24,6 @@ body {
   position: relative;
   width: 100%;
   max-width: 210mm;
-  min-height: 297mm;
   margin: 0 auto;
   padding: 0;
   background: #fff;
@@ -210,6 +209,14 @@ body {
   grid-template-columns: repeat(4, 1fr);
   background: transparent;
   padding: 0 4px 16px;
+}
+
+.summary-discount {
+  padding: 0 20px 14px;
+  font-size: 10px;
+  color: #334155;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .summary-metric {
