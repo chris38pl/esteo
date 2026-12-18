@@ -56,12 +56,18 @@ interface EstimateMobilePositionSheetProps {
   readOnly?: boolean;
 }
 
-const editRowClassName = "flex gap-3 py-2.5 pl-[22px] pr-[22px]";
+// Each row is a <label> around its input: tapping the name, the icon or the empty space
+// focuses the value, not only the narrow field on the right. Focus styles live in
+// estimate-editor-layout.css (.estimate-mobile-position-row).
+const editRowClassName =
+  "estimate-mobile-position-row flex gap-3 py-2.5 pl-[22px] pr-[22px]";
 
 const fieldInputClassName =
   "estimate-mobile-position-field m-0 h-auto min-h-0 appearance-none border-none bg-transparent p-0 text-sm font-medium text-foreground shadow-none outline-none ring-0";
 
-const fieldValueClassName = "w-20 text-right tabular-nums";
+// Right-aligned values put the caret on the field's right edge, where p-0 clipped it.
+// pr-1 leaves room for the caret and -mr-1 keeps the digits where they were.
+const fieldValueClassName = "-mr-1 w-20 pr-1 text-right tabular-nums";
 
 function EditRowIcon({ icon: Icon }: { icon: React.ElementType }) {
   return (
@@ -85,10 +91,12 @@ function NameEditRow({
   disabled?: boolean;
 }) {
   return (
-    <div className={cn(editRowClassName, "items-start")}>
+    <label className={cn(editRowClassName, "items-start")}>
       <EditRowIcon icon={FileText} />
-      <div className="min-w-0 flex-1">
-        <p className="text-xs text-muted-foreground">{label}</p>
+      <span className="block min-w-0 flex-1">
+        <span className="estimate-mobile-position-label block text-xs text-muted-foreground">
+          {label}
+        </span>
         <input
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -97,26 +105,32 @@ function NameEditRow({
           enterKeyHint="next"
           className={cn(fieldInputClassName, "mt-0.5 w-full")}
         />
-      </div>
-    </div>
+      </span>
+    </label>
   );
 }
 
 function ValueEditRow({
   icon: Icon,
   label,
+  editable = true,
   children,
 }: {
   icon: React.ElementType;
   label: string;
+  /** False when the row only shows a value; it is then a plain row, not a label. */
+  editable?: boolean;
   children: React.ReactNode;
 }) {
+  const Row = editable ? "label" : "div";
   return (
-    <div className={cn(editRowClassName, "items-center")}>
+    <Row className={cn(editRowClassName, "items-center")}>
       <EditRowIcon icon={Icon} />
-      <p className="min-w-0 flex-1 text-sm text-muted-foreground">{label}</p>
-      <div className="flex shrink-0 items-center gap-1">{children}</div>
-    </div>
+      <span className="estimate-mobile-position-label min-w-0 flex-1 text-sm text-muted-foreground">
+        {label}
+      </span>
+      <span className="flex shrink-0 items-center gap-1">{children}</span>
+    </Row>
   );
 }
 
@@ -349,7 +363,11 @@ export function EstimateMobilePositionSheet({
             </ValueEditRow>
           ) : null}
 
-          <ValueEditRow icon={Coins} label={t("editor.columns.unitPrice")}>
+          <ValueEditRow
+            icon={Coins}
+            label={t("editor.columns.unitPrice")}
+            editable={!advancedMode}
+          >
             {advancedMode ? (
               <span className="text-sm font-medium tabular-nums text-foreground">
                 {formatEstimateCurrency(effectiveDraft.unitPrice, currency, locale)}
