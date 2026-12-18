@@ -660,13 +660,24 @@ export async function reorderItems(
     return [];
   }
 
-  // An item may only move into a section of this version, never into another workspace.
+  // The ids come from the client. Every item, and every section it moves into, must belong
+  // to this version; otherwise nothing is written. Soft-deleted rows still count, so a row
+  // deleted in another tab does not fail the whole reorder.
   const targetSectionIds = [...new Set(persisted.map((item) => item.sectionId))];
-  const ownedSectionCount = await prisma.estimateSection.count({
-    where: { id: { in: targetSectionIds }, versionId, workspaceId },
-  });
+  const itemIds = [...new Set(persisted.map((item) => item.id))];
+  const [ownedSectionCount, ownedItemCount] = await Promise.all([
+    prisma.estimateSection.count({
+      where: { id: { in: targetSectionIds }, versionId, workspaceId },
+    }),
+    prisma.estimateLineItem.count({
+      where: { id: { in: itemIds }, workspaceId, section: { versionId, workspaceId } },
+    }),
+  ]);
   if (ownedSectionCount !== targetSectionIds.length) {
     throw new PermissionError("Section not found.");
+  }
+  if (ownedItemCount !== itemIds.length) {
+    throw new PermissionError("Line item not found.");
   }
 
   return prisma.$transaction(
