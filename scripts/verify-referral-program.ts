@@ -50,8 +50,8 @@ const progress = nextTierProgress(2);
 assert(progress.currentTier === "BRONZE" && progress.nextTier === "SILVER", "Bronze → Silver progress");
 
 console.log("Claim window:");
-const createdAt = new Date("2026-06-01T00:00:00.000Z");
-assert(isWithinClaimWindow(createdAt, false), "within 30 days before payment");
+const tenDaysAgo = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000);
+assert(isWithinClaimWindow(tenDaysAgo, false), "within 30 days before payment");
 assert(isWithinClaimWindow(new Date("2025-01-01"), false) === false, "outside 30 days");
 assert(isWithinClaimWindow(new Date("2025-01-01"), true), "paid always within window");
 

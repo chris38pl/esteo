@@ -50,15 +50,16 @@ const conservativeBlock = formatEstimateTemplateBlock(
 assert.match(conservativeBlock, /standardową wycenę/);
 assert.match(conservativeBlock, /Zachowaj większość pozycji z cenami/);
 
-const templateParse = estimateTemplateInputSchema.safeParse({
-  name: "Test",
-  sections: [
-    {
-      title: "Sekcja",
-      items: [{ name: "Pozycja", unit: "m²" }],
-    },
-  ],
-});
-assert.equal(templateParse.success, false);
+function parsesTemplateItem(item: Record<string, unknown>): boolean {
+  return estimateTemplateInputSchema.safeParse({
+    name: "Test",
+    sections: [{ title: "Sekcja", items: [item] }],
+  }).success;
+}
+// The price is optional since a3c26b0; a price that is not a number is still refused.
+assert.equal(parsesTemplateItem({ name: "Pozycja", unit: "m²" }), true);
+assert.equal(parsesTemplateItem({ name: "Pozycja", unit: "m²", unitPrice: "450" }), true);
+assert.equal(parsesTemplateItem({ name: "Pozycja", unit: "m²", unitPrice: "dużo" }), false);
+assert.equal(parsesTemplateItem({ name: "", unit: "m²" }), false);
 
 console.log("Configuration formatter verification passed.");

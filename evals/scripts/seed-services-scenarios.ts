@@ -79,7 +79,7 @@ function businessScenario(
       voiceIntake: opts.voiceIntake ?? null,
       referenceEstimate: opts.referenceEstimate,
       expectations: {
-        mustHave: opts.mustHave.map((entry) =>
+        mustHave: (opts.mustHave ?? []).map((entry) =>
           typeof entry === "string"
             ? { term: entry, scope: "any_item" as const }
             : { term: entry.term, scope: entry.scope ?? ("any_item" as const) },

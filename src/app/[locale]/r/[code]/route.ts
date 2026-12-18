@@ -8,6 +8,7 @@ import {
 } from "@/features/referrals/server/user-referral-profile-service";
 import { isLocale, type Locale } from "@/lib/locale";
 
+// i18n-ignore-file: the page below only holds the brand name and an already translated message.
 function referralErrorHtml(message: string): string {
   return `<!DOCTYPE html>
 <html lang="pl">
