@@ -1,6 +1,7 @@
 import { WorkspaceIndustry } from "@prisma/client";
 
 import { buildEstimatePdfViewModel, type EstimatePdfViewModel } from "@/pdf/lib/build-pdf-view-model";
+import type { EstimateDiscount } from "@/features/estimates/lib/estimate-discount";
 import type { Locale } from "@/lib/locale";
 
 /** Simple placeholder logo (blue cube) for admin HTML preview. */
@@ -12,6 +13,7 @@ export type EstimatePdfPreviewFixtureOptions = {
   showWatermark?: boolean;
   primaryColor?: string;
   accentColor?: string;
+  discount?: EstimateDiscount | null;
 };
 
 type PreviewLineItemInput = {
@@ -458,6 +460,7 @@ export function createEstimatePdfPreviewFixture(
     brandingAccentColor: options.accentColor ?? "#dbeafe",
     versionNumber: 1,
     marginPercent: 0,
+    discount: options.discount,
     sections: buildPreviewSections(locale),
     userPlan: options.showWatermark ? "FREE" : "PRO",
     issueDate: new Date("2026-06-09"),

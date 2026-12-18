@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 
 import { WorkspaceIndustry } from "@prisma/client";
 
+import { buildEstimatePdfHtml } from "../templates/estimate-pdf-template";
 import { buildEstimatePdfViewModel } from "./build-pdf-view-model";
 
 const baseInput = {
@@ -122,5 +123,28 @@ assert.equal(
   "SERVICE LOCATION",
   "OTHER industry should use service location section label in EN",
 );
+
+const digits = (value: string) => value.replace(/[^\d,.-]/g, "");
+
+assert.equal(otherModel.totals.discount, null, "no discount: nothing about it in the PDF");
+assert.equal(digits(otherModel.totals.gross), "123,00", "no discount: full price");
+
+const discountedModel = buildEstimatePdfViewModel({
+  ...baseInput,
+  discount: { type: "PERCENT", value: 10 },
+  workspaceIndustry: WorkspaceIndustry.OTHER,
+  requestAddress: {},
+});
+assert.equal(discountedModel.totals.discount?.label, "Rabat 10%");
+assert.equal(digits(discountedModel.totals.discount?.grossBeforeDiscount ?? ""), "123,00");
+assert.equal(digits(discountedModel.totals.discount?.amount ?? ""), "-12,30");
+assert.equal(digits(discountedModel.totals.net), "90,00", "net after the discount");
+assert.equal(digits(discountedModel.totals.vat), "20,70", "VAT after the discount");
+assert.equal(digits(discountedModel.totals.gross), "110,70", "gross after the discount");
+assert.equal(digits(discountedModel.sections[0].sectionNet), "100,00", "items keep their own prices");
+
+const discountedHtml = buildEstimatePdfHtml(discountedModel);
+assert.ok(discountedHtml.includes("Wartość brutto przed rabatem"), "the template prints it");
+assert.ok(!buildEstimatePdfHtml(otherModel).includes("przed rabatem"), "and only when there is one");
 
 console.log("build-pdf-view-model tests passed");

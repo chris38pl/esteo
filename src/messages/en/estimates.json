@@ -432,6 +432,8 @@
         "version_modified": "Version modified",
         "version_modified_price_list": "Version modified (price list import)",
         "margin_changed": "Margin changed from {oldMargin}% to {newMargin}%",
+        "discount_set": "Discount set to {value}",
+        "discount_removed": "Discount removed",
         "ai_generated": "AI generated estimate draft",
         "ai_modified": "AI suggestions applied",
         "imported_from_price_list": "Imported from price list",
@@ -771,6 +773,30 @@
     "net": "Net total",
     "vat": "VAT",
     "gross": "Gross total"
+  },
+  "discount": {
+    "menu": "Discount…",
+    "add": "+ Discount",
+    "edit": "Edit discount",
+    "title": "Estimate discount",
+    "description": "Lowers the price of the whole estimate. The customer sees it in the PDF and the email, and installments are based on the price after the discount.",
+    "typeLabel": "Discount type",
+    "type": {
+      "PERCENT": "Percent",
+      "AMOUNT": "Amount"
+    },
+    "valueLabel": {
+      "PERCENT": "Percent off",
+      "AMOUNT": "Discount amount (gross)"
+    },
+    "aboveTotal": "The discount is larger than the estimate, so the price will be 0.",
+    "label": "Discount",
+    "labelPercent": "Discount {percent}",
+    "grossBefore": "Gross before discount",
+    "grossAfter": "Gross after discount",
+    "remove": "Remove discount",
+    "cancel": "Cancel",
+    "apply": "Apply"
   },
   "profitability": {
     "title": "Profitability",

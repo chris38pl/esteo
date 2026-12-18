@@ -15,6 +15,11 @@ import {
   appendAiMessage,
 } from "@/features/estimates/server/ai-messages-repository";
 import { buildAgentEditInputs } from "@/features/estimates/lib/build-agent-edit-guidance";
+import {
+  discountFromColumns,
+  isSameDiscount,
+  normalizeDiscount,
+} from "@/features/estimates/lib/estimate-discount";
 import { syncVersionTotals } from "@/features/estimates/lib/sync-version-totals";
 import type {
   EstimateVersionSnapshot,
@@ -357,6 +362,7 @@ function versionTreeToSnapshot(
 ): EstimateVersionSnapshot {
   return {
     marginPercent: Number(version.marginPercent),
+    discount: discountFromColumns(version),
     sections: version.sections.map((s) => ({
       id: s.id,
       title: s.title,
@@ -566,7 +572,7 @@ export async function autoSaveVersion(input: {
   expectedUpdatedAt: Date;
 }): Promise<AutoSaveResult> {
   // autoSave reads the version once and returns the values from before the save
-  // (margin, estimate, number) that the margin log below needs.
+  // (margin, discount, estimate, number) that the logs below need.
   serverPerfStart("autoSaveAction.autoSaveVersion.autoSave");
   const { before: current, ...result } = await autoSave({
     versionId: input.versionId,
@@ -597,6 +603,29 @@ export async function autoSaveVersion(input: {
       },
     });
     serverPerfEnd("autoSaveAction.autoSaveVersion.logMarginActivity");
+  }
+
+  if (
+    current &&
+    !result.conflict &&
+    input.data.discount !== undefined &&
+    !isSameDiscount(current.discount, input.data.discount)
+  ) {
+    const discount = normalizeDiscount(input.data.discount);
+    await logEstimateActivity({
+      estimateId: current.estimateId,
+      workspaceId: input.workspaceId,
+      actorType: "USER",
+      actorUserId: input.userId,
+      category: "FINANCIAL",
+      action: discount
+        ? ESTIMATE_ACTIVITY_ACTIONS.discount_set
+        : ESTIMATE_ACTIVITY_ACTIONS.discount_removed,
+      metadata: {
+        versionNumber: current.versionNumber,
+        ...(discount ? { discountType: discount.type, discountValue: discount.value } : {}),
+      },
+    });
   }
 
   return result;

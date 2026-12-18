@@ -11,6 +11,9 @@ import { buildEstimateEmailSubject } from "@/emails/build-estimate-email-subject
 import { EstimateSendEmail } from "@/emails/estimate-send-email";
 import { ESTIMATE_ACTIVITY_ACTIONS, logEstimateActivity } from "@/features/estimates/server/activity-log";
 import { findEstimatePdfByVersionId } from "@/features/estimates/server/estimate-pdf-repository";
+import { calculateEstimate } from "@/features/estimates/lib/calculate-estimate";
+import { buildDiscountDocumentSummary } from "@/features/estimates/lib/discount-document-summary";
+import { discountFromColumns } from "@/features/estimates/lib/estimate-discount";
 import { buildEstimatePdfDisplayFileName } from "@/features/estimates/lib/estimate-pdf-filename";
 import { generateAndStoreEstimatePdf } from "@/features/estimates/server/generate-and-store-estimate-pdf";
 import type { Locale } from "@/lib/locale";
@@ -66,10 +69,22 @@ export async function processEstimateSendAttempt(
           workspaceId: true,
           versionNumber: true,
           status: true,
+          discountType: true,
+          discountValue: true,
+          sections: {
+            where: { deletedAt: null },
+            select: {
+              lineItems: {
+                where: { deletedAt: null },
+                select: { quantity: true, unitPrice: true, vatRate: true },
+              },
+            },
+          },
           estimate: {
             select: {
               id: true,
               title: true,
+              currency: true,
               estimateRequest: {
                 select: {
                   requestNumber: true,
@@ -141,6 +156,7 @@ export async function processEstimateSendAttempt(
 
     await updateSendTransportStatus(sendId, "SENDING");
 
+    const discount = discountFromColumns(send.version);
     const html = await render(
       EstimateSendEmail({
         estimateName,
@@ -149,6 +165,22 @@ export async function processEstimateSendAttempt(
         estimateNumber: send.version.estimate.estimateRequest?.requestNumber,
         generatedAt: generatedAtLabel,
         message: customerMessage,
+        discount: buildDiscountDocumentSummary({
+          calc: calculateEstimate(
+            send.version.sections.flatMap((section) =>
+              section.lineItems.map((item) => ({
+                quantity: Number(item.quantity),
+                unitPrice: Number(item.unitPrice),
+                vatRate: Number(item.vatRate),
+              })),
+            ),
+            0,
+            discount,
+          ),
+          discount,
+          currency: send.version.estimate.currency,
+          locale: "pl", // the email itself is written in Polish
+        }),
       }),
     );
 

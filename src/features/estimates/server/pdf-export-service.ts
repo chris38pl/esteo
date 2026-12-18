@@ -13,6 +13,7 @@ import type { EstimatePdfViewModel } from "@/pdf/lib/build-pdf-view-model";
 import { PDF_TEMPLATE_REVISION } from "@/pdf/lib/pdf-template-revision";
 import { resolvePdfLogoDataUri } from "@/pdf/lib/resolve-pdf-logo-data-uri";
 import { renderEstimatePdfBuffer } from "@/pdf/server/render-estimate-pdf";
+import { discountFromColumns } from "@/features/estimates/lib/estimate-discount";
 import { needsEstimatePdfStorageHeal } from "@/features/estimates/server/pdf-storage-service";
 import { workspaceBrandingSchema } from "@/features/workspaces/schemas/branding";
 import type { Locale } from "@/lib/locale";
@@ -116,6 +117,7 @@ export async function loadEstimatePdfGenerationContext(input: {
     brandingAccentColor: branding?.accentColor ?? null,
     versionNumber: versionTree.versionNumber,
     marginPercent: Number(versionTree.marginPercent),
+    discount: discountFromColumns(versionTree),
     sections: versionTree.sections.map((section) => ({
       title: section.title,
       sortOrder: section.sortOrder,

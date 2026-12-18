@@ -50,6 +50,7 @@ function contentKey(item: ItemFingerprint): string {
 export function versionTreeToSnapshot(tree: VersionTreeClient): EstimateVersionSnapshot {
   return {
     marginPercent: tree.marginPercent,
+    discount: tree.discount,
     sections: tree.sections.map((section) => ({
       id: section.id,
       title: section.title,

@@ -7,6 +7,8 @@ export const ESTIMATE_ACTIVITY_ACTIONS = {
   version_unarchived: "version_unarchived",
   version_modified: "version_modified",
   margin_changed: "margin_changed",
+  discount_set: "discount_set",
+  discount_removed: "discount_removed",
   ai_generated: "ai_generated",
   ai_modified: "ai_modified",
   imported_from_price_list: "imported_from_price_list",
@@ -38,6 +40,8 @@ export type ActivityMetadata = {
   versionNumber?: number;
   oldMargin?: number;
   newMargin?: number;
+  discountType?: "PERCENT" | "AMOUNT";
+  discountValue?: number;
   source?: "manual" | "public_request" | "request_conversion" | "ai" | "price_list";
   installmentId?: string;
   installmentName?: string;

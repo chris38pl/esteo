@@ -150,6 +150,11 @@ enum IndustryFieldValueType {
   SELECT
 }
 
+enum EstimateDiscountType {
+  PERCENT
+  AMOUNT
+}
+
 enum EstimateVersionStatus {
   DRAFT
   SENT
@@ -1276,6 +1281,11 @@ model EstimateVersion {
   rejectedAt        DateTime?
   rejectedByUserId  String?
   marginPercent     Decimal               @default(0)
+  /// Discount on the whole version; both fields are null when there is none.
+  discountType      EstimateDiscountType?
+  /// PERCENT: 0-100. AMOUNT: money off the gross total.
+  discountValue     Decimal?              @db.Decimal(12, 2)
+  /// What the customer pays: after the discount.
   totalNet          Decimal               @default(0)
   totalGross        Decimal               @default(0)
   createdByUserId   String?

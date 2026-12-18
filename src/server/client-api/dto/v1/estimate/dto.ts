@@ -45,6 +45,8 @@ export const estimateVersionTreeSchema = z.object({
   versionNumber: z.number(),
   status: estimateVersionStatusSchema,
   marginPercent: z.number(),
+  /** Discount on the whole version. AMOUNT is off the gross total. Totals are after it. */
+  discount: z.object({ type: z.enum(["PERCENT", "AMOUNT"]), value: z.number() }).nullable(),
   sections: z.array(sectionSchema),
 });
 

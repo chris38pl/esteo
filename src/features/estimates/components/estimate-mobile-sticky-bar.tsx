@@ -8,6 +8,7 @@ import type { EstimateVersionStatus } from "@prisma/client";
 
 import { Button } from "@/components/ui/button";
 import { calculateEstimate, type LineItemCalcInput } from "@/features/estimates/lib/calculate-estimate";
+import type { EstimateDiscount } from "@/features/estimates/lib/estimate-discount";
 import { estimateMobileStickyBarClass } from "@/features/estimates/lib/estimate-layout-config";
 import { estimatePrimaryButtonClassName } from "./estimate-action-button-styles";
 import type { Locale } from "@/lib/locale";
@@ -15,6 +16,7 @@ import { cn } from "@/lib/utils";
 
 interface EstimateMobileStickyBarProps {
   items: LineItemCalcInput[];
+  discount: EstimateDiscount | null;
   currency: string;
   locale: Locale;
   versionStatus: EstimateVersionStatus;
@@ -40,6 +42,7 @@ function formatCurrency(value: number, currency: string, locale: string): string
 
 export function EstimateMobileStickyBar({
   items,
+  discount,
   currency,
   locale,
   versionStatus,
@@ -51,7 +54,7 @@ export function EstimateMobileStickyBar({
 }: EstimateMobileStickyBarProps) {
   const t = useTranslations("estimates");
   const [mounted, setMounted] = useState(false);
-  const calc = calculateEstimate(items, 0);
+  const calc = calculateEstimate(items, 0, discount);
   const canSend = versionStatus === "DRAFT" && !isSending;
 
   useEffect(() => {
@@ -72,7 +75,9 @@ export function EstimateMobileStickyBar({
       }}
     >
       <div className="min-w-0">
-        <p className="text-xs text-muted-foreground">{t("summary.gross")}</p>
+        <p className="text-xs text-muted-foreground">
+          {discount ? t("discount.grossAfter") : t("summary.gross")}
+        </p>
         <p className="truncate text-lg font-semibold tabular-nums text-primary">
           {formatCurrency(calc.totalGross, currency, locale)}
         </p>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Maximize2, Minimize2, Percent, Receipt, Settings } from "lucide-react";
+import { BadgePercent, Maximize2, Minimize2, Percent, Receipt, Settings } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { DecimalInput } from "@/components/ui/decimal-input";
@@ -34,6 +34,8 @@ interface EstimateToolsMenuProps {
   triggerButtonClassName?: string;
   /** Sets one VAT rate (a fraction) on every item of the version. */
   onSetVatForAll?: (vatRate: number) => void;
+  /** Opens the discount dialog; it stays reachable here when the summary card is hidden. */
+  onEditDiscount?: () => void;
 }
 
 const menuMarginInputClassName =
@@ -53,6 +55,7 @@ export function EstimateToolsMenu({
   showTopPanelToggle = true,
   triggerButtonClassName,
   onSetVatForAll,
+  onEditDiscount,
 }: EstimateToolsMenuProps) {
   const t = useTranslations("estimates");
   const tTopPanel = useTranslations("estimates.editor.topPanel");
@@ -145,6 +148,13 @@ export function EstimateToolsMenu({
               ))}
             </DropdownMenuSubContent>
           </DropdownMenuSub>
+        ) : null}
+
+        {onEditDiscount ? (
+          <DropdownMenuItem onSelect={onEditDiscount} className="gap-2">
+            <BadgePercent className="size-4 text-muted-foreground" />
+            {t("discount.menu")}
+          </DropdownMenuItem>
         ) : null}
 
         {showTopPanelToggle && onToggleTopPanel ? (

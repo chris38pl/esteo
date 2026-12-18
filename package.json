@@ -59,6 +59,7 @@
     "test:payments-csv": "tsx src/features/payments/lib/payments-csv.test.ts",
     "test:apply-installment-updates": "tsx src/features/payments/lib/apply-installment-updates.test.ts",
     "test:dominant-vat-rate": "tsx src/features/estimates/lib/dominant-vat-rate.test.ts",
+    "test:estimate-discount": "tsx src/features/estimates/lib/estimate-discount.test.ts && tsx src/pdf/lib/build-pdf-view-model.test.ts",
     "test:estimate-title-schema": "tsx src/lib/schemas/prisma-id.test.ts && tsx src/features/estimates/schemas/estimate-title.test.ts",
     "test:estimate-authorization": "tsx --conditions=react-server src/features/estimates/server/estimate-actions-authorization.test.ts",
     "test:client-api": "tsx src/server/client-api/dto/v1/contract.test.ts",

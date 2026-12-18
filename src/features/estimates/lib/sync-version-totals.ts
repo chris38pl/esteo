@@ -2,6 +2,10 @@ import type { Prisma } from "@prisma/client";
 
 import { prisma } from "@/db/client";
 import { calculateEstimate } from "@/features/estimates/lib/calculate-estimate";
+import {
+  discountFromColumns,
+  type EstimateDiscount,
+} from "@/features/estimates/lib/estimate-discount";
 
 type TxClient = Prisma.TransactionClient;
 
@@ -15,6 +19,7 @@ type AutosaveSectionsPayload = Array<{
 
 export async function syncVersionTotalsFromPayload(
   sections: AutosaveSectionsPayload,
+  discount: EstimateDiscount | null,
   versionId: string,
   tx?: TxClient,
 ): Promise<{ totalNet: number; totalGross: number }> {
@@ -26,7 +31,7 @@ export async function syncVersionTotalsFromPayload(
     })),
   );
 
-  const { totalNet, totalGross } = calculateEstimate(items, 0);
+  const { totalNet, totalGross } = calculateEstimate(items, 0, discount);
   const client = tx ?? prisma;
 
   await client.$executeRaw`
@@ -47,17 +52,23 @@ export async function syncVersionTotals(
 
   // Live items in live sections of this version, in one query. Reading the version
   // with its sections and items took three, one per level.
-  const lineItems = await client.estimateLineItem.findMany({
-    where: {
-      deletedAt: null,
-      section: {
-        versionId,
+  const [lineItems, version] = await Promise.all([
+    client.estimateLineItem.findMany({
+      where: {
         deletedAt: null,
-        version: { workspaceId },
+        section: {
+          versionId,
+          deletedAt: null,
+          version: { workspaceId },
+        },
       },
-    },
-    select: { quantity: true, unitPrice: true, vatRate: true },
-  });
+      select: { quantity: true, unitPrice: true, vatRate: true },
+    }),
+    client.estimateVersion.findFirst({
+      where: { id: versionId, workspaceId },
+      select: { discountType: true, discountValue: true },
+    }),
+  ]);
 
   const items = lineItems.map((lineItem) => ({
     quantity: Number(lineItem.quantity),
@@ -65,7 +76,11 @@ export async function syncVersionTotals(
     vatRate: Number(lineItem.vatRate),
   }));
 
-  const { totalNet, totalGross } = calculateEstimate(items, 0);
+  const { totalNet, totalGross } = calculateEstimate(
+    items,
+    0,
+    version ? discountFromColumns(version) : null,
+  );
 
   // The workspace condition keeps the old rule: a version outside the workspace is
   // never written (it used to return early when the version was not found).

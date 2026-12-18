@@ -181,6 +181,8 @@ export function buildEstimatePdfHtml(
           totalNet: "Wartość netto",
           totalVat: "VAT",
           totalGross: "Wartość brutto",
+          grossBeforeDiscount: "Wartość brutto przed rabatem",
+          discountIncluded: "Cena po rabacie",
           footerThanks: "Dziękujemy za zaufanie!",
           taxId: "NIP",
           email: "E-mail",
@@ -224,6 +226,8 @@ export function buildEstimatePdfHtml(
           totalNet: "Net value",
           totalVat: "VAT",
           totalGross: "Gross value",
+          grossBeforeDiscount: "Gross value before discount",
+          discountIncluded: "Price after discount",
           footerThanks: "Thank you for your trust!",
           taxId: "Tax ID",
           email: "Email",
@@ -401,6 +405,11 @@ export function buildEstimatePdfHtml(
         ${summaryMetric(pdfSummaryGrossIcon(), labels.gross, model.totals.gross, { highlight: true })}
         ${summaryMetric(pdfSummaryLeadTimeIcon(), labels.leadTime, model.leadTimeLabel)}
       </div>
+      ${
+        model.totals.discount
+          ? `<div class="summary-discount">${escapeHtml(labels.discountIncluded)}. ${escapeHtml(model.totals.discount.label)}: <strong>${escapeHtml(model.totals.discount.amount)}</strong></div>`
+          : ""
+      }
     </section>
 
     <table class="items-table">
@@ -424,6 +433,18 @@ export function buildEstimatePdfHtml(
       </div>
       <div class="footer-totals">
         <div class="footer-totals-body">
+          ${
+            model.totals.discount
+              ? `<div class="footer-total-row">
+            <span>${escapeHtml(labels.grossBeforeDiscount)}</span>
+            <span>${escapeHtml(model.totals.discount.grossBeforeDiscount)}</span>
+          </div>
+          <div class="footer-total-row">
+            <span>${escapeHtml(model.totals.discount.label)}</span>
+            <span>${escapeHtml(model.totals.discount.amount)}</span>
+          </div>`
+              : ""
+          }
           <div class="footer-total-row">
             <span>${escapeHtml(labels.totalNet)}</span>
             <span>${escapeHtml(model.totals.net)}</span>

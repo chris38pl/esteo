@@ -4,6 +4,7 @@ import type { EstimateVersionSnapshot } from "@/features/estimates/lib/estimate-
 function cloneSnapshot(snapshot: EstimateVersionSnapshot): EstimateVersionSnapshot {
   return {
     marginPercent: snapshot.marginPercent,
+    discount: snapshot.discount,
     sections: snapshot.sections.map((section) => ({
       ...section,
       items: section.items.map((item) => ({ ...item })),

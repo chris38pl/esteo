@@ -432,6 +432,8 @@
         "version_modified": "Wersja została zmodyfikowana",
         "version_modified_price_list": "Wersja zmodyfikowana (import z cennika)",
         "margin_changed": "Zmieniono marżę z {oldMargin}% na {newMargin}%",
+        "discount_set": "Ustawiono rabat {value}",
+        "discount_removed": "Usunięto rabat",
         "ai_generated": "AI wygenerowało szkic wyceny",
         "ai_modified": "Zastosowano sugestie AI",
         "imported_from_price_list": "Import z cennika",
@@ -771,6 +773,30 @@
     "net": "Suma netto",
     "vat": "VAT",
     "gross": "Suma brutto"
+  },
+  "discount": {
+    "menu": "Rabat…",
+    "add": "+ Rabat",
+    "edit": "Zmień rabat",
+    "title": "Rabat na wycenie",
+    "description": "Obniża cenę całej wyceny. Klient zobaczy go w PDF i w e-mailu, a raty liczą się od ceny po rabacie.",
+    "typeLabel": "Rodzaj rabatu",
+    "type": {
+      "PERCENT": "Procent",
+      "AMOUNT": "Kwota"
+    },
+    "valueLabel": {
+      "PERCENT": "Ile procent",
+      "AMOUNT": "Kwota rabatu (brutto)"
+    },
+    "aboveTotal": "Rabat jest większy niż wartość wyceny, więc cena wyniesie 0.",
+    "label": "Rabat",
+    "labelPercent": "Rabat {percent}",
+    "grossBefore": "Brutto przed rabatem",
+    "grossAfter": "Brutto po rabacie",
+    "remove": "Usuń rabat",
+    "cancel": "Anuluj",
+    "apply": "Zastosuj"
   },
   "profitability": {
     "title": "Rentowność",

@@ -110,6 +110,7 @@ const estimateDetailInput: EstimateDetailInput = {
     versionNumber: 1,
     status: "SENT",
     marginPercent: 10,
+    discount: { type: "PERCENT", value: 5 },
     sections: [
       {
         id: "s1",

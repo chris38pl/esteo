@@ -1,4 +1,5 @@
 import type { EstimateAgentPatch } from "@/ai/schemas/estimate-agent-patch";
+import type { EstimateDiscount } from "@/features/estimates/lib/estimate-discount";
 
 export type EditIntent =
   | "budget_target"
@@ -31,6 +32,7 @@ export const DEFAULT_EDIT_CONSTRAINTS: EditConstraints = {
 
 export type EstimateVersionSnapshot = {
   marginPercent: number;
+  discount?: EstimateDiscount | null;
   sections: Array<{
     id: string;
     title: string;
@@ -51,9 +53,12 @@ export type EstimateAgentContext = {
   currency: string;
   summary: {
     marginPercent: number;
+    /** Totals after the discount: what the customer pays. */
     totalNet: number;
     totalVat: number;
     totalGross: number;
+    /** Present only when the version has a discount. */
+    discount?: { type: EstimateDiscount["type"]; value: number; grossTakenOff: number };
     costBasis: number;
     profit: number;
     lineItemCount: number;

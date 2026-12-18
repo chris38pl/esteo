@@ -1,5 +1,7 @@
 import { Body, Container, Head, Html, Preview, Section, Text } from "react-email";
 
+import type { DiscountDocumentSummary } from "@/features/estimates/lib/discount-document-summary";
+
 export type EstimateSendEmailProps = {
   estimateName: string;
   customerName?: string | null;
@@ -8,6 +10,8 @@ export type EstimateSendEmailProps = {
   generatedAt: string;
   /** The contractor's own words, shown under the greeting as written (line breaks kept). */
   message?: string | null;
+  /** Set only when the version has a discount; without one the email shows no prices. */
+  discount?: DiscountDocumentSummary | null;
 };
 
 export function EstimateSendEmail({
@@ -17,6 +21,7 @@ export function EstimateSendEmail({
   estimateNumber,
   generatedAt,
   message,
+  discount,
 }: EstimateSendEmailProps) {
   const greetingName = customerName?.trim() ? customerName.trim() : "";
   const messageLines = message?.trim() ? message.trim().split(/\r?\n/) : [];
@@ -50,6 +55,15 @@ export function EstimateSendEmail({
               </Text>
             ) : null}
             <Text style={paragraph}>Data wygenerowania: {generatedAt}</Text>
+            {discount ? (
+              <Text style={paragraph}>
+                Cena przed rabatem: {discount.grossBeforeDiscount} brutto
+                <br />
+                {discount.label}: {discount.amount}
+                <br />
+                Cena po rabacie: <strong>{discount.totalGross} brutto</strong>
+              </Text>
+            ) : null}
             <Text style={paragraph}>
               W załączeniu przesyłamy dokument PDF z pełną treścią wyceny.
             </Text>

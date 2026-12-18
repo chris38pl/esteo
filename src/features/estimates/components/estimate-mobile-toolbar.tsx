@@ -23,6 +23,7 @@ interface EstimateMobileToolbarProps {
   onClearFilter: () => void;
   readOnly?: boolean;
   onSetVatForAll?: (vatRate: number) => void;
+  onEditDiscount?: () => void;
 }
 
 export function EstimateMobileToolbar({
@@ -41,6 +42,7 @@ export function EstimateMobileToolbar({
   onClearFilter,
   readOnly = false,
   onSetVatForAll,
+  onEditDiscount,
 }: EstimateMobileToolbarProps) {
   return (
     <div
@@ -70,6 +72,7 @@ export function EstimateMobileToolbar({
             onMarginChange={onMarginChange}
             onMarginBlur={onMarginBlur}
             onSetVatForAll={onSetVatForAll}
+            onEditDiscount={onEditDiscount}
             topPanelHidden={topPanelHidden}
             onToggleTopPanel={onToggleTopPanel}
           />

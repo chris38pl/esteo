@@ -19,12 +19,14 @@ import {
   applyMarginToSections,
   versionTreeToSections,
 } from "@/features/estimates/lib/estimate-editor-sections";
+import type { EstimateDiscount } from "@/features/estimates/lib/estimate-discount";
 import type {
   EstimateForEditorClient,
   VersionTreeClient,
 } from "@/features/estimates/lib/serialize-estimate";
 import type { Locale } from "@/lib/locale";
 import type { SectionData } from "./estimate-items-table";
+import { EstimateDiscountDialog } from "./estimate-discount-dialog";
 import { EstimateHeader } from "./estimate-header";
 import { EstimatePdfPreviewDialog } from "./estimate-pdf-preview-dialog";
 import { EstimateMobileStickyBar } from "./estimate-mobile-sticky-bar";
@@ -190,6 +192,11 @@ export function EstimateEditor({
   const [marginPercent, setMarginPercent] = useState<number>(versionTree?.marginPercent ?? 0);
   const marginPercentRef = useRef(marginPercent);
   marginPercentRef.current = marginPercent;
+  const [discount, setDiscount] = useState<EstimateDiscount | null>(versionTree?.discount ?? null);
+  /** Written together with the state, so a save started in the same tick sees the new value. */
+  const discountRef = useRef(discount);
+  const [discountDialogOpen, setDiscountDialogOpen] = useState(false);
+  const openDiscountDialog = useCallback(() => setDiscountDialogOpen(true), []);
   const [versionUpdatedAt, setVersionUpdatedAt] = useState(
     versionTree?.updatedAt ?? new Date().toISOString(),
   );
@@ -352,6 +359,7 @@ export function EstimateEditor({
     const { sections: sectionsPayload } = sectionsToAutoSaveData(sectionsRef.current);
     const payload = {
       marginPercent: marginPercentRef.current,
+      discount: discountRef.current,
       sections: sectionsPayload,
     };
     devTimeEnd("buildAutosavePayload");
@@ -485,6 +493,9 @@ export function EstimateEditor({
     const nextMargin = tree?.marginPercent ?? 0;
     marginPercentRef.current = nextMargin;
     setMarginPercent(nextMargin);
+    const nextDiscount = tree?.discount ?? null;
+    discountRef.current = nextDiscount;
+    setDiscount(nextDiscount);
     if (tree?.updatedAt) {
       setVersionUpdatedAt(tree.updatedAt);
     }
@@ -651,6 +662,18 @@ export function EstimateEditor({
     [advancedMode, activeVersionId, isVersionReadOnly, autosaveOnBlur, commitSections, markDirty, buildAutosavePayload],
   );
 
+  const handleDiscountChange = useCallback(
+    (next: EstimateDiscount | null) => {
+      if (isVersionReadOnly) return;
+      discountRef.current = next;
+      setDiscount(next);
+      markDirty();
+      markActivityStale();
+      triggerSave();
+    },
+    [isVersionReadOnly, markActivityStale, markDirty, triggerSave],
+  );
+
   const allItems: LineItemCalcInput[] = sections.flatMap((s) =>
     s.items.map((li) => ({
       quantity: li.quantity,
@@ -659,7 +682,7 @@ export function EstimateEditor({
     })),
   );
 
-  const customerTotalGross = calculateEstimate(allItems, marginPercent).totalGross;
+  const customerTotalGross = calculateEstimate(allItems, marginPercent, discount).totalGross;
   const paymentSummary = computePaymentSummary(customerTotalGross, paymentInstallments);
   // Same rule as the receivables list: no overdue alarm for a draft nobody has seen.
   const overduePaymentsCount = isEstimateReceivable({
@@ -817,6 +840,8 @@ export function EstimateEditor({
                 <EstimateRightRail
                   className="h-full w-full min-w-0"
                   items={allItems}
+                  discount={discount}
+                  onEditDiscount={openDiscountDialog}
                   marginPercent={marginPercent}
                   onMarginChange={handleMarginChange}
                   onMarginBlur={handleMarginBlur}
@@ -943,6 +968,8 @@ export function EstimateEditor({
                   <EstimateItemsView
                     sections={sections}
                     currency={estimate.currency}
+                    discount={discount}
+                    onEditDiscount={openDiscountDialog}
                     advancedMode={advancedMode}
                     marginPercent={marginPercent}
                     tableSearchQuery={tableSearchQuery}
@@ -1026,6 +1053,7 @@ export function EstimateEditor({
       {!isGenerating ? (
         <EstimateMobileStickyBar
           items={allItems}
+          discount={discount}
           currency={estimate.currency}
           locale={locale}
           versionStatus={versionStatus}
@@ -1038,6 +1066,17 @@ export function EstimateEditor({
               : undefined
           }
           aiOpen={showAiPanel}
+        />
+      ) : null}
+
+      {!isGenerating && !isVersionReadOnly ? (
+        <EstimateDiscountDialog
+          open={discountDialogOpen}
+          onOpenChange={setDiscountDialogOpen}
+          discount={discount}
+          items={allItems}
+          currency={estimate.currency}
+          onApply={handleDiscountChange}
         />
       ) : null}
 

@@ -3,6 +3,11 @@ import { Prisma, type EstimateVersionStatus } from "@prisma/client";
 
 import { prisma } from "@/db/client";
 import { DEFAULT_VAT_RATE } from "@/features/estimates/lib/dominant-vat-rate";
+import {
+  discountFromColumns,
+  discountToColumns,
+  type EstimateDiscount,
+} from "@/features/estimates/lib/estimate-discount";
 import { isPersistedEntityId } from "@/features/estimates/lib/persisted-entity-id";
 import { serverPerfEnd, serverPerfStart } from "@/features/estimates/lib/server-perf";
 import { syncVersionTotals, syncVersionTotalsFromPayload } from "@/features/estimates/lib/sync-version-totals";
@@ -69,6 +74,8 @@ export type RevisionSnapshot = {
     }>;
   }>;
   marginPercent: number;
+  /** Missing in snapshots saved before discounts existed. */
+  discount?: EstimateDiscount | null;
 };
 
 /**
@@ -306,6 +313,8 @@ export async function createVersionCopy(input: {
         versionNumber: input.newVersionNumber,
         status: "DRAFT",
         marginPercent: source.marginPercent,
+        discountType: source.discountType,
+        discountValue: source.discountValue,
         createdByUserId: input.userId,
       },
     });
@@ -789,6 +798,7 @@ export async function saveRevision(input: {
 
   const snapshot: RevisionSnapshot = {
     marginPercent: Number(version.marginPercent),
+    discount: discountFromColumns(version),
     sections: version.sections.map((s) => ({
       id: s.id,
       title: s.title,
@@ -889,7 +899,10 @@ export async function restoreRevision(
 
     await tx.estimateVersion.update({
       where: { id: versionId },
-      data: { marginPercent: snapshot.marginPercent },
+      data: {
+        marginPercent: snapshot.marginPercent,
+        ...(snapshot.discount === undefined ? {} : discountToColumns(snapshot.discount)),
+      },
     });
 
     await syncVersionTotals(versionId, workspaceId, tx);
@@ -902,6 +915,8 @@ export async function restoreRevision(
 
 export interface AutoSaveData {
   marginPercent?: number;
+  /** null removes the discount; leaving it out keeps the saved one. */
+  discount?: EstimateDiscount | null;
   sections?: Array<{
     id?: string;
     title: string;
@@ -927,6 +942,7 @@ export interface AutoSaveVersionResult extends AutoSaveResult {
   /** The version as it was before this save; absent when the version was not found. */
   before?: {
     marginPercent: Prisma.Decimal;
+    discount: EstimateDiscount | null;
     estimateId: string;
     versionNumber: number;
   };
@@ -948,6 +964,8 @@ export async function autoSave(input: {
       archivedAt: true,
       updatedAt: true,
       marginPercent: true,
+      discountType: true,
+      discountValue: true,
       estimateId: true,
       versionNumber: true,
     },
@@ -971,6 +989,7 @@ export async function autoSave(input: {
 
   const before = {
     marginPercent: current.marginPercent,
+    discount: discountFromColumns(current),
     estimateId: current.estimateId,
     versionNumber: current.versionNumber,
   };
@@ -979,6 +998,10 @@ export async function autoSave(input: {
     const updateData: Prisma.EstimateVersionUpdateInput = {};
     if (input.data.marginPercent !== undefined) {
       updateData.marginPercent = input.data.marginPercent;
+    }
+    const discount = input.data.discount === undefined ? before.discount : input.data.discount;
+    if (input.data.discount !== undefined) {
+      Object.assign(updateData, discountToColumns(discount));
     }
 
     if (input.data.sections) {
@@ -989,7 +1012,7 @@ export async function autoSave(input: {
       serverPerfEnd("autoSaveAction.autoSaveVersion.autoSave.tx.updates");
 
       serverPerfStart("autoSaveAction.autoSaveVersion.autoSave.tx.syncTotals");
-      await syncVersionTotalsFromPayload(input.data.sections, input.versionId, tx);
+      await syncVersionTotalsFromPayload(input.data.sections, discount, input.versionId, tx);
       serverPerfEnd("autoSaveAction.autoSaveVersion.autoSave.tx.syncTotals");
     }
 
@@ -999,6 +1022,11 @@ export async function autoSave(input: {
       data: updateData,
     });
     serverPerfEnd("autoSaveAction.autoSaveVersion.autoSave.tx.versionUpdate");
+
+    // Without sections in the payload nothing above recomputed the totals.
+    if (input.data.discount !== undefined && !input.data.sections) {
+      await syncVersionTotals(input.versionId, input.workspaceId, tx);
+    }
     return version;
   }, ESTIMATE_WRITE_TRANSACTION);
 
@@ -1192,7 +1220,13 @@ export async function patchLineItem(input: {
   serverPerfStart("patchLineItemAction.patchLineItem.conflictCheck");
   const current = await prisma.estimateVersion.findFirst({
     where: { id: input.versionId, workspaceId: input.workspaceId },
-    select: { status: true, archivedAt: true, updatedAt: true },
+    select: {
+      status: true,
+      archivedAt: true,
+      updatedAt: true,
+      discountType: true,
+      discountValue: true,
+    },
   });
 
   if (!current) {
@@ -1235,7 +1269,12 @@ export async function patchLineItem(input: {
     serverPerfEnd("patchLineItemAction.patchLineItem.tx.update");
 
     serverPerfStart("patchLineItemAction.patchLineItem.tx.syncTotals");
-    await syncVersionTotalsFromPayload(input.sections, input.versionId, tx);
+    await syncVersionTotalsFromPayload(
+      input.sections,
+      discountFromColumns(current),
+      input.versionId,
+      tx,
+    );
     serverPerfEnd("patchLineItemAction.patchLineItem.tx.syncTotals");
 
     serverPerfStart("patchLineItemAction.patchLineItem.tx.versionUpdate");

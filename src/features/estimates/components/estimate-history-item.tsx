@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { UserAvatar } from "@/components/avatars/user-avatar";
 import { Badge } from "@/components/ui/badge";
+import { formatEstimateDecimal } from "@/features/estimates/lib/format-estimate-currency";
 import type { EstimateActivityLogClient } from "@/features/estimates/lib/serialize-estimate-activity";
 import {
   PAYMENT_SCHEDULE_PRESET_IDS,
@@ -107,6 +108,15 @@ function activityDescription(
         oldMargin: meta.oldMargin ?? 0,
         newMargin: meta.newMargin ?? 0,
       });
+    case "discount_set":
+      return t("editor.history.actions.discount_set", {
+        value:
+          meta.discountType === "PERCENT"
+            ? `${formatEstimateDecimal(meta.discountValue ?? 0, locale)}%`
+            : formatAmount(meta.discountValue),
+      });
+    case "discount_removed":
+      return t("editor.history.actions.discount_removed");
     case "ai_generated":
       return t("editor.history.actions.ai_generated");
     case "ai_modified":

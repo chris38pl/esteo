@@ -60,9 +60,11 @@ export function buildEstimateAgentContext(
       vatRate,
     })),
     snapshot.marginPercent,
+    snapshot.discount,
   );
 
-  const totalGross = estimateTotals.totalGross;
+  // Shares compare items with each other, so they use the value before the discount.
+  const totalGross = estimateTotals.grossBeforeDiscount;
 
   const sectionMap = new Map<
     string,
@@ -116,6 +118,14 @@ export function buildEstimateAgentContext(
       totalNet: roundMoney(estimateTotals.totalNet),
       totalVat: roundMoney(estimateTotals.totalVat),
       totalGross: roundMoney(estimateTotals.totalGross),
+      ...(snapshot.discount
+        ? {
+            discount: {
+              ...snapshot.discount,
+              grossTakenOff: roundMoney(estimateTotals.discountGross),
+            },
+          }
+        : {}),
       costBasis: roundMoney(estimateTotals.costBasis),
       profit: roundMoney(estimateTotals.profit),
       lineItemCount: flatItems.length,

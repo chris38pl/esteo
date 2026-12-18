@@ -1,6 +1,11 @@
 import type { SubscriptionPlan, WorkspaceIndustry } from "@prisma/client";
 
 import { calculateEstimate, calculateLineItem } from "@/features/estimates/lib/calculate-estimate";
+import {
+  buildDiscountDocumentSummary,
+  type DiscountDocumentSummary,
+} from "@/features/estimates/lib/discount-document-summary";
+import type { EstimateDiscount } from "@/features/estimates/lib/estimate-discount";
 import { buildEstimatePdfViewerTitle } from "@/features/estimates/lib/estimate-pdf-filename";
 import { buildWorkspaceCompanyProfileExport } from "@/features/workspaces/lib/company-profile-for-export";
 import { isServiceWorkspace } from "@/features/workspaces/lib/industries";
@@ -63,6 +68,8 @@ export type EstimatePdfViewModel = {
     vat: string;
     gross: string;
     vatRateLabel: string;
+    /** net, vat and gross above are already after it. */
+    discount: DiscountDocumentSummary | null;
   };
   leadTimeLabel: string;
   sections: EstimatePdfSectionView[];
@@ -208,6 +215,7 @@ export function buildEstimatePdfViewModel(input: {
   brandingAccentColor?: string | null;
   versionNumber: number;
   marginPercent: number;
+  discount?: EstimateDiscount | null;
   sections: Array<{
     title: string;
     sortOrder: number;
@@ -238,6 +246,7 @@ export function buildEstimatePdfViewModel(input: {
       vatRate: item.vatRate,
     })),
     input.marginPercent,
+    input.discount,
   );
 
   const sectionViews: EstimatePdfSectionView[] = input.sections.map((section, sectionIndex) => {
@@ -333,6 +342,12 @@ export function buildEstimatePdfViewModel(input: {
       vat: formatPdfCurrency(calc.totalVat, input.currency, locale),
       gross: formatPdfCurrency(calc.totalGross, input.currency, locale),
       vatRateLabel: dominantVatRateLabel(flatItems),
+      discount: buildDiscountDocumentSummary({
+        calc,
+        discount: input.discount,
+        currency: input.currency,
+        locale,
+      }),
     },
     leadTimeLabel: locale === "pl" ? "do uzgodnienia" : "to be agreed",
     sections: sectionViews,
