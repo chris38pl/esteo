@@ -50,6 +50,7 @@ import {
   archiveEstimateVersion as archiveEstimateVersionInRepository,
   autoSave,
   createVersionCopy,
+  ESTIMATE_WRITE_TRANSACTION,
   deleteEstimateVersion as deleteEstimateVersionInRepository,
   deleteRevision,
   getRevisions,
@@ -564,23 +565,10 @@ export async function autoSaveVersion(input: {
   data: AutoSaveData;
   expectedUpdatedAt: Date;
 }): Promise<AutoSaveResult> {
-  serverPerfStart("autoSaveAction.autoSaveVersion.preamble");
-  const current = await prisma.estimateVersion.findFirst({
-    where: { id: input.versionId, workspaceId: input.workspaceId },
-    select: {
-      marginPercent: true,
-      estimateId: true,
-      versionNumber: true,
-    },
-  });
-  serverPerfEnd("autoSaveAction.autoSaveVersion.preamble");
-
-  if (!current) {
-    return { conflict: true };
-  }
-
+  // autoSave reads the version once and returns the values from before the save
+  // (margin, estimate, number) that the margin log below needs.
   serverPerfStart("autoSaveAction.autoSaveVersion.autoSave");
-  const result = await autoSave({
+  const { before: current, ...result } = await autoSave({
     versionId: input.versionId,
     workspaceId: input.workspaceId,
     data: input.data,
@@ -589,6 +577,7 @@ export async function autoSaveVersion(input: {
   serverPerfEnd("autoSaveAction.autoSaveVersion.autoSave");
 
   if (
+    current &&
     !result.conflict &&
     input.data.marginPercent !== undefined &&
     Number(current.marginPercent) !== input.data.marginPercent
@@ -693,16 +682,14 @@ async function applyPatch(
         take: 1,
       });
       let nextOrder = (existing[0]?.sortOrder ?? -1) + 1;
-      for (const ns of patch.newSections) {
-        await tx.estimateSection.create({
-          data: {
-            workspaceId,
-            versionId,
-            title: ns.title,
-            sortOrder: ns.sortOrder ?? nextOrder++,
-          },
-        });
-      }
+      await tx.estimateSection.createMany({
+        data: patch.newSections.map((ns) => ({
+          workspaceId,
+          versionId,
+          title: ns.title,
+          sortOrder: ns.sortOrder ?? nextOrder++,
+        })),
+      });
     }
 
     if (patch.updates.length > 0) {
@@ -760,9 +747,9 @@ async function applyPatch(
         });
         let nextItemOrder = (lastItem?.sortOrder ?? -1) + 1;
 
-        for (const item of addition.items) {
-          await tx.estimateLineItem.create({
-            data: {
+        if (addition.items.length > 0) {
+          await tx.estimateLineItem.createMany({
+            data: addition.items.map((item) => ({
               workspaceId,
               sectionId: section.id,
               name: item.name,
@@ -771,12 +758,12 @@ async function applyPatch(
               unitPrice: item.unitPrice,
               vatRate: item.vatRate,
               sortOrder: nextItemOrder++,
-            },
+            })),
           });
         }
       }
     }
-  });
+  }, ESTIMATE_WRITE_TRANSACTION);
 
   await syncVersionTotals(versionId, workspaceId);
 }
