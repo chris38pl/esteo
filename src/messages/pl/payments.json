@@ -1,6 +1,6 @@
 {
   "page": {
-    "title": "Płatności",
+    "title": "Należności",
     "subtitle": "Przeglądaj wszystkie płatności w jednym miejscu.",
     "empty": "Brak należności. Raty z zakładki Płatności w wycenie pojawią się tutaj, gdy wyślesz wycenę klientowi albo zarejestrujesz pierwszą wpłatę."
   },
@@ -20,7 +20,7 @@
       "label": "Filtruj według statusu",
       "more": "Więcej filtrów",
       "ALL": "Wszystkie",
-      "PAID": "Otrzymane",
+      "PAID": "Opłacone",
       "PARTIAL": "Częściowe",
       "PENDING": "Oczekujące",
       "OVERDUE": "Po terminie"

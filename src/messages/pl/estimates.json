@@ -43,7 +43,7 @@
     "planLimitBanner": {
       "title": "Osiągnięto miesięczny limit wycen",
       "description": "Wykorzystano {used} z {limit} wycen w tym miesiącu. Nowe wyceny i automatyczne przetwarzanie zapytań są zablokowane do odnowienia limitu lub zmiany planu.",
-      "cta": "Przejdź do płatności"
+      "cta": "Przejdź do subskrypcji"
     },
     "toolbar": {
       "filters": "Filtry",
@@ -176,10 +176,10 @@
     "createUnavailable": "Tworzenie wycen jest obecnie niedostępne dla tej przestrzeni."
   },
   "editor": {
-    "titleEyebrow": "Kosztorys",
+    "titleEyebrow": "Wycena",
     "titleWithVersion": "{title} – Wersja {version}",
     "titleVersionSuffix": " – Wersja {version}",
-    "titleEditLabel": "Tytuł kosztorysu",
+    "titleEditLabel": "Tytuł wyceny",
     "titleSaveError": "Nie udało się zapisać tytułu.",
     "items": "Pozycje wyceny",
     "itemsEyebrow": "Kosztorys",
@@ -324,8 +324,8 @@
         "deleting": "Usuwanie…"
       },
       "replaceConfirm": "Zastąpić wszystkie istniejące transze nowym harmonogramem?",
-      "dismissOverdueBanner": "Zamknij informację o zaległych płatnościach",
-      "overdueBanner": "{count, plural, one {# zaległa płatność} few {# zaległe płatności} many {# zaległych płatności} other {# zaległych płatności}}",
+      "dismissOverdueBanner": "Zamknij informację o płatnościach po terminie",
+      "overdueBanner": "{count, plural, one {# płatność po terminie} few {# płatności po terminie} many {# płatności po terminie} other {# płatności po terminie}}",
       "replaceDialog": {
         "title": "Zastąpić harmonogram płatności?",
         "description": "Wszystkie obecne transze zostaną usunięte i zastąpione nowym harmonogramem.",
@@ -336,9 +336,9 @@
       },
       "summary": {
         "estimateValue": "Wartość wyceny",
-        "paid": "Opłacono",
+        "paid": "Otrzymano",
         "remaining": "Pozostało",
-        "overdueAmount": "Kwota zaległa",
+        "overdueAmount": "Kwota po terminie",
         "progress": "Opłacono {percent}%"
       },
       "columns": {
@@ -354,7 +354,7 @@
         "PAID": "Opłacone",
         "PARTIAL": "Częściowo opłacone",
         "PENDING": "Oczekujące",
-        "OVERDUE": "Zaległe"
+        "OVERDUE": "Po terminie"
       },
       "actions": {
         "more": "Więcej akcji",
@@ -366,7 +366,7 @@
         "title": "Zarejestruj wpłatę",
         "subtitle": "{name} - pozostało {remaining}",
         "amountLabel": "Kwota wpłaty",
-        "alreadyPaid": "Wpłacono już {paid} z {total}",
+        "alreadyPaid": "Otrzymano już {paid} z {total}",
         "noteLabel": "Notatka (opcjonalnie)",
         "notePlaceholder": "np. Przelew, nr ref. 12345",
         "cancel": "Anuluj",
@@ -413,17 +413,17 @@
       "actorSystem": "System",
       "actorAi": "AI",
       "categories": {
-        "estimate": "Kosztorys",
+        "estimate": "Wycena",
         "version": "Wersja",
         "financial": "Finanse",
         "ai": "AI",
         "sharing": "Udostępnianie"
       },
       "actions": {
-        "estimate_created": "Utworzono kosztorys",
-        "estimate_created_manual": "Utworzono kosztorys",
-        "estimate_created_public_request": "Utworzono kosztorys z formularza publicznego",
-        "estimate_renamed": "Zmieniono nazwę kosztorysu",
+        "estimate_created": "Utworzono wycenę",
+        "estimate_created_manual": "Utworzono wycenę",
+        "estimate_created_public_request": "Utworzono wycenę z formularza publicznego",
+        "estimate_renamed": "Zmieniono nazwę wyceny",
         "version_created": "Utworzono wersję {versionNumber}",
         "version_deleted": "Usunięto wersję {versionNumber}",
         "version_archived": "Zarchiwizowano wersję {versionNumber}",
@@ -431,10 +431,10 @@
         "version_modified": "Wersja została zmodyfikowana",
         "version_modified_price_list": "Wersja zmodyfikowana (import z cennika)",
         "margin_changed": "Zmieniono marżę z {oldMargin}% na {newMargin}%",
-        "ai_generated": "AI wygenerowało szkic kosztorysu",
+        "ai_generated": "AI wygenerowało szkic wyceny",
         "ai_modified": "Zastosowano sugestie AI",
         "imported_from_price_list": "Import z cennika",
-        "estimate_exported": "Wyeksportowano kosztorys",
+        "estimate_exported": "Wyeksportowano wycenę",
         "sent_to_customer": "Wysłano do klienta ({email})",
         "estimate_resent": "Wysłano ponownie do klienta ({email})",
         "estimate_accepted": "Oznaczono jako zaakceptowaną",
@@ -463,7 +463,7 @@
         "activeBadge": "Aktywna",
         "manageVersions": "Zarządzaj wersjami",
         "manageHint": "Akcje dla aktualnie wybranej wersji V{version}.",
-        "empty": "Brak wersji kosztorysu.",
+        "empty": "Brak wersji wyceny.",
         "statusActive": "Aktywna",
         "statusDraft": "Szkic",
         "statusSent": "Wysłana do klienta",
@@ -488,7 +488,7 @@
         "inquiry": "Zapytanie",
         "inquiryDesc": "Otrzymane zapytanie od klienta",
         "estimate": "Wycena",
-        "estimateDesc": "Przygotowano kosztorys",
+        "estimateDesc": "Przygotowano wycenę",
         "sent": "Wysłana",
         "sentDesc": "Wysłano do klienta",
         "acceptance": "Zaakceptowana",
@@ -500,15 +500,15 @@
       },
       "scope": {
         "title": "Zakres wyceny",
-        "empty": "Brak sekcji w tej wersji kosztorysu.",
+        "empty": "Brak sekcji w tej wersji wyceny.",
         "showMore": "Pokaż więcej",
         "showLess": "Pokaż mniej"
       },
       "payments": {
         "title": "Płatności",
-        "paid": "Wpłacono",
+        "paid": "Otrzymano",
         "remaining": "Pozostało",
-        "overdue": "Zaległe"
+        "overdue": "Po terminie"
       },
       "brief": {
         "title": "Brief klienta",
@@ -600,7 +600,7 @@
     "retryGenerationPending": "Ponawianie…",
     "retryGenerationError": "Nie udało się wznowić generowania. Spróbuj ponownie.",
     "refreshStatus": "Odśwież, aby sprawdzić status",
-    "aiDraftMissing": "Kosztorys AI nie został wygenerowany.",
+    "aiDraftMissing": "Wycena AI nie została wygenerowana.",
     "aiDraftMissingHint": "Możesz ponowić generowanie AI lub dodać sekcje ręcznie.",
     "generatingStaleHint": "Generowanie trwa dłużej niż zwykle. Możesz bezpiecznie ponowić próbę.",
     "generationActive": "Generowanie w toku. Poczekaj chwilę lub spróbuj ponownie, gdy proces się zatrzyma.",
@@ -663,7 +663,7 @@
       "sendToClient": "Wyślij do klienta",
       "savePdf": "Zapisz jako PDF",
       "rename": "Zmień nazwę",
-      "generateAiDraft": "Wygeneruj kosztorys AI",
+      "generateAiDraft": "Wygeneruj wycenę AI",
       "pinSuccess": "Wycena przypięta",
       "unpinSuccess": "Wycena odpięta"
     },
@@ -809,7 +809,7 @@
     "creating": "Tworzenie wersji…",
     "creatingHint": "Przygotowujemy nowy szkic na podstawie bieżącej wersji.",
     "switching": "Przełączanie wersji…",
-    "switchingHint": "Ładujemy wybraną wersję kosztorysu."
+    "switchingHint": "Ładujemy wybraną wersję wyceny."
   },
   "context": {
     "request": "Zapytanie",

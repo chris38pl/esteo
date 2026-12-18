@@ -2,6 +2,7 @@
 
 import { Ellipsis, Maximize2, Minimize2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -41,15 +42,26 @@ interface EstimateEditorTabsProps {
   onToggleTopPanel?: () => void;
 }
 
+// Money comes right after the summary; history is read least often, so it goes last.
 const TAB_IDS: EstimateEditorTabId[] = [
   "items",
   "summary",
+  "payments",
   "documents",
   "attachments",
-  "history",
-  "payments",
   "notes",
+  "history",
 ];
+
+type TabListOverflow = { start: boolean; end: boolean };
+
+/** Fades the edge that has more tabs behind it: the list scrolls without a visible scrollbar. */
+function tabListFadeMask({ start, end }: TabListOverflow): string | undefined {
+  if (!start && !end) return undefined;
+  const left = start ? "transparent, #000 2.5rem" : "#000, #000";
+  const right = end ? "#000 calc(100% - 2.5rem), transparent" : "#000, #000";
+  return `linear-gradient(to right, ${left}, ${right})`;
+}
 
 const MOBILE_PINNED_TAB_IDS: EstimateEditorTabId[] = ["items", "summary"];
 
@@ -93,7 +105,9 @@ function TabButton({
       onClick={() => onSelect(tabId)}
       className={cn(
         "relative min-w-0 transition-colors",
-        compact ? "flex-1 px-2 py-3 text-xs font-medium" : "shrink-0 px-4 py-3 text-sm font-medium",
+        compact
+          ? "flex-1 px-2 py-3 text-xs font-medium"
+          : "shrink-0 px-2.5 py-3 text-sm font-medium @min-[46rem]/tabs:px-4",
         isActive ? "text-primary" : "text-muted-foreground hover:text-foreground",
       )}
     >
@@ -117,6 +131,39 @@ export function EstimateEditorTabs({
   const tTopPanel = useTranslations("estimates.editor.topPanel");
   const mobileVisibleTabIds = getMobileVisibleTabIds(activeTab, overduePaymentsCount);
   const mobileOverflowMenuTabIds = getMobileOverflowMenuTabIds(mobileVisibleTabIds);
+  const tabListRef = useRef<HTMLDivElement>(null);
+  const [tabListOverflow, setTabListOverflow] = useState<TabListOverflow>({
+    start: false,
+    end: false,
+  });
+
+  useEffect(() => {
+    const el = tabListRef.current;
+    if (!el) return;
+    const update = () => {
+      const maxScroll = el.scrollWidth - el.clientWidth;
+      const next = { start: el.scrollLeft > 1, end: el.scrollLeft < maxScroll - 1 };
+      setTabListOverflow((prev) =>
+        prev.start === next.start && prev.end === next.end ? prev : next,
+      );
+    };
+    // The observer also reports the first size, so no direct call is needed here.
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    el.addEventListener("scroll", update, { passive: true });
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", update);
+    };
+  }, []);
+
+  useEffect(() => {
+    tabListRef.current
+      ?.querySelector<HTMLElement>('[aria-selected="true"]')
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [activeTab]);
+
+  const tabListMask = tabListFadeMask(tabListOverflow);
 
   function tabLabel(tabId: EstimateEditorTabId): string {
     if (tabId === "attachments") {
@@ -132,9 +179,11 @@ export function EstimateEditorTabs({
 
   return (
     <div className="flex items-stretch border-b border-border/60">
-      <div className={estimateEditorTabsDesktopClass}>
+      <div className={cn(estimateEditorTabsDesktopClass, "@container/tabs")}>
         <div
-          className="flex min-w-0 flex-1 gap-0 overflow-x-auto"
+          ref={tabListRef}
+          className="flex min-w-0 flex-1 gap-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          style={tabListMask ? { maskImage: tabListMask, WebkitMaskImage: tabListMask } : undefined}
           role="tablist"
           aria-label={t("editor.tabs.ariaLabel")}
         >

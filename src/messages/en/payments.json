@@ -1,6 +1,6 @@
 {
   "page": {
-    "title": "Payments",
+    "title": "Receivables",
     "subtitle": "Browse all payments in one place.",
     "empty": "No receivables yet. Installments from an estimate's Payments tab show up here once you send the estimate to the client or record the first payment."
   },
@@ -20,7 +20,7 @@
       "label": "Filter by status",
       "more": "More filters",
       "ALL": "All",
-      "PAID": "Received",
+      "PAID": "Paid",
       "PARTIAL": "Partial",
       "PENDING": "Pending",
       "OVERDUE": "Overdue"

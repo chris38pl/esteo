@@ -16,7 +16,8 @@ import {
 import type { PaymentListStatusTab } from "@/features/payments/lib/payment-list-filter";
 import { cn } from "@/lib/utils";
 
-const TAB_IDS: PaymentListStatusTab[] = ["ALL", "PAID", "PARTIAL", "PENDING", "OVERDUE"];
+// Same order as on phones: what needs action first, settled payments last.
+const TAB_IDS: PaymentListStatusTab[] = ["ALL", "OVERDUE", "PENDING", "PARTIAL", "PAID"];
 
 // Phones show three tabs. Overdue is the one to act on, so it never hides in the menu.
 const MOBILE_PINNED_TAB_IDS = ["ALL", "OVERDUE"] as const;

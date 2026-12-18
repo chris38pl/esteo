@@ -1,5 +1,5 @@
 {
-  "title": "Płatności",
+  "title": "Subskrypcja",
   "description": "Zarządzanie płatnościami wkrótce. Tutaj będziesz mógł przeglądać faktury, aktualizować metody płatności i zarządzać subskrypcją.",
   "soon": "Wkrótce",
   "backToDashboard": "Wróć do panelu",
@@ -19,11 +19,11 @@
     }
   },
   "workspace": {
-    "title": "Płatności",
+    "title": "Subskrypcja",
     "currentPlan": "Aktualny plan: {plan} · {status}",
     "statusNotice": {
       "PAST_DUE": "Ostatnia płatność nie powiodła się. Zaktualizuj metodę płatności, aby uniknąć przerwania usługi.",
-      "GRACE_PERIOD": "Subskrypcja jest w okresie karencji. Nowe kosztorysy, zaproszenia i AI są wstrzymane - odnów subskrypcję, aby przywrócić pełny dostęp.",
+      "GRACE_PERIOD": "Subskrypcja jest w okresie karencji. Nowe wyceny, zaproszenia i AI są wstrzymane - odnów subskrypcję, aby przywrócić pełny dostęp.",
       "EXPIRED": "Ta przestrzeń jest tylko do odczytu. Istniejące dane można przeglądać i eksportować - reaktywuj subskrypcję, aby wznowić pracę.",
       "ARCHIVED": "Ta przestrzeń jest zarchiwizowana (tylko do odczytu). Reaktywuj rozliczenia, aby wznowić pracę.",
       "INCOMPLETE": "Płatność nie została ukończona. Dokończ checkout, aby aktywować tę przestrzeń.",
@@ -42,13 +42,13 @@
     },
     "usage": {
       "aiUsage": "Wykorzystanie AI",
-      "estimates": "Kosztorysy",
+      "estimates": "Wyceny",
       "users": "Użytkownicy",
       "storage": "Magazyn",
       "usedThisMonth": "Wykorzystane w tym miesiącu",
       "percentUsed": "{percent}% wykorzystane",
       "unlimited": "Bez limitu",
-      "estimatesThisMonth": "Kosztorysy w tym miesiącu",
+      "estimatesThisMonth": "Wyceny w tym miesiącu",
       "aiCallsThisMonth": "Wywołania AI w tym miesiącu",
       "seatsUsed": "Wykorzystane miejsca"
     },
@@ -65,7 +65,7 @@
       "title": "Wykorzystanie wg członków",
       "member": "Członek",
       "aiCalls": "Wywołania AI",
-      "estimates": "Kosztorysy",
+      "estimates": "Wyceny",
       "empty": "Brak zarejestrowanej aktywności członków w tym miesiącu."
     },
     "plan": {
@@ -253,12 +253,12 @@
       "cancelSelection": "Anuluj",
       "confirmUpgrade": "Potwierdź przejście na {plan}",
       "confirmDowngrade": "Potwierdź zmianę na {plan}",
-      "freeDowngradeHint": "Powrót do Free przez anulowanie subskrypcji na stronie Płatności.",
+      "freeDowngradeHint": "Powrót do Free przez anulowanie subskrypcji na stronie Subskrypcja.",
       "manageOnBilling": "Zarządzaj subskrypcją",
       "checkoutCancelled": "Płatność anulowana. Możesz wybrać plan ponownie.",
       "unlimited": "Bez limitu",
       "features": {
-        "estimates": "Kosztorysy / mies.",
+        "estimates": "Wyceny / mies.",
         "ai": "Wywołania AI / mies.",
         "users": "Użytkownicy",
         "storage": "Magazyn",

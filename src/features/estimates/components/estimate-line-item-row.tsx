@@ -12,13 +12,17 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { DecimalInput, PercentInput } from "@/components/ui/decimal-input";
-import { EstimateHighlightedInput } from "./estimate-highlighted-input";
+import {
+  EstimateHighlightedInput,
+  EstimateHighlightedTextarea,
+} from "./estimate-highlighted-input";
 import { cn } from "@/lib/utils";
 import { calculateLineItem } from "@/features/estimates/lib/calculate-estimate";
 import { roundEstimateDecimal } from "@/features/estimates/lib/estimate-decimals";
 import {
   estimateItemsColumnClassNames,
   estimateLineItemFlatInputClassName,
+  estimateLineItemFlatTextareaClassName,
   estimateLineItemRowClassName,
   estimateRowMenuButtonClassName,
 } from "./estimate-table-input-styles";
@@ -149,14 +153,15 @@ export function EstimateLineItemRow({
         {positionLabel}
       </td>
       <td className={cellClass}>
-        <EstimateHighlightedInput
+        <EstimateHighlightedTextarea
           value={local.name}
           searchQuery={searchQuery}
           onChange={(e) => handleChange("name", e.target.value)}
           onBlur={onBlur}
           disabled={readOnly}
-          className={estimateLineItemFlatInputClassName}
+          className={estimateLineItemFlatTextareaClassName}
           placeholder={t("editor.itemNamePlaceholder")}
+          aria-label={t("editor.columns.name")}
         />
       </td>
       <td className={cn(cellClass, cols.unit)}>

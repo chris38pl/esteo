@@ -48,7 +48,7 @@
         "creating": "Generowanie…"
       },
       "limitTooltip": "Przekroczono miesięczny limit wycen w Twoim planie.",
-      "limitTooltipLink": "Przejdź do płatności"
+      "limitTooltipLink": "Przejdź do subskrypcji"
     },
     "toolbar": {
       "filters": "Filtry",
@@ -124,7 +124,7 @@
       }
     }
   },
-  "convertToEstimate": "Utwórz kosztorys",
+  "convertToEstimate": "Utwórz wycenę",
   "status": {
     "PENDING": "Oczekuje",
     "PROCESSING": "W trakcie",
