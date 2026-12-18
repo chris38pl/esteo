@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { SyncDashboardBreadcrumbDetail } from "@/components/layout/dashboard-top-nav/sync-dashboard-breadcrumb-detail";
 import { createAppMetadata } from "@/features/app/metadata/create-app-metadata";
 import { getTemplateDocumentTitle } from "@/features/app/metadata/get-entity-document-title";
+import { getViewerWorkspaceId } from "@/features/app/metadata/get-viewer-workspace-id";
 import { EstimateTemplateEditor } from "@/features/estimate-templates/components/estimate-template-editor";
 import { templateToEditorDraft } from "@/features/estimate-templates/lib/template-editor-draft";
 import { hasSystemEstimateTemplateForIndustry } from "@/features/estimate-templates/config/system-templates";
@@ -16,7 +17,6 @@ import { inaccessibleWorkspaceHref } from "@/server/workspaces/inaccessible-work
 import { WorkspaceError } from "@/server/permissions/errors";
 import { resolveWorkspaceBySlug } from "@/server/workspaces/active-workspace";
 import { resolveRequestLocale } from "@/i18n/request-locale";
-import { prisma } from "@/db/client";
 
 export async function generateMetadata({
   params,
@@ -26,18 +26,15 @@ export async function generateMetadata({
   const { locale: localeParam, workspaceSlug, templateId } = await params;
   const locale = await resolveRequestLocale(localeParam);
 
-  const workspace = await prisma.workspace.findUnique({
-    where: { slug: workspaceSlug },
-    select: { id: true, name: true },
-  });
+  const workspaceId = await getViewerWorkspaceId(workspaceSlug);
 
-  if (!workspace) {
+  if (!workspaceId) {
     return createAppMetadata({ title: "Esteo" });
   }
 
   const title = await getTemplateDocumentTitle({
     templateId,
-    workspaceId: workspace.id,
+    workspaceId,
     locale,
   });
 

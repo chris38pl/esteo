@@ -23,6 +23,7 @@ import {
 } from "@/features/workspace-configuration/server/service";
 import type { Locale } from "@/lib/locale";
 import { requireAuth } from "@/server/auth/require-auth";
+import { requireRole } from "@/server/permissions/require-workspace";
 import {
   EntitlementError,
   PermissionError,
@@ -180,7 +181,8 @@ export async function listEstimatesForTemplateImportAction(
   locale: Locale = "pl",
 ): Promise<ActionResult<EstimateImportListItem[]>> {
   try {
-    await requireAuth(locale);
+    const user = await requireAuth(locale);
+    await requireRole(user, input.workspaceId, "OWNER");
     const estimates = await listEstimatesForTemplateImport(input.workspaceId, locale);
     return { success: true, data: estimates };
   } catch (error) {
@@ -200,6 +202,7 @@ export async function importTemplateFromEstimateAction(
 ): Promise<ActionResult<{ templateId: string }>> {
   try {
     const user = await requireAuth(locale);
+    await requireRole(user, input.workspaceId, "OWNER");
     const result = await importTemplateFromEstimate(user, {
       workspaceId: input.workspaceId,
       estimateId: input.estimateId,

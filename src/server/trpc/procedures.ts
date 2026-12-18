@@ -13,26 +13,27 @@ import {
  * This is the ONLY domain awareness allowed in the tRPC layer: it translates
  * domain errors thrown by the service layer into tRPC error codes. It does not
  * contain business logic.
+ *
+ * `next()` does not throw: tRPC returns a failed result whose `error.cause` is
+ * the original error.
  */
 const mapDomainErrors = middleware(async ({ next }) => {
-  try {
-    return await next();
-  } catch (error) {
-    if (error instanceof PermissionError) {
-      throw new TRPCError({ code: "FORBIDDEN", message: error.message, cause: error });
-    }
-    if (error instanceof EntitlementError) {
-      throw new TRPCError({
-        code: "PRECONDITION_FAILED",
-        message: error.message,
-        cause: error,
-      });
-    }
-    if (error instanceof WorkspaceError) {
-      throw new TRPCError({ code: "NOT_FOUND", message: error.message, cause: error });
-    }
-    throw error;
+  const result = await next();
+  if (result.ok) {
+    return result;
   }
+
+  const { cause } = result.error;
+  if (cause instanceof PermissionError) {
+    throw new TRPCError({ code: "FORBIDDEN", message: cause.message, cause });
+  }
+  if (cause instanceof EntitlementError) {
+    throw new TRPCError({ code: "PRECONDITION_FAILED", message: cause.message, cause });
+  }
+  if (cause instanceof WorkspaceError) {
+    throw new TRPCError({ code: "NOT_FOUND", message: cause.message, cause });
+  }
+  return result;
 });
 
 const requireUser = middleware(async ({ ctx, next }) => {
