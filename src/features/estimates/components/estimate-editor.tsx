@@ -5,10 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { appToast } from "@/components/ui/app-toast";
 import {
-  DEFAULT_VAT_RATE,
-  dominantVatRate,
-} from "@/features/estimates/lib/dominant-vat-rate";
-import {
   useEstimateAutosave,
 } from "@/features/estimates/hooks/use-estimate-autosave";
 import { useEstimatePdfExport } from "@/features/estimates/hooks/use-estimate-pdf-export";
@@ -17,20 +13,17 @@ import { useEstimatePdfPreview } from "@/features/estimates/hooks/use-estimate-p
 import { useEstimateMobileLayout } from "@/features/estimates/hooks/use-estimate-mobile-layout";
 import { useEstimateAdvancedMode } from "@/features/estimates/hooks/use-estimate-advanced-mode";
 import { useEstimateFocusMode } from "@/features/estimates/hooks/use-estimate-focus-mode";
+import { useEstimateLineItemHandlers } from "@/features/estimates/hooks/use-estimate-line-item-handlers";
+import { useEstimateSectionHandlers } from "@/features/estimates/hooks/use-estimate-section-handlers";
+import {
+  applyMarginToSections,
+  versionTreeToSections,
+} from "@/features/estimates/lib/estimate-editor-sections";
 import type {
   EstimateForEditorClient,
   VersionTreeClient,
 } from "@/features/estimates/lib/serialize-estimate";
-import {
-  addLineItemAction,
-  addSectionAction,
-  deleteLineItemAction,
-  deleteSectionAction,
-  patchLineItemAction,
-  reorderAction,
-} from "@/features/estimates/server/actions";
 import type { Locale } from "@/lib/locale";
-import type { LineItemData } from "./estimate-line-item-row";
 import type { SectionData } from "./estimate-items-table";
 import { EstimateHeader } from "./estimate-header";
 import { EstimatePdfPreviewDialog } from "./estimate-pdf-preview-dialog";
@@ -147,47 +140,6 @@ interface EstimateEditorProps {
   workspaceIndustry: WorkspaceIndustry;
 }
 
-function lineItemFromServer(
-  li: VersionTreeClient["sections"][number]["lineItems"][number],
-  marginPercent: number,
-): LineItemData {
-  const baseUnitPrice = baseUnitPriceFromUnitPrice(li.unitPrice, marginPercent);
-  return {
-    id: li.id,
-    name: li.name,
-    unit: li.unit,
-    quantity: li.quantity,
-    baseUnitPrice,
-    unitPrice: li.unitPrice,
-    vatRate: li.vatRate,
-    sortOrder: li.sortOrder,
-  };
-}
-
-function versionTreeToSections(tree: VersionTreeClient | null): SectionData[] {
-  if (!tree) return [];
-  const marginPercent = tree.marginPercent ?? 0;
-  return tree.sections.map((s) => ({
-    id: s.id,
-    title: s.title,
-    sortOrder: s.sortOrder,
-    items: s.lineItems.map((li) => lineItemFromServer(li, marginPercent)),
-  }));
-}
-
-function applyMarginToSections(
-  sections: SectionData[],
-  marginPercent: number,
-): SectionData[] {
-  return sections.map((s) => ({
-    ...s,
-    items: s.items.map((li) => ({
-      ...li,
-      unitPrice: unitPriceFromBase(li.baseUnitPrice, marginPercent),
-    })),
-  }));
-}
-
 export function EstimateEditor({
   estimate,
   versionTree,
@@ -255,9 +207,6 @@ export function EstimateEditor({
   const [mobilePositionSheetOpen, setMobilePositionSheetOpen] = useState(false);
   const [sendDialogOpen, setSendDialogOpen] = useState(false);
   const [sendDialogMode, setSendDialogMode] = useState<EstimateSendDialogMode>("send");
-  const [isAddingSection, setIsAddingSection] = useState(false);
-  const [addingItemSectionIds, setAddingItemSectionIds] = useState<string[]>([]);
-  const addingItemSectionIdsRef = useRef(new Set<string>());
   const [paymentInstallments, setPaymentInstallments] = useState<PaymentInstallmentClient[]>(
     initialPaymentInstallments,
   );
@@ -598,105 +547,45 @@ export function EstimateEditor({
     devTimeEnd("blurSave");
   }, [activeVersionId, autosaveOnBlur, buildAutosavePayload]);
 
-  const applyItemPatch = useCallback(
-    (
-      prev: SectionData[],
-      itemId: string,
-      data: Partial<Omit<LineItemData, "id" | "sortOrder">>,
-    ): SectionData[] =>
-      prev.map((s) => ({
-        ...s,
-        items: s.items.map((li) => {
-          if (li.id !== itemId) return li;
-          const next = { ...li, ...data };
-          if (advancedMode && data.baseUnitPrice !== undefined) {
-            next.unitPrice = unitPriceFromBase(next.baseUnitPrice, marginPercent);
-          } else if (!advancedMode && data.unitPrice !== undefined) {
-            next.baseUnitPrice = next.unitPrice;
-          }
-          return next;
-        }),
-      })),
-    [advancedMode, marginPercent],
-  );
-
-  const handleAddSection = async (): Promise<string | undefined> => {
-    if (!activeVersionId || isVersionReadOnly || isAddingSection) return undefined;
-    setIsAddingSection(true);
-    try {
-      const result = await addSectionAction({
-        versionId: activeVersionId,
-        workspaceId: estimate.workspaceId,
-        title: t("editor.newSection"),
-        locale,
-      });
-      if (result.success) {
-        const sectionId = result.data.sectionId;
-        commitSections((prev) => [
-          ...prev,
-          {
-            id: sectionId,
-            title: t("editor.newSection"),
-            sortOrder: prev.length,
-            items: [],
-          },
-        ]);
-        return sectionId;
-      }
-      appToast.error(t("editor.addSectionError"));
-      return undefined;
-    } finally {
-      setIsAddingSection(false);
-    }
+  const editingContext = {
+    activeVersionId,
+    workspaceId: estimate.workspaceId,
+    locale,
+    isVersionReadOnly,
+    sectionsRef,
+    commitSections,
+    markDirty,
+    triggerSave,
   };
-
-  const handleUpdateSection = (sectionId: string, title: string) => {
-    if (isVersionReadOnly) return;
-    commitSections((prev) =>
-      prev.map((s) => (s.id === sectionId ? { ...s, title } : s)),
-    );
-    markDirty();
-    triggerSave();
-  };
-
-  // The target stays set while the dialog animates closed, so its text does not flash.
-  const [sectionPendingDelete, setSectionPendingDelete] = useState<SectionData | null>(null);
-  const [sectionDeleteOpen, setSectionDeleteOpen] = useState(false);
-
-  const deleteSectionNow = async (sectionId: string) => {
-    if (isVersionReadOnly) return;
-    const index = sectionsRef.current.findIndex((s) => s.id === sectionId);
-    const removed = index >= 0 ? sectionsRef.current[index] : null;
-    commitSections((prev) => prev.filter((s) => s.id !== sectionId));
-    const result = await deleteSectionAction({
-      sectionId,
-      workspaceId: estimate.workspaceId,
-      locale,
-    });
-    if (!result.success && removed) {
-      // Put the section back where it was, so the screen matches what is saved.
-      commitSections((prev) => {
-        if (prev.some((s) => s.id === sectionId)) return prev;
-        const next = [...prev];
-        next.splice(Math.min(index, next.length), 0, removed);
-        return next;
-      });
-      appToast.error(t("editor.deleteSectionError"));
-    }
-  };
-
-  // An empty section goes at once; one with items asks first, because the delete is final.
-  const handleDeleteSection = async (sectionId: string) => {
-    if (isVersionReadOnly) return;
-    const section = sectionsRef.current.find((s) => s.id === sectionId);
-    if (!section) return;
-    if (section.items.length === 0) {
-      await deleteSectionNow(sectionId);
-      return;
-    }
-    setSectionPendingDelete(section);
-    setSectionDeleteOpen(true);
-  };
+  const {
+    isAddingSection,
+    handleAddSection,
+    handleUpdateSection,
+    handleDeleteSection,
+    deleteSectionNow,
+    sectionPendingDelete,
+    sectionDeleteOpen,
+    setSectionDeleteOpen,
+  } = useEstimateSectionHandlers(editingContext);
+  const {
+    addingItemSectionIds,
+    handleAddItem,
+    handleUpdateItem,
+    handlePersistItem,
+    handleDeleteItem,
+    handleDuplicateItem,
+    handleSetVatForAll,
+    handleMoveItem,
+    handleReorderItems,
+  } = useEstimateLineItemHandlers({
+    ...editingContext,
+    advancedMode,
+    marginPercent,
+    buildAutosavePayload,
+    versionUpdatedAt,
+    setVersionUpdatedAt,
+    isDirtyRef,
+  });
 
   const handleAdvancedModeChange = useCallback(
     (nextAdvanced: boolean) => {
@@ -760,315 +649,6 @@ export function EstimateEditor({
       if (activeVersionId) void autosaveOnBlur(buildAutosavePayload());
     },
     [advancedMode, activeVersionId, isVersionReadOnly, autosaveOnBlur, commitSections, markDirty, buildAutosavePayload],
-  );
-
-  const handleAddItem = async (sectionId: string) => {
-    if (!activeVersionId || isVersionReadOnly) return;
-    if (addingItemSectionIdsRef.current.has(sectionId)) return;
-
-    addingItemSectionIdsRef.current.add(sectionId);
-    setAddingItemSectionIds((prev) => [...prev, sectionId]);
-
-    try {
-      devTime("addItem.total");
-      const result = await addLineItemAction({
-        sectionId,
-        workspaceId: estimate.workspaceId,
-        locale,
-      });
-      if (result.success) {
-        devTime("addItem.commit");
-        // The server creates rows at 23%; follow the rate this estimate mostly uses.
-        const newItemVatRate = dominantVatRate(sectionsRef.current);
-        commitSections((prev) =>
-          prev.map((s) =>
-            s.id === sectionId
-              ? {
-                  ...s,
-                  items: [
-                    ...s.items,
-                    {
-                      id: result.data.itemId,
-                      name: "",
-                      unit: null,
-                      quantity: 0,
-                      baseUnitPrice: 0,
-                      unitPrice: 0,
-                      vatRate: newItemVatRate,
-                      sortOrder: s.items.length,
-                    },
-                  ],
-                }
-              : s,
-          ),
-        );
-        devTimeEnd("addItem.commit");
-        if (newItemVatRate !== DEFAULT_VAT_RATE) {
-          markDirty();
-          triggerSave();
-        }
-      } else {
-        appToast.error(t("editor.addItemError"));
-      }
-      devTimeEnd("addItem.total");
-    } finally {
-      addingItemSectionIdsRef.current.delete(sectionId);
-      setAddingItemSectionIds((prev) => prev.filter((id) => id !== sectionId));
-    }
-  };
-
-  const handleUpdateItem = (
-    itemId: string,
-    data: Partial<Omit<LineItemData, "id" | "sortOrder">>,
-  ) => {
-    if (isVersionReadOnly) return;
-    commitSections((prev) => applyItemPatch(prev, itemId, data));
-    markDirty();
-    triggerSave();
-  };
-
-  const handlePersistItem = useCallback(
-    async (
-      itemId: string,
-      data: Partial<Omit<LineItemData, "id" | "sortOrder">>,
-    ) => {
-      if (isVersionReadOnly || !activeVersionId) return;
-      devTime("persist.total");
-      devTime("persist.commit");
-      commitSections((prev) => applyItemPatch(prev, itemId, data));
-      devTimeEnd("persist.commit");
-
-      const payload = buildAutosavePayload();
-      const patchedItem = sectionsRef.current
-        .flatMap((s) => s.items)
-        .find((li) => li.id === itemId);
-      if (!patchedItem || !payload.sections) {
-        throw new Error("Line item not found.");
-      }
-
-      devTime("persist.autosave");
-      const result = await patchLineItemAction({
-        versionId: activeVersionId,
-        workspaceId: estimate.workspaceId,
-        itemId,
-        data: {
-          name: patchedItem.name,
-          unit: patchedItem.unit,
-          quantity: patchedItem.quantity,
-          unitPrice: patchedItem.unitPrice,
-          vatRate: patchedItem.vatRate,
-        },
-        sections: payload.sections,
-        expectedUpdatedAt: versionUpdatedAt,
-        locale,
-      });
-      devTimeEnd("persist.autosave");
-
-      if (!result.success) {
-        appToast.error(result.error);
-        devTimeEnd("persist.total");
-        throw new Error(result.error);
-      }
-
-      if (result.data.conflict) {
-        appToast.error(t("editor.conflictBanner"));
-        devTimeEnd("persist.total");
-        throw new Error("conflict");
-      }
-
-      setVersionUpdatedAt(result.data.updatedAt);
-      isDirtyRef.current = false;
-      devTimeEnd("persist.total");
-    },
-    [
-      activeVersionId,
-      applyItemPatch,
-      buildAutosavePayload,
-      commitSections,
-      estimate.workspaceId,
-      isVersionReadOnly,
-      locale,
-      t,
-      versionUpdatedAt,
-    ],
-  );
-
-  const handleDeleteItem = async (itemId: string) => {
-    if (isVersionReadOnly) return;
-    devTime("deleteItem.total");
-    devTime("deleteItem.commit");
-    commitSections((prev) =>
-      prev.map((s) => ({ ...s, items: s.items.filter((li) => li.id !== itemId) })),
-    );
-    devTimeEnd("deleteItem.commit");
-    await deleteLineItemAction({
-      itemId,
-      workspaceId: estimate.workspaceId,
-      locale,
-    });
-    devTimeEnd("deleteItem.total");
-  };
-
-  const handleDuplicateItem = async (sectionId: string, itemId: string) => {
-    if (!activeVersionId || isVersionReadOnly) return;
-    const sourceSection = sectionsRef.current.find((s) => s.id === sectionId);
-    const sourceItem = sourceSection?.items.find((li) => li.id === itemId);
-    if (!sourceItem) return;
-
-    const result = await addLineItemAction({
-      sectionId,
-      workspaceId: estimate.workspaceId,
-      locale,
-    });
-    if (!result.success) return;
-
-    const duplicated: LineItemData = {
-      id: result.data.itemId,
-      name: sourceItem.name,
-      unit: sourceItem.unit,
-      quantity: sourceItem.quantity,
-      baseUnitPrice: sourceItem.baseUnitPrice,
-      unitPrice: sourceItem.unitPrice,
-      vatRate: sourceItem.vatRate,
-      sortOrder: sourceSection!.items.length,
-    };
-
-    // The copy goes right under the original; autosave persists the new order.
-    commitSections((prev) =>
-      prev.map((s) => {
-        if (s.id !== sectionId) return s;
-        const sourceIndex = s.items.findIndex((li) => li.id === itemId);
-        const items = [...s.items];
-        items.splice(sourceIndex < 0 ? items.length : sourceIndex + 1, 0, duplicated);
-        return { ...s, items: items.map((li, i) => ({ ...li, sortOrder: i })) };
-      }),
-    );
-    markDirty();
-    triggerSave();
-  };
-
-  const handleSetVatForAll = (vatRate: number) => {
-    if (isVersionReadOnly) return;
-    const previousRates = new Map(
-      sectionsRef.current.flatMap((s) => s.items.map((li) => [li.id, li.vatRate] as const)),
-    );
-    const changedCount = [...previousRates.values()].filter((rate) => rate !== vatRate).length;
-    const ratePercent = Math.round(vatRate * 100);
-    if (changedCount === 0) {
-      appToast.success(t("editor.vatBulk.unchanged", { rate: ratePercent }));
-      return;
-    }
-
-    commitSections((prev) =>
-      prev.map((s) => ({ ...s, items: s.items.map((li) => ({ ...li, vatRate })) })),
-    );
-    markDirty();
-    triggerSave();
-    appToast.success(t("editor.vatBulk.applied", { count: changedCount, rate: ratePercent }), {
-      duration: 10_000,
-      primaryAction: {
-        label: t("editor.vatBulk.undo"),
-        onClick: () => {
-          commitSections((prev) =>
-            prev.map((s) => ({
-              ...s,
-              items: s.items.map((li) =>
-                previousRates.has(li.id) ? { ...li, vatRate: previousRates.get(li.id)! } : li,
-              ),
-            })),
-          );
-          markDirty();
-          triggerSave();
-          appToast.success(t("editor.vatBulk.undone"));
-        },
-      },
-    });
-  };
-
-  const handleMoveItem = async (itemId: string, targetSectionId: string) => {
-    if (!activeVersionId || isVersionReadOnly) return;
-    const sourceSection = sectionsRef.current.find((s) =>
-      s.items.some((li) => li.id === itemId),
-    );
-    const targetSection = sectionsRef.current.find((s) => s.id === targetSectionId);
-    if (!sourceSection || !targetSection || sourceSection.id === targetSectionId) return;
-    const moving = sourceSection.items.find((li) => li.id === itemId)!;
-
-    const nextSections = commitSections((prev) =>
-      prev.map((s) => {
-        if (s.id === sourceSection.id) {
-          return {
-            ...s,
-            items: s.items
-              .filter((li) => li.id !== itemId)
-              .map((li, i) => ({ ...li, sortOrder: i })),
-          };
-        }
-        if (s.id === targetSectionId) {
-          return {
-            ...s,
-            items: [...s.items, moving].map((li, i) => ({ ...li, sortOrder: i })),
-          };
-        }
-        return s;
-      }),
-    );
-    if (!nextSections) return;
-
-    // Autosave stores order but not the section, so the move goes through reorder.
-    const result = await reorderAction({
-      versionId: activeVersionId,
-      workspaceId: estimate.workspaceId,
-      items: nextSections
-        .filter((s) => s.id === sourceSection.id || s.id === targetSectionId)
-        .flatMap((s) => s.items.map((li, i) => ({ id: li.id, sectionId: s.id, sortOrder: i }))),
-      locale,
-    });
-    if (!result.success) {
-      appToast.error(t("editor.moveItemError"));
-      return;
-    }
-    appToast.success(
-      t("editor.itemMoved", {
-        section: targetSection.title.trim() || t("editor.sectionUntitled"),
-      }),
-    );
-  };
-
-  const handleReorderItems = useCallback(
-    async (sectionId: string, fromIndex: number, toIndex: number) => {
-      if (!activeVersionId || isVersionReadOnly || fromIndex === toIndex) return;
-
-      const nextSections = commitSections((prev) =>
-        prev.map((s) => {
-          if (s.id !== sectionId) return s;
-          const items = [...s.items];
-          const [moved] = items.splice(fromIndex, 1);
-          items.splice(toIndex, 0, moved!);
-          return {
-            ...s,
-            items: items.map((li, i) => ({ ...li, sortOrder: i })),
-          };
-        }),
-      );
-
-      if (!nextSections) return;
-
-      const payload = nextSections.flatMap((s) =>
-        s.items.map((li, i) => ({
-          id: li.id,
-          sectionId: s.id,
-          sortOrder: i,
-        })),
-      );
-      await reorderAction({
-        versionId: activeVersionId,
-        workspaceId: estimate.workspaceId,
-        items: payload,
-        locale,
-      });
-    },
-    [activeVersionId, estimate.workspaceId, locale, commitSections],
   );
 
   const allItems: LineItemCalcInput[] = sections.flatMap((s) =>
