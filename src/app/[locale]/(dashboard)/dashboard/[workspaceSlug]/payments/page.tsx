@@ -6,6 +6,7 @@ import { loadPaymentsForListPage } from "@/features/payments/server/list-payment
 import type { Locale } from "@/lib/locale";
 import { isLocale } from "@/lib/locale";
 import { requireAuth } from "@/server/auth/require-auth";
+import { timed } from "@/server/request-timing";
 import { resolveWorkspaceBySlug } from "@/server/workspaces/active-workspace";
 
 export default async function PaymentsPage({
@@ -25,7 +26,9 @@ export default async function PaymentsPage({
     redirect(`/${resolvedLocale}/dashboard`);
   }
 
-  const payments = await loadPaymentsForListPage(resolved.workspace.id, resolvedLocale);
+  const payments = await timed("page.data", () =>
+    loadPaymentsForListPage(resolved.workspace.id, resolvedLocale),
+  );
 
   return (
     <PaymentsListPanel
