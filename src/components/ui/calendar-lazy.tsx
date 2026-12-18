@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "next-intl";
 import { lazy, Suspense, useState, type ComponentProps } from "react";
 
 import type { Calendar } from "./calendar";
@@ -13,9 +14,9 @@ export function preloadCalendar() {
   void loadCalendar();
 }
 
-/** Week rows the calendar draws for a month (weeks start on Sunday, as in `Calendar`). */
-function countWeekRows(year: number, monthIndex: number): number {
-  const firstWeekday = new Date(year, monthIndex, 1).getDay();
+/** Week rows the calendar draws for a month. `weekStartsOn`: 0 is Sunday, 1 is Monday. */
+function countWeekRows(year: number, monthIndex: number, weekStartsOn: 0 | 1): number {
+  const firstWeekday = (new Date(year, monthIndex, 1).getDay() - weekStartsOn + 7) % 7;
   const days = new Date(year, monthIndex + 1, 0).getDate();
   return Math.ceil((firstWeekday + days) / 7);
 }
@@ -23,10 +24,12 @@ function countWeekRows(year: number, monthIndex: number): number {
 /** Empty box the size of the calendar that is loading, so the popover does not resize. */
 function CalendarPlaceholder({ month, numberOfMonths }: { month?: Date; numberOfMonths: number }) {
   const [today] = useState(() => new Date());
+  // As in `Calendar`: weeks start on Monday in Polish and on Sunday in English.
+  const weekStartsOn = useLocale() === "pl" ? 1 : 0;
   const start = month ?? today;
   const weekRows = Math.max(
     ...Array.from({ length: numberOfMonths }, (_, index) =>
-      countWeekRows(start.getFullYear(), start.getMonth() + index),
+      countWeekRows(start.getFullYear(), start.getMonth() + index, weekStartsOn),
     ),
   );
 

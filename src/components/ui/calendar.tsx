@@ -11,6 +11,8 @@ import {
   getDefaultClassNames,
   type DayButton,
 } from "react-day-picker"
+import { enUS, pl } from "react-day-picker/locale"
+import { useLocale } from "next-intl"
 
 import { cn } from "@/lib/utils"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -23,14 +25,18 @@ function Calendar({
   buttonVariant = "ghost",
   formatters,
   components,
+  locale,
   ...props
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>["variant"]
 }) {
   const defaultClassNames = getDefaultClassNames()
+  const appLocale = useLocale()
 
   return (
     <DayPicker
+      // Month and weekday names, screen reader labels and the first day of the week.
+      locale={locale ?? (appLocale === "pl" ? pl : enUS)}
       showOutsideDays={showOutsideDays}
       className={cn(
         "group/calendar bg-background p-3 [--cell-size:--spacing(8)] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent",
@@ -41,7 +47,7 @@ function Calendar({
       captionLayout={captionLayout}
       formatters={{
         formatMonthDropdown: (date) =>
-          date.toLocaleString("default", { month: "short" }),
+          date.toLocaleString(appLocale, { month: "short" }),
         ...formatters,
       }}
       classNames={{

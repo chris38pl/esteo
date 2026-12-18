@@ -178,7 +178,8 @@ export function RequestsListDateRangePicker({
 
         <PopoverContent
           align="end"
-          className="w-auto max-w-[calc(100vw-2rem)] p-0"
+          className="max-h-(--radix-popover-content-available-height) w-auto max-w-[calc(100vw-2rem)] overflow-y-auto p-0"
+          collisionPadding={8}
           sideOffset={8}
         >
           <PopoverHeader className="gap-0 border-b border-border/60 px-4 py-3">

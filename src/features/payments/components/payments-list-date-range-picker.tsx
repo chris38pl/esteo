@@ -160,7 +160,11 @@ export function PaymentsListDateRangePicker({
           <span className="truncate text-xs sm:text-sm">{label}</span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-auto p-0">
+      <PopoverContent
+        align="end"
+        className="max-h-(--radix-popover-content-available-height) w-auto max-w-[calc(100vw-2rem)] overflow-y-auto p-0"
+        collisionPadding={8}
+      >
         <PopoverHeader className="border-b border-border/60 px-4 py-3">
           <PopoverTitle>{t("list.dateRange.title")}</PopoverTitle>
         </PopoverHeader>
