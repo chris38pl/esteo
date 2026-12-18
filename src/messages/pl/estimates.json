@@ -634,8 +634,15 @@
       "advancedView": "Widok zaawansowany",
       "marginBadge": "marża {value}%",
       "marginBadgeAria": "Marża projektu: {value}%",
-      "estimateStatsAria": "{sections, plural, one {# sekcja} few {# sekcje} many {# sekcji} other {# sekcji}}, {items, plural, one {# pozycja} few {# pozycje} many {# pozycji} other {# pozycji}}"
-    }
+      "estimateStatsAria": "{sections, plural, one {# sekcja} few {# sekcje} many {# sekcji} other {# sekcji}}, {items, plural, one {# pozycja} few {# pozycje} many {# pozycji} other {# pozycji}}",
+      "grossLabel": "brutto",
+      "vatRate": "VAT {rate}%"
+    },
+    "duplicateItem": "Duplikuj",
+    "moveToSection": "Przenieś do sekcji",
+    "itemMoved": "Przeniesiono do sekcji „{section}”",
+    "moveItemError": "Nie udało się przenieść pozycji. Odśwież stronę i spróbuj ponownie.",
+    "sectionUntitled": "Sekcja bez nazwy"
   },
   "header": {
     "sendMeta": {

@@ -634,8 +634,15 @@
       "advancedView": "Advanced view",
       "marginBadge": "margin {value}%",
       "marginBadgeAria": "Project margin: {value}%",
-      "estimateStatsAria": "{sections, plural, one {# section} other {# sections}}, {items, plural, one {# item} other {# items}}"
-    }
+      "estimateStatsAria": "{sections, plural, one {# section} other {# sections}}, {items, plural, one {# item} other {# items}}",
+      "grossLabel": "gross",
+      "vatRate": "VAT {rate}%"
+    },
+    "duplicateItem": "Duplicate",
+    "moveToSection": "Move to section",
+    "itemMoved": "Moved to “{section}”",
+    "moveItemError": "Could not move the item. Refresh the page and try again.",
+    "sectionUntitled": "Untitled section"
   },
   "header": {
     "sendMeta": {

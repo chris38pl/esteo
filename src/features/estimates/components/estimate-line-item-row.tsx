@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { GripVertical, MoreHorizontal, Trash2 } from "lucide-react";
+import { Copy, FolderInput, GripVertical, MoreHorizontal, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,10 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { DecimalInput, PercentInput } from "@/components/ui/decimal-input";
@@ -44,6 +48,10 @@ interface EstimateLineItemRowProps {
   advancedMode: boolean;
   onUpdate: (id: string, data: Partial<Omit<LineItemData, "id" | "sortOrder">>) => void;
   onDelete: (id: string) => void;
+  onDuplicate?: () => void;
+  /** Other sections of the version this item can be moved to. */
+  moveTargets?: { id: string; label: string }[];
+  onMoveToSection?: (sectionId: string) => void;
   onBlur: () => void | Promise<void>;
   isDragging?: boolean;
   isDragOver?: boolean;
@@ -69,6 +77,9 @@ export function EstimateLineItemRow({
   advancedMode,
   onUpdate,
   onDelete,
+  onDuplicate,
+  moveTargets = [],
+  onMoveToSection,
   onBlur,
   isDragging = false,
   isDragOver = false,
@@ -114,6 +125,7 @@ export function EstimateLineItemRow({
 
   return (
     <tr
+      data-estimate-item-id={item.id}
       className={cn(
         estimateLineItemRowClassName,
         isDragging && "opacity-50",
@@ -265,6 +277,33 @@ export function EstimateLineItemRow({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              {onDuplicate ? (
+                <DropdownMenuItem onClick={onDuplicate} className="gap-2">
+                  <Copy className="size-4" />
+                  {t("editor.duplicateItem")}
+                </DropdownMenuItem>
+              ) : null}
+              {onMoveToSection && moveTargets.length > 0 ? (
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger className="gap-2">
+                    <FolderInput className="size-4" />
+                    {t("editor.moveToSection")}
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent className="max-w-72">
+                    {moveTargets.map((target) => (
+                      <DropdownMenuItem
+                        key={target.id}
+                        onClick={() => onMoveToSection(target.id)}
+                      >
+                        <span className="truncate">{target.label}</span>
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+              ) : null}
+              {onDuplicate || (onMoveToSection && moveTargets.length > 0) ? (
+                <DropdownMenuSeparator />
+              ) : null}
               <DropdownMenuItem
                 onClick={() => onDelete(item.id)}
                 className="gap-2 text-destructive"

@@ -22,27 +22,20 @@ export function EstimateHeaderVersionMenuItems({
   estimateId,
   activeVersionId,
   isArchived,
-  versionCount,
   workspaceId,
   workspaceSlug,
   locale,
-  onRequestDelete,
 }: {
   estimateId: string;
   activeVersionId: string;
   isArchived: boolean;
-  versionCount: number;
   workspaceId: string;
   workspaceSlug: string;
   locale: Locale;
-  /** Opens the delete confirmation; it lives outside the menu so closing the menu keeps it open. */
-  onRequestDelete: () => void;
 }) {
   const t = useTranslations("estimates");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-
-  const canDelete = versionCount > 1;
 
   return (
     <>
@@ -95,13 +88,29 @@ export function EstimateHeaderVersionMenuItems({
           {t("header.actions.archiveVersion")}
         </DropdownMenuItem>
       )}
+    </>
+  );
+}
 
+/** Destructive, so it sits last in the menu, after a separator. */
+export function EstimateHeaderDeleteVersionMenuItem({
+  versionCount,
+  onRequestDelete,
+}: {
+  versionCount: number;
+  /** Opens the delete confirmation; it lives outside the menu so closing the menu keeps it open. */
+  onRequestDelete: () => void;
+}) {
+  const t = useTranslations("estimates");
+  const canDelete = versionCount > 1;
+
+  return (
+    <>
       <DropdownMenuSeparator />
-
       <DropdownMenuItem
         variant="destructive"
         className={cn("gap-2", estimateHeaderMoreMenuPinActionClass)}
-        disabled={pending || !canDelete}
+        disabled={!canDelete}
         onSelect={() => {
           if (canDelete) {
             onRequestDelete();

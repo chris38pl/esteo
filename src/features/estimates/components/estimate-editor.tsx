@@ -903,13 +903,68 @@ export function EstimateEditor({
       sortOrder: sourceSection!.items.length,
     };
 
+    // The copy goes right under the original; autosave persists the new order.
     commitSections((prev) =>
-      prev.map((s) =>
-        s.id === sectionId ? { ...s, items: [...s.items, duplicated] } : s,
-      ),
+      prev.map((s) => {
+        if (s.id !== sectionId) return s;
+        const sourceIndex = s.items.findIndex((li) => li.id === itemId);
+        const items = [...s.items];
+        items.splice(sourceIndex < 0 ? items.length : sourceIndex + 1, 0, duplicated);
+        return { ...s, items: items.map((li, i) => ({ ...li, sortOrder: i })) };
+      }),
     );
     markDirty();
     triggerSave();
+  };
+
+  const handleMoveItem = async (itemId: string, targetSectionId: string) => {
+    if (!activeVersionId || isVersionReadOnly) return;
+    const sourceSection = sectionsRef.current.find((s) =>
+      s.items.some((li) => li.id === itemId),
+    );
+    const targetSection = sectionsRef.current.find((s) => s.id === targetSectionId);
+    if (!sourceSection || !targetSection || sourceSection.id === targetSectionId) return;
+    const moving = sourceSection.items.find((li) => li.id === itemId)!;
+
+    const nextSections = commitSections((prev) =>
+      prev.map((s) => {
+        if (s.id === sourceSection.id) {
+          return {
+            ...s,
+            items: s.items
+              .filter((li) => li.id !== itemId)
+              .map((li, i) => ({ ...li, sortOrder: i })),
+          };
+        }
+        if (s.id === targetSectionId) {
+          return {
+            ...s,
+            items: [...s.items, moving].map((li, i) => ({ ...li, sortOrder: i })),
+          };
+        }
+        return s;
+      }),
+    );
+    if (!nextSections) return;
+
+    // Autosave stores order but not the section, so the move goes through reorder.
+    const result = await reorderAction({
+      versionId: activeVersionId,
+      workspaceId: estimate.workspaceId,
+      items: nextSections
+        .filter((s) => s.id === sourceSection.id || s.id === targetSectionId)
+        .flatMap((s) => s.items.map((li, i) => ({ id: li.id, sectionId: s.id, sortOrder: i }))),
+      locale,
+    });
+    if (!result.success) {
+      appToast.error(t("editor.moveItemError"));
+      return;
+    }
+    appToast.success(
+      t("editor.itemMoved", {
+        section: targetSection.title.trim() || t("editor.sectionUntitled"),
+      }),
+    );
   };
 
   const handleReorderItems = useCallback(
@@ -1084,6 +1139,11 @@ export function EstimateEditor({
             <div className="estimate-top-band-card min-w-0">
               <EstimateContextCards
                 requestNumber={estimate.estimateRequest?.requestNumber}
+                requestHref={
+                  estimate.estimateRequest
+                    ? `/${locale}/dashboard/${workspaceSlug}/requests/${estimate.estimateRequest.id}`
+                    : null
+                }
                 customerName={customerData?.fullName}
                 customerEmail={customerData?.email}
                 investmentPropertyType={investmentPropertyType}
@@ -1143,7 +1203,8 @@ export function EstimateEditor({
                 !isWideTabShell && estimateEditorTabShellNarrowClass,
               )}
             >
-              <div className="min-w-0 overflow-hidden rounded-2xl border bg-card/95 shadow-sm">
+              {/* overflow-clip, not hidden: it rounds the corners without becoming a scroll box, so the items' sticky totals bar can stick to the viewport. */}
+              <div className="min-w-0 overflow-clip rounded-2xl border bg-card/95 shadow-sm">
               <EstimateEditorTabs
                 activeTab={activeTab}
                 onTabChange={setActiveTab}
@@ -1247,6 +1308,7 @@ export function EstimateEditor({
                     onPersistItem={handlePersistItem}
                     onDeleteItem={handleDeleteItem}
                     onDuplicateItem={handleDuplicateItem}
+                    onMoveItem={handleMoveItem}
                     onReorderItems={handleReorderItems}
                     onBlur={triggerBlurSave}
                     topPanelHidden={topPanelHidden}

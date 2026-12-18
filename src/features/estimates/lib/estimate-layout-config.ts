@@ -10,7 +10,7 @@ const estimateLayoutBreakpoints = {
   /** Header: Podgląd inline; title text-2xl */
   headerInlineActions: 1424,
   /** Reguły zastosowane - label visible at/above; icon-only below */
-  headerRulesLabel: 1600,
+  headerRulesLabel: 1280,
   /** Status badge min-width in px (limits label jump between autosave states) */
   headerStatusBadgeMinWidthPx: 140,
   /** Header: title row vs actions row; vertical divider between action groups */
@@ -486,6 +486,9 @@ export function getEstimateEditorResponsiveCss(): string {
   }
   .estimate-header-send {
     display: inline-flex !important;
+  }
+  .estimate-header-more-menu-send {
+    display: none !important;
   }
   .estimate-header-actions-divider {
     display: block !important;

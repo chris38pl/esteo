@@ -6,91 +6,94 @@ import { useTranslations } from "next-intl";
 
 import type { AutoSaveStatus } from "@/features/estimates/hooks/use-estimate-autosave";
 import { cn } from "@/lib/utils";
-import { ESTIMATE_LAYOUT_CONFIG } from "@/features/estimates/lib/estimate-layout-config";
-import { estimateHeaderStatusBadgeClassName } from "./estimate-action-button-styles";
+import { EstimateListStatusBadge } from "./estimate-list-status-badge";
 
-export const ESTIMATE_HEADER_STATUS_BADGE_MIN_WIDTH =
-  ESTIMATE_LAYOUT_CONFIG.tailwind.headerStatusBadgeMinWidth;
-
-interface EstimateHeaderStatusBadgeProps {
-  versionStatus: EstimateVersionStatus;
-  autosaveStatus: AutoSaveStatus;
-}
-
+/** Version status as the same coloured pill the estimates list uses. */
 export function EstimateHeaderStatusBadge({
   versionStatus,
   isArchived = false,
+}: {
+  versionStatus: EstimateVersionStatus;
+  isArchived?: boolean;
+}) {
+  const t = useTranslations("estimates");
+  const status = isArchived ? "ARCHIVED" : versionStatus;
+
+  return (
+    <EstimateListStatusBadge
+      status={status}
+      label={t(`status.${status}`)}
+      className="shrink-0 px-2.5 py-1 text-xs"
+    />
+  );
+}
+
+/**
+ * Autosave state next to the status pill. It used to replace the status while saving,
+ * so "Draft" kept disappearing; now each says one thing.
+ */
+export function EstimateHeaderAutosaveIndicator({
   autosaveStatus,
-}: EstimateHeaderStatusBadgeProps & { isArchived?: boolean }) {
+  className,
+}: {
+  autosaveStatus: AutoSaveStatus;
+  className?: string;
+}) {
   const t = useTranslations("estimates");
 
-  const versionLabel = isArchived
-    ? t("status.ARCHIVED")
-    : t(`status.${versionStatus}`);
-
   if (autosaveStatus === "idle") {
-    return (
-      <span
-        className={cn(
-          estimateHeaderStatusBadgeClassName,
-          ESTIMATE_HEADER_STATUS_BADGE_MIN_WIDTH,
-          "shrink-0 text-center text-muted-foreground",
-        )}
-      >
-        {versionLabel}
-      </span>
-    );
+    return null;
   }
 
   const autosaveConfig: Record<
     Exclude<AutoSaveStatus, "idle">,
-    { label: string; icon: React.ElementType; iconClass: string; badgeClass: string }
+    { label: string; icon: React.ElementType; iconClass: string; textClass: string }
   > = {
     pending: {
       label: t("autosave.pending"),
       icon: CircleDot,
       iconClass: "text-amber-600 dark:text-amber-400",
-      badgeClass: "text-muted-foreground",
+      textClass: "text-muted-foreground",
     },
     saving: {
       label: t("autosave.saving"),
       icon: Loader2,
       iconClass: "animate-spin text-muted-foreground",
-      badgeClass: "text-muted-foreground",
+      textClass: "text-muted-foreground",
     },
     saved: {
       label: t("autosave.saved"),
       icon: Check,
       iconClass: "text-green-600 dark:text-green-400",
-      badgeClass: "text-green-700 dark:text-green-400",
+      textClass: "text-green-700 dark:text-green-400",
     },
     error: {
       label: t("autosave.error"),
       icon: AlertCircle,
       iconClass: "text-destructive",
-      badgeClass: "text-destructive",
+      textClass: "text-destructive",
     },
     conflict: {
       label: t("autosave.conflict"),
       icon: RefreshCw,
       iconClass: "text-amber-600 dark:text-amber-400",
-      badgeClass: "text-amber-700 dark:text-amber-400",
+      textClass: "text-amber-700 dark:text-amber-400",
     },
   };
 
-  const { label, icon: Icon, iconClass, badgeClass } = autosaveConfig[autosaveStatus];
+  const { label, icon: Icon, iconClass, textClass } = autosaveConfig[autosaveStatus];
 
   return (
     <span
+      role="status"
       className={cn(
-        estimateHeaderStatusBadgeClassName,
-        ESTIMATE_HEADER_STATUS_BADGE_MIN_WIDTH,
-        "shrink-0 text-center",
-        badgeClass,
+        "inline-flex shrink-0 items-center gap-1.5 text-xs font-medium whitespace-nowrap",
+        textClass,
+        className,
       )}
     >
-      <Icon className={iconClass} />
-      <span>{label}</span>
+      <Icon className={cn("size-3.5 shrink-0", iconClass)} aria-hidden />
+      {label}
     </span>
   );
 }

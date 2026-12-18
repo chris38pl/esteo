@@ -1,6 +1,7 @@
 "use client";
 
 import { Building2, CalendarClock, FileText, User } from "lucide-react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import type { Locale } from "@/lib/locale";
@@ -8,6 +9,8 @@ import { cn } from "@/lib/utils";
 
 interface EstimateContextCardsProps {
   requestNumber?: string | null;
+  /** When set, the request number links to the request it came from. */
+  requestHref?: string | null;
   customerName?: string | null;
   customerEmail?: string | null;
   investmentPropertyType?: string | null;
@@ -24,6 +27,7 @@ const iconClassName =
 
 export function EstimateContextCards({
   requestNumber,
+  requestHref,
   customerName,
   customerEmail,
   investmentPropertyType,
@@ -59,6 +63,7 @@ export function EstimateContextCards({
       icon: FileText,
       heading: t("request"),
       primary: requestNumber ?? t("empty"),
+      href: requestNumber && requestHref ? requestHref : null,
       secondary: requestCreatedAt
         ? t("createdOn", { date: formatDate(requestCreatedAt) })
         : t("noDate"),
@@ -110,7 +115,16 @@ export function EstimateContextCards({
                   {card.heading}
                 </p>
                 <p className="estimate-context-card__primary mt-1 truncate text-sm font-semibold text-foreground">
-                  {card.primary}
+                  {"href" in card && card.href ? (
+                    <Link
+                      href={card.href}
+                      className="text-primary underline-offset-4 hover:underline"
+                    >
+                      {card.primary}
+                    </Link>
+                  ) : (
+                    card.primary
+                  )}
                 </p>
                 <p className="mt-0.5 truncate text-xs text-muted-foreground">
                   {card.secondary}

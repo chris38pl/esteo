@@ -1,8 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Loader2, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { Button } from "@/components/ui/button";
 import {
   EMPTY_ESTIMATE_ITEMS_FILTER,
   hasActiveFilters,
@@ -33,6 +35,8 @@ interface EstimateItemsTableProps {
   addingItemSectionIds?: string[];
   onUpdateItem: (itemId: string, data: Partial<Omit<LineItemData, "id" | "sortOrder">>) => void;
   onDeleteItem: (itemId: string) => void;
+  onDuplicateItem?: (sectionId: string, itemId: string) => void;
+  onMoveItem?: (itemId: string, targetSectionId: string) => void;
   onReorderItems: (sectionId: string, fromIndex: number, toIndex: number) => void;
   onBlur: () => void | Promise<void>;
   tableSearchQuery?: string;
@@ -57,6 +61,8 @@ export function EstimateItemsTable({
   addingItemSectionIds = [],
   onUpdateItem,
   onDeleteItem,
+  onDuplicateItem,
+  onMoveItem,
   onReorderItems,
   onBlur,
   tableSearchQuery = "",
@@ -222,6 +228,14 @@ export function EstimateItemsTable({
                   isAddingItem={addingItemSectionIds.includes(section.id)}
                   onUpdateItem={onUpdateItem}
                   onDeleteItem={onDeleteItem}
+                  onDuplicateItem={onDuplicateItem}
+                  onMoveItem={onMoveItem}
+                  moveTargets={sections
+                    .map((target, targetIndex) => ({
+                      id: target.id,
+                      label: `${targetIndex + 1}. ${target.title.trim() || t("editor.sectionUntitled")}`,
+                    }))
+                    .filter((target) => target.id !== section.id)}
                   onBlur={onBlur}
                   tableSearchQuery={tableSearchQuery}
                   tableFilter={tableFilter}
@@ -277,6 +291,9 @@ function SectionRows({
   isAddingItem = false,
   onUpdateItem,
   onDeleteItem,
+  onDuplicateItem,
+  onMoveItem,
+  moveTargets,
   onBlur,
   tableSearchQuery,
   tableFilter,
@@ -304,6 +321,9 @@ function SectionRows({
     data: Partial<Omit<LineItemData, "id" | "sortOrder">>,
   ) => void;
   onDeleteItem: (itemId: string) => void;
+  onDuplicateItem?: (sectionId: string, itemId: string) => void;
+  onMoveItem?: (itemId: string, targetSectionId: string) => void;
+  moveTargets: { id: string; label: string }[];
   onBlur: () => void | Promise<void>;
   tableSearchQuery: string;
   tableFilter?: EstimateItemsFilterState;
@@ -314,6 +334,30 @@ function SectionRows({
   onDragEnd: () => void;
   readOnly?: boolean;
 }) {
+  const t = useTranslations("estimates");
+  // After "Add item" below the section, put the cursor in the new row's name.
+  const focusNewItemRef = useRef(false);
+  const itemCountRef = useRef(section.items.length);
+  useEffect(() => {
+    const grew = section.items.length > itemCountRef.current;
+    itemCountRef.current = section.items.length;
+    if (!grew || !focusNewItemRef.current) return;
+    focusNewItemRef.current = false;
+    const newItemId = section.items[section.items.length - 1]?.id;
+    if (!newItemId) return;
+    document
+      .querySelector<HTMLTextAreaElement>(`tr[data-estimate-item-id="${CSS.escape(newItemId)}"] textarea`)
+      ?.focus();
+  }, [section.items]);
+  const titleColSpan = advancedMode
+    ? ESTIMATE_TABLE_TITLE_COLSPAN.advanced
+    : ESTIMATE_TABLE_TITLE_COLSPAN.basic;
+  // Adding while a search or filter hides rows would put the new row out of sight.
+  const showAddItemRow =
+    expanded &&
+    !readOnly &&
+    tableSearchQuery.trim() === "" &&
+    !hasActiveFilters(tableFilter ?? EMPTY_ESTIMATE_ITEMS_FILTER);
   const visibleItemEntries = section.items
     .map((item, index) => ({ item, index }))
     .filter(({ item }) =>
@@ -356,6 +400,13 @@ function SectionRows({
               readOnly={readOnly}
               onUpdate={onUpdateItem}
               onDelete={onDeleteItem}
+              onDuplicate={
+                onDuplicateItem ? () => onDuplicateItem(section.id, item.id) : undefined
+              }
+              moveTargets={moveTargets}
+              onMoveToSection={
+                onMoveItem ? (targetSectionId) => onMoveItem(item.id, targetSectionId) : undefined
+              }
               onBlur={onBlur}
               searchQuery={tableSearchQuery}
               isDragging={
@@ -372,6 +423,32 @@ function SectionRows({
             />
           ))
         : null}
+      {showAddItemRow ? (
+        <tr className="border-b border-border/40">
+          <td aria-hidden />
+          <td aria-hidden />
+          <td colSpan={titleColSpan + 4} className="px-1 py-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-8 gap-1.5 px-1.5 text-muted-foreground hover:text-foreground"
+              onClick={() => {
+                focusNewItemRef.current = true;
+                onAddItem(section.id);
+              }}
+              disabled={isAddingItem}
+            >
+              {isAddingItem ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Plus className="size-4" />
+              )}
+              {isAddingItem ? t("editor.addingItem") : t("editor.addItem")}
+            </Button>
+          </td>
+        </tr>
+      ) : null}
     </>
   );
 }
