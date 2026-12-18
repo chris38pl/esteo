@@ -52,6 +52,7 @@ interface EstimateItemsViewProps {
   onDeleteItem: (itemId: string) => void;
   onDuplicateItem: (sectionId: string, itemId: string) => void;
   onMoveItem: (itemId: string, targetSectionId: string) => void;
+  onSetVatForAll: (vatRate: number) => void;
   onReorderItems: (sectionId: string, fromIndex: number, toIndex: number) => void;
   onBlur: () => void | Promise<void>;
   topPanelHidden: boolean;
@@ -85,6 +86,7 @@ export function EstimateItemsView({
   onDeleteItem,
   onDuplicateItem,
   onMoveItem,
+  onSetVatForAll,
   onReorderItems,
   onBlur,
   topPanelHidden,
@@ -134,6 +136,7 @@ export function EstimateItemsView({
           filterActive={filterActive}
           onOpenFilter={() => setFilterSheetOpen(true)}
           onClearFilter={() => setTableFilter(EMPTY_ESTIMATE_ITEMS_FILTER)}
+          onSetVatForAll={onSetVatForAll}
         />
         <EstimateItemsTable
           sections={sections}
@@ -176,6 +179,7 @@ export function EstimateItemsView({
           filterActive={filterActive}
           onOpenFilter={() => setFilterSheetOpen(true)}
           onClearFilter={() => setTableFilter(EMPTY_ESTIMATE_ITEMS_FILTER)}
+          onSetVatForAll={onSetVatForAll}
         />
         <EstimateItemsMobileList
           sections={sections}

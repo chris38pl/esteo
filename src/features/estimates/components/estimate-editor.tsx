@@ -5,6 +5,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { appToast } from "@/components/ui/app-toast";
 import {
+  DEFAULT_VAT_RATE,
+  dominantVatRate,
+} from "@/features/estimates/lib/dominant-vat-rate";
+import {
   useEstimateAutosave,
 } from "@/features/estimates/hooks/use-estimate-autosave";
 import { useEstimatePdfExport } from "@/features/estimates/hooks/use-estimate-pdf-export";
@@ -754,6 +758,8 @@ export function EstimateEditor({
       });
       if (result.success) {
         devTime("addItem.commit");
+        // The server creates rows at 23%; follow the rate this estimate mostly uses.
+        const newItemVatRate = dominantVatRate(sectionsRef.current);
         commitSections((prev) =>
           prev.map((s) =>
             s.id === sectionId
@@ -768,7 +774,7 @@ export function EstimateEditor({
                       quantity: 0,
                       baseUnitPrice: 0,
                       unitPrice: 0,
-                      vatRate: 0.23,
+                      vatRate: newItemVatRate,
                       sortOrder: s.items.length,
                     },
                   ],
@@ -777,6 +783,10 @@ export function EstimateEditor({
           ),
         );
         devTimeEnd("addItem.commit");
+        if (newItemVatRate !== DEFAULT_VAT_RATE) {
+          markDirty();
+          triggerSave();
+        }
       } else {
         appToast.error(t("editor.addItemError"));
       }
@@ -915,6 +925,44 @@ export function EstimateEditor({
     );
     markDirty();
     triggerSave();
+  };
+
+  const handleSetVatForAll = (vatRate: number) => {
+    if (isVersionReadOnly) return;
+    const previousRates = new Map(
+      sectionsRef.current.flatMap((s) => s.items.map((li) => [li.id, li.vatRate] as const)),
+    );
+    const changedCount = [...previousRates.values()].filter((rate) => rate !== vatRate).length;
+    const ratePercent = Math.round(vatRate * 100);
+    if (changedCount === 0) {
+      appToast.success(t("editor.vatBulk.unchanged", { rate: ratePercent }));
+      return;
+    }
+
+    commitSections((prev) =>
+      prev.map((s) => ({ ...s, items: s.items.map((li) => ({ ...li, vatRate })) })),
+    );
+    markDirty();
+    triggerSave();
+    appToast.success(t("editor.vatBulk.applied", { count: changedCount, rate: ratePercent }), {
+      duration: 10_000,
+      primaryAction: {
+        label: t("editor.vatBulk.undo"),
+        onClick: () => {
+          commitSections((prev) =>
+            prev.map((s) => ({
+              ...s,
+              items: s.items.map((li) =>
+                previousRates.has(li.id) ? { ...li, vatRate: previousRates.get(li.id)! } : li,
+              ),
+            })),
+          );
+          markDirty();
+          triggerSave();
+          appToast.success(t("editor.vatBulk.undone"));
+        },
+      },
+    });
   };
 
   const handleMoveItem = async (itemId: string, targetSectionId: string) => {
@@ -1309,6 +1357,7 @@ export function EstimateEditor({
                     onDeleteItem={handleDeleteItem}
                     onDuplicateItem={handleDuplicateItem}
                     onMoveItem={handleMoveItem}
+                    onSetVatForAll={handleSetVatForAll}
                     onReorderItems={handleReorderItems}
                     onBlur={triggerBlurSave}
                     topPanelHidden={topPanelHidden}

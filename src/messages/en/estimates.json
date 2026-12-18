@@ -642,7 +642,15 @@
     "moveToSection": "Move to section",
     "itemMoved": "Moved to “{section}”",
     "moveItemError": "Could not move the item. Refresh the page and try again.",
-    "sectionUntitled": "Untitled section"
+    "sectionUntitled": "Untitled section",
+    "vatBulk": {
+      "menu": "Set VAT for all items",
+      "option": "{rate}%",
+      "applied": "VAT {rate}% set on {count, plural, one {# item} other {# items}}",
+      "unchanged": "All items already have VAT {rate}%",
+      "undo": "Undo",
+      "undone": "Previous VAT rates restored"
+    }
   },
   "header": {
     "sendMeta": {

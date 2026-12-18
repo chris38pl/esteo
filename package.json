@@ -55,6 +55,7 @@
     "test:estimate-pdf-size": "tsx scripts/verify-estimate-pdf-size.ts",
     "voice-intake:benchmark": "tsx scripts/voice-intake-benchmark/run-benchmark.mjs",
     "test:voice-intake-helpers": "tsx scripts/test-voice-intake-helpers.ts",
+    "test:dominant-vat-rate": "tsx src/features/estimates/lib/dominant-vat-rate.test.ts",
     "test:estimate-title-schema": "tsx src/lib/schemas/prisma-id.test.ts && tsx src/features/estimates/schemas/estimate-title.test.ts",
     "test:client-api": "tsx src/server/client-api/dto/v1/contract.test.ts",
     "test:client-api:smoke": "tsx --conditions=react-server --env-file=.env --env-file=.env.test.local scripts/smoke-client-api.ts",

@@ -642,7 +642,15 @@
     "moveToSection": "Przenieś do sekcji",
     "itemMoved": "Przeniesiono do sekcji „{section}”",
     "moveItemError": "Nie udało się przenieść pozycji. Odśwież stronę i spróbuj ponownie.",
-    "sectionUntitled": "Sekcja bez nazwy"
+    "sectionUntitled": "Sekcja bez nazwy",
+    "vatBulk": {
+      "menu": "Ustaw VAT dla wszystkich",
+      "option": "{rate}%",
+      "applied": "VAT {rate}% ustawiony w {count, plural, one {# pozycji} few {# pozycjach} many {# pozycjach} other {# pozycji}}",
+      "unchanged": "Wszystkie pozycje mają już VAT {rate}%",
+      "undo": "Cofnij",
+      "undone": "Przywrócono poprzednie stawki VAT"
+    }
   },
   "header": {
     "sendMeta": {
