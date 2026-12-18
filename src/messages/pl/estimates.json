@@ -234,7 +234,8 @@
       "mobileHint": "Przeglądarki mobilne zwykle nie wyświetlają PDF w oknie podglądu. Otwórz dokument w nowej karcie lub pobierz plik.",
       "open": "Otwórz PDF",
       "close": "Zamknij",
-      "download": "Pobierz PDF"
+      "download": "Pobierz PDF",
+      "send": "Wyślij do klienta"
     },
     "toolbar": {
       "importPriceList": "Import z cennika",

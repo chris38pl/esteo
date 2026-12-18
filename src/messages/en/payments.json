@@ -82,6 +82,16 @@
       "undo": "Undo",
       "undone": "Marked as unpaid again",
       "actionError": "Could not save the change. Please try again."
+    },
+    "exportCsv": "Export CSV",
+    "exportCsvHint": "Download the payments shown (all pages, current filters) for Excel",
+    "csv": {
+      "requestNumber": "Request number",
+      "dueDate": "Due date",
+      "amount": "Amount",
+      "currency": "Currency",
+      "daysOverdue": "Days overdue",
+      "fileName": "receivables"
     }
   }
 }

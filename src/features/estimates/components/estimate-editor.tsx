@@ -1152,6 +1152,14 @@ export function EstimateEditor({
             closePreview();
           }
         }}
+        onSend={
+          versionStatus === "DRAFT" && !isArchived && !isSending
+            ? () => {
+                closePreview();
+                openEstimateSendDialogDeferred(openSendDialog, "send");
+              }
+            : undefined
+        }
       />
 
       {companyProfilePdfWarningDialog}

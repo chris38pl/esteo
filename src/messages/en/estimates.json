@@ -234,7 +234,8 @@
       "mobileHint": "Mobile browsers usually cannot show PDFs inline in a preview. Open the document in a new tab or download the file.",
       "open": "Open PDF",
       "close": "Close",
-      "download": "Download PDF"
+      "download": "Download PDF",
+      "send": "Send to customer"
     },
     "toolbar": {
       "importPriceList": "Import from price list",

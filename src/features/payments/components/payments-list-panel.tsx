@@ -22,6 +22,10 @@ import {
   paymentIsVisible,
   type PaymentListStatusTab,
 } from "@/features/payments/lib/payment-list-filter";
+import {
+  buildPaymentsCsv,
+  paymentsCsvFileName,
+} from "@/features/payments/lib/payments-csv";
 import type { PaymentListPageItem } from "@/features/payments/server/list-payments-page-data";
 import { formatCurrency } from "@/i18n/formatters";
 import type { Locale } from "@/lib/locale";
@@ -221,6 +225,43 @@ export function PaymentsListPanel({
   const hasPayments = payments.length > 0;
   const hasFilteredResults = filteredPayments.length > 0;
 
+  const handleExportCsv = () => {
+    const csv = buildPaymentsCsv(
+      filteredPayments,
+      {
+        headers: {
+          requestNumber: t("list.csv.requestNumber"),
+          client: t("list.columns.client"),
+          estimate: t("list.columns.estimate"),
+          payment: t("list.columns.payment"),
+          dueDate: t("list.csv.dueDate"),
+          amount: t("list.csv.amount"),
+          received: t("list.columns.received"),
+          remaining: t("list.columns.remaining"),
+          currency: t("list.csv.currency"),
+          status: t("list.columns.status"),
+          daysOverdue: t("list.csv.daysOverdue"),
+        },
+        status: {
+          PAID: t("list.status.PAID"),
+          PARTIAL: t("list.status.PARTIAL"),
+          PENDING: t("list.status.PENDING"),
+          OVERDUE: t("list.status.OVERDUE"),
+        },
+        estimateFallback: t("list.estimateFallback"),
+      },
+      locale === "en" ? "en" : "pl",
+    );
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = paymentsCsvFileName(t("list.csv.fileName"));
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   return (
     <div className={cn("mx-auto min-w-0 w-full space-y-6", estimateEditorMaxWidthClass)}>
       <EstimateEditorLayoutStyles />
@@ -247,6 +288,8 @@ export function PaymentsListPanel({
           onSearchQueryChange={setSearchQuery}
           dateRange={dateRange}
           onDateRangeChange={setDateRange}
+          onExportCsv={hasPayments ? handleExportCsv : undefined}
+          exportDisabled={!hasFilteredResults}
         />
 
         {!hasPayments ? (

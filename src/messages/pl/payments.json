@@ -82,6 +82,16 @@
       "undo": "Cofnij",
       "undone": "Cofnięto oznaczenie jako opłacone",
       "actionError": "Nie udało się zapisać zmiany. Spróbuj ponownie."
+    },
+    "exportCsv": "Eksportuj CSV",
+    "exportCsvHint": "Pobierz widoczne płatności (wszystkie strony, z bieżącymi filtrami) do Excela",
+    "csv": {
+      "requestNumber": "Numer zapytania",
+      "dueDate": "Termin",
+      "amount": "Kwota",
+      "currency": "Waluta",
+      "daysOverdue": "Dni po terminie",
+      "fileName": "naleznosci"
     }
   }
 }
