@@ -1,15 +1,16 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { CustomerAcquisitionDialog } from "@/features/customer-acquisition/components/customer-acquisition-dialog";
 import { resolveBillingPlanCode } from "@/features/billing/billing-sidebar-state";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { dashboardUpgradeHref } from "@/lib/dashboard-routes";
 import type { Locale } from "@/lib/locale";
+import { useHasOpened } from "@/lib/use-has-opened";
 import { cn } from "@/lib/utils";
 import { sidebarNavSections } from "./nav-config";
 import type { NavItemKey } from "./nav-config";
@@ -18,6 +19,13 @@ import { useWorkspaceContext } from "./workspace-context";
 import { sidebarInsetClass } from "./sidebar-layout";
 import { useSidebarLayout } from "./sidebar-layout-context";
 import { useSidebarStore } from "./sidebar-store";
+
+// QR code and form preview load on first open, not with every page.
+const CustomerAcquisitionDialog = dynamic(() =>
+  import("@/features/customer-acquisition/components/customer-acquisition-dialog").then(
+    (mod) => mod.CustomerAcquisitionDialog,
+  ),
+);
 
 function configurationBasePath(locale: string, workspaceSlug: string) {
   return `/${locale}/dashboard/${workspaceSlug}/configuration`;
@@ -104,6 +112,7 @@ export function SidebarNav({
   const templatesUpgradeHref =
     isOwner && workspaceSlug ? dashboardUpgradeHref(locale as Locale, workspaceSlug) : null;
   const [customerAcquisitionOpen, setCustomerAcquisitionOpen] = useState(false);
+  const customerAcquisitionMounted = useHasOpened(customerAcquisitionOpen);
 
   function openModalForItem(key: NavItemKey) {
     if (key === "customerAcquisition") {
@@ -266,13 +275,15 @@ export function SidebarNav({
         })}
       </nav>
 
-      <CustomerAcquisitionDialog
-        open={customerAcquisitionOpen}
-        onOpenChange={setCustomerAcquisitionOpen}
-        locale={locale as Locale}
-        workspaceId={workspaceId}
-        workspaceSlug={workspaceSlug}
-      />
+      {customerAcquisitionMounted ? (
+        <CustomerAcquisitionDialog
+          open={customerAcquisitionOpen}
+          onOpenChange={setCustomerAcquisitionOpen}
+          locale={locale as Locale}
+          workspaceId={workspaceId}
+          workspaceSlug={workspaceSlug}
+        />
+      ) : null}
     </TooltipProvider>
   );
 }

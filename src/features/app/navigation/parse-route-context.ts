@@ -1,4 +1,4 @@
-import { RESERVED_DASHBOARD_SLUGS } from "@/features/workspaces/server/slug-availability";
+import { RESERVED_DASHBOARD_SLUGS } from "@/features/workspaces/lib/reserved-dashboard-slugs";
 import { isLocale, type Locale } from "@/lib/locale";
 
 /** Top-level segments under /dashboard that are not workspace slugs. */

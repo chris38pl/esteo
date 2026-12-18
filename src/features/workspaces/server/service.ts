@@ -12,7 +12,7 @@ import { randomUUID } from "crypto";
 import { defaultPlanVersion } from "@/server/billing/plan-catalog";
 import { isUniqueConstraintError } from "@/lib/database/is-unique-constraint-error";
 import { countAccessibleWorkspaces } from "@/features/workspaces/server/accessible-workspaces";
-import { pickRandomAppearanceTheme } from "@/features/workspaces/lib/workspace-appearance";
+import { pickRandomAppearanceTheme } from "@/features/workspaces/server/pick-appearance-theme";
 import { isValidWorkspaceSlug, normalizeWorkspaceSlug } from "@/features/workspaces/lib/slug";
 import { isServiceWorkspace } from "@/features/workspaces/lib/industries";
 import { isSlugAvailable, recordSlugAlias } from "@/features/workspaces/server/slug-availability";

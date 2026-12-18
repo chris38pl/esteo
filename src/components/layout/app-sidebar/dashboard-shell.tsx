@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 
@@ -12,9 +13,38 @@ import { DashboardBreadcrumbDetailProvider } from "@/components/layout/dashboard
 import { useWorkspaceContext } from "@/components/layout/app-sidebar/workspace-context";
 import { DashboardTopNavbar } from "@/components/layout/dashboard-top-nav/dashboard-top-navbar";
 import { FocusedDashboardUserMenu } from "@/components/layout/dashboard-top-nav/focused-dashboard-user-menu";
-import { WorkspaceInboxPrompt } from "@/features/workspaces/components/workspace-inbox-prompt";
-import { GlobalSearchDialog } from "@/features/search/components/global-search-dialog";
-import { GlobalSearchProvider } from "@/features/search/components/global-search-provider";
+import { GlobalSearchProvider, useGlobalSearch } from "@/features/search/components/global-search-provider";
+import type { ModalInboxItemView } from "@/features/workspaces/components/inbox-modal-types";
+import { useHasOpened } from "@/lib/use-has-opened";
+
+// Not needed for first paint: the search dialog loads on first open (Ctrl+K or the search
+// button), the inbox prompt only when the user has a pending invitation or transfer.
+const GlobalSearchDialog = dynamic(() =>
+  import("@/features/search/components/global-search-dialog").then((mod) => mod.GlobalSearchDialog),
+);
+const WorkspaceInboxPrompt = dynamic(() =>
+  import("@/features/workspaces/components/workspace-inbox-prompt").then(
+    (mod) => mod.WorkspaceInboxPrompt,
+  ),
+);
+
+function LazyGlobalSearchDialog() {
+  const { open } = useGlobalSearch();
+  const hasOpened = useHasOpened(open);
+  return hasOpened ? <GlobalSearchDialog /> : null;
+}
+
+/** Stays mounted after the item is dismissed so the dialog can animate out. */
+function LazyWorkspaceInboxPrompt({
+  inboxItem,
+  locale,
+}: {
+  inboxItem: ModalInboxItemView | null;
+  locale: Locale;
+}) {
+  const hasItem = useHasOpened(inboxItem !== null);
+  return hasItem ? <WorkspaceInboxPrompt inboxItem={inboxItem} locale={locale} /> : null;
+}
 
 const FOCUSED_ROUTE_SUFFIXES = [
   "/dashboard/onboarding",
@@ -103,7 +133,7 @@ export function DashboardShell({
       <GlobalSearchProvider>
         <div className="min-h-dvh bg-background">
           <AppSidebar locale={locale} />
-          <WorkspaceInboxPrompt inboxItem={modalInboxItem} locale={contextLocale} />
+          <LazyWorkspaceInboxPrompt inboxItem={modalInboxItem} locale={contextLocale} />
 
           <motion.div
             initial={false}
@@ -118,7 +148,7 @@ export function DashboardShell({
             <DashboardTopNavbar locale={locale} notificationCounts={notificationCounts} />
             <main className="min-w-0 flex-1 px-4 py-6 md:px-8">{children}</main>
           </motion.div>
-          <GlobalSearchDialog />
+          <LazyGlobalSearchDialog />
         </div>
       </GlobalSearchProvider>
     </DashboardBreadcrumbDetailProvider>
