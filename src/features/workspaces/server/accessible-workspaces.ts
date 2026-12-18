@@ -24,8 +24,7 @@ function dedupeWorkspacesOrdered(
 }
 
 /**
- * Returns all workspaces accessible to the user (owned + active member).
- * Suspended memberships are left out, matching requireWorkspace.
+ * Returns all workspaces accessible to the user (owned + member).
  * Memoized per request via React cache() so multiple layouts in the same
  * RSC render pass share a single DB round-trip instead of running
  * independent queries.
@@ -42,7 +41,7 @@ export const getAccessibleWorkspaces = cache(async (
       where: {
         deletedAt: null,
         members: {
-          some: { userId, deletedAt: null, state: "ACTIVE" },
+          some: { userId, deletedAt: null },
         },
       },
       orderBy: { createdAt: "asc" },
