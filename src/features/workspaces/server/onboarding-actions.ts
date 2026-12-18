@@ -7,7 +7,7 @@ import type {
 import { revalidatePath } from "next/cache";
 
 import { changeWorkspaceSubscriptionPlan } from "@/features/billing/server/billing-service";
-import { processReferralCookieForWorkspace } from "@/features/referrals/server/referral-actions";
+import { processReferralCookieForWorkspace } from "@/features/referrals/server/referral-cookie-claim";
 import { createWorkspace } from "@/features/workspaces/server/service";
 import type { Locale } from "@/lib/locale";
 import { requireAuth } from "@/server/auth/require-auth";

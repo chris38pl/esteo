@@ -1,13 +1,12 @@
 "use server";
 
-import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 
 import {
   claimReferralForWorkspace,
   ReferralClaimError,
 } from "@/features/referrals/server/referral-claim-service";
-import { REFERRAL_COOKIE_NAME } from "@/features/referrals/lib/referral-cookie";
+import { getClaimIpAddress } from "@/features/referrals/server/referral-cookie-claim";
 import type { Locale } from "@/lib/locale";
 import { requireAuth } from "@/server/auth/require-auth";
 import { WorkspaceError } from "@/server/permissions/errors";
@@ -15,43 +14,6 @@ import { WorkspaceError } from "@/server/permissions/errors";
 type ActionResult<T> =
   | { success: true; data: T }
   | { success: false; error: string; code?: string };
-
-async function getClaimIpAddress(): Promise<string | null> {
-  const headerStore = await headers();
-  return (
-    headerStore.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    headerStore.get("x-real-ip") ??
-    null
-  );
-}
-
-export async function processReferralCookieForWorkspace(params: {
-  workspaceId: string;
-  ownerUserId: string;
-  expectedPlan?: import("@prisma/client").SubscriptionPlan | null;
-}): Promise<void> {
-  const cookieStore = await cookies();
-  const linkCode = cookieStore.get(REFERRAL_COOKIE_NAME)?.value ?? null;
-  if (!linkCode) {
-    return;
-  }
-
-  try {
-    await claimReferralForWorkspace({
-      referredWorkspaceId: params.workspaceId,
-      referredOwnerId: params.ownerUserId,
-      linkCode,
-      claimIpAddress: await getClaimIpAddress(),
-      expectedPlan: params.expectedPlan ?? null,
-    });
-  } catch (error) {
-    if (error instanceof ReferralClaimError) {
-      console.info("Referral cookie claim skipped:", error.code, error.message);
-      return;
-    }
-    console.error("Referral cookie claim failed:", error);
-  }
-}
 
 export async function claimReferralAction(
   input: {
