@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 
+import { ClientMessages } from "@/components/i18n/client-messages";
 import {
   SuspendedWorkspaceAccess,
   type SuspendedWorkspaceAccessView,
@@ -59,7 +60,11 @@ export default async function SuspendedWorkspaceAccessPage({
     ...(await resolveNextStep(locale, user.id, user.email)),
   };
 
-  return <SuspendedWorkspaceAccess view={view} />;
+  return (
+    <ClientMessages locale={locale} scope="suspendedAccess">
+      <SuspendedWorkspaceAccess view={view} />
+    </ClientMessages>
+  );
 }
 
 async function resolveNextStep(

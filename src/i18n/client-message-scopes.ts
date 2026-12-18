@@ -57,6 +57,9 @@ export const CLIENT_MESSAGE_SCOPES = {
     "workspaces.shell",
   ],
 
+  /** Screen shown instead of a workspace while the member's access there is suspended. */
+  suspendedAccess: ["workspaces.suspendedAccess"],
+
   workspaceOverview: ["dashboard.overview"],
   billing: ["billing.workspace"],
   configuration: [
