@@ -17,6 +17,7 @@ interface RequestListRowProps {
   workspaceSlug: string;
   workspaceId: string;
   canCreateEstimate: boolean;
+  canEdit: boolean;
   estimateLimitReached: boolean;
   billingHref: string | null;
   generationConfiguration: GenerationConfigurationOptions;
@@ -113,6 +114,7 @@ export function RequestListRow({
   workspaceSlug,
   workspaceId,
   canCreateEstimate,
+  canEdit,
   estimateLimitReached,
   billingHref,
   generationConfiguration,
@@ -235,6 +237,7 @@ export function RequestListRow({
             workspaceSlug={workspaceSlug}
             locale={locale}
             canCreateEstimate={canCreateEstimate}
+            canEdit={canEdit}
             estimateLimitReached={estimateLimitReached}
             billingHref={billingHref}
             generationConfiguration={generationConfiguration}
@@ -345,6 +348,7 @@ export function RequestListRow({
           workspaceSlug={workspaceSlug}
           locale={locale}
           canCreateEstimate={canCreateEstimate}
+          canEdit={canEdit}
           estimateLimitReached={estimateLimitReached}
           billingHref={billingHref}
           generationConfiguration={generationConfiguration}

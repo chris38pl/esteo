@@ -8,6 +8,7 @@ import { resolveRequestLocale } from "@/i18n/request-locale";
 import type { Locale } from "@/lib/locale";
 import { runAfterResponse } from "@/server/after-response";
 import { requireAuth } from "@/server/auth/require-auth";
+import { inaccessibleWorkspaceHref } from "@/server/workspaces/inaccessible-workspace";
 import { resolveWorkspaceBySlug } from "@/server/workspaces/active-workspace";
 
 export default async function WorkspaceLayout({
@@ -27,9 +28,9 @@ export default async function WorkspaceLayout({
   const resolved = await resolveWorkspaceBySlug(workspaceSlug, user.id);
 
   if (!resolved) {
-    // Workspace not found or user has no access.
-    // Send to /dashboard which will redirect to their own workspace (or onboarding).
-    redirect(`/${resolvedLocale}/dashboard`);
+    // Workspace not found or user has no access. A suspended member gets a page that says why;
+    // anyone else goes to /dashboard, which picks their own workspace (or onboarding).
+    redirect(await inaccessibleWorkspaceHref(resolvedLocale, workspaceSlug, user.id));
   }
 
   // Lazy 90-day handoff cleanup. Rarely writes, so it runs after the response

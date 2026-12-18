@@ -17,18 +17,17 @@ import { revalidateEstimatePaths } from "@/features/estimates/server/revalidate-
 import type { Locale } from "@/lib/locale";
 import { requireAuth } from "@/server/auth/require-auth";
 import { PermissionError } from "@/server/permissions/errors";
+import { actionErrorMessage } from "@/server/permissions/action-error-message";
 import { requireRole } from "@/server/permissions/require-workspace";
 import type { sendEstimateToCustomerTask } from "@/trigger/send-estimate-to-customer";
 
 type ActionResult<T> = { success: true; data: T } | { success: false; error: string };
 
-function toActionError(error: unknown): ActionResult<never> {
-  if (error instanceof PermissionError) {
-    return { success: false, error: error.message };
+async function toActionError(error: unknown, locale: Locale): Promise<ActionResult<never>> {
+  if (!(error instanceof PermissionError)) {
+    console.error("[estimate-send action]", error);
   }
-
-  console.error("[estimate-send action]", error);
-  return { success: false, error: "Something went wrong." };
+  return { success: false, error: await actionErrorMessage(error, locale) };
 }
 
 /** Longest note a contractor can put into the email; longer text is cut, not rejected. */
@@ -78,7 +77,7 @@ export async function sendEstimateToCustomerAction(input: {
 
     return { success: true, data: result };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }
 
@@ -177,7 +176,7 @@ export async function pollEstimateSendAction(input: {
       },
     };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }
 
@@ -204,7 +203,7 @@ export async function acceptEstimateVersionAction(input: {
     revalidateEstimatePaths(input.locale, input.workspaceSlug, input.estimateId);
     return { success: true, data: undefined };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }
 
@@ -231,7 +230,7 @@ export async function rejectEstimateVersionAction(input: {
     revalidateEstimatePaths(input.locale, input.workspaceSlug, input.estimateId);
     return { success: true, data: undefined };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }
 
@@ -258,6 +257,6 @@ export async function reopenEstimateVersionAction(input: {
     revalidateEstimatePaths(input.locale, input.workspaceSlug, input.estimateId);
     return { success: true, data: undefined };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }

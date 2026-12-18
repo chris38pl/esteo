@@ -2,47 +2,15 @@ import type { Prisma } from "@prisma/client";
 
 import { prisma } from "@/db/client";
 import { calculateEstimate } from "@/features/estimates/lib/calculate-estimate";
-import {
-  discountFromColumns,
-  type EstimateDiscount,
-} from "@/features/estimates/lib/estimate-discount";
+import { discountFromColumns } from "@/features/estimates/lib/estimate-discount";
 
 type TxClient = Prisma.TransactionClient;
 
-type AutosaveSectionsPayload = Array<{
-  items: Array<{
-    quantity: number;
-    unitPrice: number;
-    vatRate: number;
-  }>;
-}>;
-
-export async function syncVersionTotalsFromPayload(
-  sections: AutosaveSectionsPayload,
-  discount: EstimateDiscount | null,
-  versionId: string,
-  tx?: TxClient,
-): Promise<{ totalNet: number; totalGross: number }> {
-  const items = sections.flatMap((section) =>
-    section.items.map((lineItem) => ({
-      quantity: lineItem.quantity,
-      unitPrice: lineItem.unitPrice,
-      vatRate: lineItem.vatRate,
-    })),
-  );
-
-  const { totalNet, totalGross } = calculateEstimate(items, 0, discount);
-  const client = tx ?? prisma;
-
-  await client.$executeRaw`
-    UPDATE "EstimateVersion"
-    SET "totalNet" = ${totalNet}, "totalGross" = ${totalGross}
-    WHERE "id" = ${versionId}
-  `;
-
-  return { totalNet, totalGross };
-}
-
+/**
+ * Recomputes the version totals from its saved line items and discount, with the same
+ * calculation the editor shows. Saves call it inside their transaction, after the items and
+ * the version are written, so the totals never come from numbers the client sent.
+ */
 export async function syncVersionTotals(
   versionId: string,
   workspaceId: string,

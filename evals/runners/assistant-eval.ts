@@ -13,6 +13,8 @@ function parseArgs(argv: string[]) {
   const opts = {
     mode: "all" as "quick" | "all",
     id: undefined as string | undefined,
+    models: undefined as string[] | undefined,
+    concurrency: undefined as number | undefined,
   };
 
   for (const arg of argv) {
@@ -20,6 +22,14 @@ function parseArgs(argv: string[]) {
       opts.mode = "quick";
     } else if (arg.startsWith("--id=")) {
       opts.id = arg.slice("--id=".length);
+    } else if (arg.startsWith("--models=")) {
+      opts.models = arg
+        .slice("--models=".length)
+        .split(",")
+        .map((model) => model.trim())
+        .filter(Boolean);
+    } else if (arg.startsWith("--concurrency=")) {
+      opts.concurrency = Number(arg.slice("--concurrency=".length)) || undefined;
     }
   }
 
@@ -32,6 +42,8 @@ async function main() {
     repoRoot,
     mode: args.mode,
     id: args.id,
+    models: args.models,
+    concurrency: args.concurrency,
   });
   process.exit(exitCode);
 }

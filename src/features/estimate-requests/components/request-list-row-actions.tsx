@@ -72,6 +72,7 @@ export function RequestListRowActions({
   workspaceSlug,
   locale,
   canCreateEstimate,
+  canEdit,
   estimateLimitReached,
   billingHref,
   generationConfiguration,
@@ -86,6 +87,8 @@ export function RequestListRowActions({
   workspaceSlug: string;
   locale: Locale;
   canCreateEstimate: boolean;
+  /** False for workspace VIEWERs: only the links stay in the menu. */
+  canEdit: boolean;
   estimateLimitReached: boolean;
   billingHref: string | null;
   generationConfiguration: GenerationConfigurationOptions;
@@ -106,10 +109,10 @@ export function RequestListRowActions({
     : null;
   const requestHref = `/${locale}/dashboard/${workspaceSlug}/requests/${requestId}`;
 
-  const showLimitWarning = estimateLimitReached && !estimateId;
-  const showCreateEstimate = !estimateId;
+  const showLimitWarning = canEdit && estimateLimitReached && !estimateId;
+  const showCreateEstimate = canEdit && !estimateId;
   const showViewEstimate = Boolean(estimateHref);
-  const showDeleteEstimate = Boolean(estimateId);
+  const showDeleteEstimate = canEdit && Boolean(estimateId);
   const showEstimateSection = showCreateEstimate || showViewEstimate || showDeleteEstimate;
 
   function resolveSelectedId(value: string): string | null | undefined {
@@ -234,12 +237,14 @@ export function RequestListRowActions({
               {t("viewRequest")}
             </Link>
           </DropdownMenuItem>
-          <RequestTriageMenuItems
-            progress={progress}
-            archived={archived}
-            triage={triage}
-            onDecline={() => setDeclineDialogOpen(true)}
-          />
+          {canEdit ? (
+            <RequestTriageMenuItems
+              progress={progress}
+              archived={archived}
+              triage={triage}
+              onDecline={() => setDeclineDialogOpen(true)}
+            />
+          ) : null}
 
           {showEstimateSection ? (
             <>

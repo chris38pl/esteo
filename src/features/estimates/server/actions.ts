@@ -6,8 +6,7 @@ import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import type { ZodError } from "zod";
 
-import type { EstimateAgentPatch } from "@/ai/schemas/estimate-agent-patch";
-import type { ProposeEditResult } from "@/features/estimates/lib/estimate-agent-types";
+import type { AssistantMessageClient } from "@/features/estimates/lib/assistant/assistant-types";
 import { computeEstimateDraftRecoveryFlags } from "@/features/estimates/lib/estimate-generation-stale";
 import { prisma } from "@/db/client";
 import type { Locale } from "@/lib/locale";
@@ -16,21 +15,20 @@ import {
   type InternalEstimateCreateInput,
 } from "@/features/estimate-requests/schemas/request";
 import { requireAuth } from "@/server/auth/require-auth";
-import { requireRole } from "@/server/permissions/require-workspace";
+import { requireRole, requireWorkspace } from "@/server/permissions/require-workspace";
 import { EntitlementError, PermissionError } from "@/server/permissions/errors";
+import { actionErrorMessage } from "@/server/permissions/action-error-message";
 import {
   serializeVersionWithTree,
   type VersionTreeClient,
 } from "@/features/estimates/lib/serialize-estimate";
 import { updateEstimateTitleSchema, type UpdateEstimateTitleInput } from "@/features/estimates/schemas/estimate-title";
 import {
-  approveEdit,
   archiveEstimateVersion,
   autoSaveVersion,
   createInternalEstimate,
   createNewVersion,
   deleteEstimateVersion,
-  proposeEdit,
   retryEstimateDraftGeneration,
   undoLastChange,
   unarchiveEstimateVersion,
@@ -50,6 +48,12 @@ import {
 } from "./repository";
 import { serverPerfEnd, serverPerfStart } from "@/features/estimates/lib/server-perf";
 import { revalidateEstimatePaths } from "./revalidate-estimate-paths";
+import {
+  applyAssistantProposal,
+  rateAssistantMessage,
+  rejectAssistantProposal,
+  toAssistantErrorCode,
+} from "./assistant-service";
 
 // ---------------------------------------------------------------------------
 // Action result types
@@ -57,12 +61,14 @@ import { revalidateEstimatePaths } from "./revalidate-estimate-paths";
 
 type ActionResult<T> = { success: true; data: T } | { success: false; error: string };
 
-function toActionError(error: unknown): ActionResult<never> {
-  if (error instanceof PermissionError || error instanceof EntitlementError) {
+async function toActionError(error: unknown, locale: Locale): Promise<ActionResult<never>> {
+  if (error instanceof EntitlementError) {
     return { success: false, error: error.message };
   }
-  console.error("[estimates action]", error);
-  return { success: false, error: "Something went wrong." };
+  if (!(error instanceof PermissionError)) {
+    console.error("[estimates action]", error);
+  }
+  return { success: false, error: await actionErrorMessage(error, locale) };
 }
 
 function resolveUpdateEstimateTitleValidationError(
@@ -112,7 +118,7 @@ export async function createInternalEstimateAction(
     revalidatePath(`/${locale}/dashboard`, "layout");
     return { success: true, data: result };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }
 
@@ -138,7 +144,7 @@ export async function createNewVersionAction(input: {
     revalidateEstimatePaths(locale, input.workspaceSlug, input.estimateId);
     return { success: true, data: result };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }
 
@@ -162,7 +168,7 @@ export async function archiveEstimateVersionAction(input: {
     revalidateEstimatePaths(locale, input.workspaceSlug, input.estimateId);
     return { success: true, data: undefined };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }
 
@@ -186,7 +192,7 @@ export async function unarchiveEstimateVersionAction(input: {
     revalidateEstimatePaths(locale, input.workspaceSlug, input.estimateId);
     return { success: true, data: undefined };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }
 
@@ -210,7 +216,7 @@ export async function deleteEstimateVersionAction(input: {
     revalidateEstimatePaths(locale, input.workspaceSlug, input.estimateId);
     return { success: true, data: result };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }
 
@@ -250,7 +256,7 @@ export async function updateEstimateTitleAction(input: {
 
     return { success: true, data: result };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }
 
@@ -297,7 +303,7 @@ export async function autoSaveAction(input: {
       },
     };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   } finally {
     serverPerfEnd("autoSaveAction");
   }
@@ -308,7 +314,6 @@ export async function patchLineItemAction(input: {
   workspaceId: string;
   itemId: string;
   data: PatchLineItemData;
-  sections: NonNullable<AutoSaveData["sections"]>;
   expectedUpdatedAt: string;
   locale?: Locale;
 }): Promise<ActionResult<{ updatedAt: string; conflict: boolean }>> {
@@ -328,7 +333,6 @@ export async function patchLineItemAction(input: {
       workspaceId: input.workspaceId,
       itemId: input.itemId,
       data: input.data,
-      sections: input.sections,
       expectedUpdatedAt: new Date(input.expectedUpdatedAt),
     });
     serverPerfEnd("patchLineItemAction.patchLineItem");
@@ -345,7 +349,7 @@ export async function patchLineItemAction(input: {
       },
     };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   } finally {
     serverPerfEnd("patchLineItemAction");
   }
@@ -358,14 +362,14 @@ export async function getVersionUpdatedAtAction(input: {
 }): Promise<ActionResult<{ updatedAt: string }>> {
   try {
     const user = await requireAuth(input.locale ?? "pl");
-    await requireRole(user, input.workspaceId, "VIEWER");
+    await requireWorkspace(user, input.workspaceId);
     const updatedAt = await getVersionUpdatedAt(input.versionId, input.workspaceId);
     if (!updatedAt) {
       return { success: false, error: "Version not found." };
     }
     return { success: true, data: { updatedAt } };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }
 
@@ -389,7 +393,7 @@ export async function addSectionAction(input: {
     });
     return { success: true, data: { sectionId: section.id } };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }
 
@@ -408,7 +412,7 @@ export async function addLineItemAction(input: {
     });
     return { success: true, data: { itemId: item.id, vatRate: Number(item.vatRate) } };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   } finally {
     serverPerfEnd("addLineItemAction");
   }
@@ -426,7 +430,7 @@ export async function deleteLineItemAction(input: {
     await deleteLineItem(input.itemId, input.workspaceId);
     return { success: true, data: undefined };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   } finally {
     serverPerfEnd("deleteLineItemAction");
   }
@@ -443,7 +447,7 @@ export async function deleteSectionAction(input: {
     await deleteSection(input.sectionId, input.workspaceId);
     return { success: true, data: undefined };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }
 
@@ -459,7 +463,7 @@ export async function reorderAction(input: {
     await reorderItems(input.versionId, input.workspaceId, input.items);
     return { success: true, data: undefined };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }
 
@@ -467,60 +471,112 @@ export async function reorderAction(input: {
 // AI assistant
 // ---------------------------------------------------------------------------
 
-export async function proposeEditAction(input: {
-  versionId: string;
-  workspaceId: string;
-  workspaceSlug: string;
-  estimateId: string;
-  message: string;
-  locale?: Locale;
-}): Promise<ActionResult<ProposeEditResult>> {
-  const locale = input.locale ?? "pl";
-  try {
-    const user = await requireAuth(locale);
-    await requireRole(user, input.workspaceId, "MEMBER");
-    const result = await proposeEdit({
-      versionId: input.versionId,
-      workspaceId: input.workspaceId,
-      userId: user.id,
-      message: input.message,
-      locale,
-    });
-    return { success: true, data: result };
-  } catch (error) {
-    return toActionError(error);
+type AssistantActionResult<T> =
+  | { success: true; data: T }
+  | { success: false; code: string; error: string };
+
+async function assistantActionError(
+  error: unknown,
+  locale: Locale,
+): Promise<{ success: false; code: string; error: string }> {
+  const code = toAssistantErrorCode(error);
+  if (code === "unknown") {
+    console.error("[estimate assistant action]", error);
   }
+  const t = await getTranslations({ locale, namespace: "estimates" });
+  return { success: false, code, error: t(`ai.errors.${code}`) };
 }
 
-export async function approveEditAction(input: {
+export async function applyAssistantProposalAction(input: {
   versionId: string;
   workspaceId: string;
   workspaceSlug: string;
   estimateId: string;
-  patch: EstimateAgentPatch;
+  messageId: string;
+  operationIndexes: number[];
   locale?: Locale;
-}): Promise<ActionResult<{ updatedAt: string; versionTree: VersionTreeClient | null }>> {
+}): Promise<
+  AssistantActionResult<
+    | {
+        status: "applied";
+        message: AssistantMessageClient;
+        changedItemIds: string[];
+        updatedAt: string;
+        versionTree: VersionTreeClient | null;
+      }
+    | { status: "stale"; message: AssistantMessageClient; staleIndexes: number[] }
+  >
+> {
   const locale = input.locale ?? "pl";
   try {
     const user = await requireAuth(locale);
-    await requireRole(user, input.workspaceId, "MEMBER");
-    const result = await approveEdit({
-      versionId: input.versionId,
+    const result = await applyAssistantProposal({
+      user,
       workspaceId: input.workspaceId,
-      userId: user.id,
-      patch: input.patch,
+      versionId: input.versionId,
+      messageId: input.messageId,
+      operationIndexes: input.operationIndexes,
     });
+    if (result.status === "stale") {
+      return { success: true, data: result };
+    }
     const rawTree = await getVersionWithTree(input.versionId, input.workspaceId);
     revalidateEstimatePaths(locale, input.workspaceSlug, input.estimateId);
     return {
       success: true,
       data: {
-        updatedAt: result.updatedAt.toISOString(),
+        ...result,
+        updatedAt: rawTree?.updatedAt.toISOString() ?? new Date().toISOString(),
         versionTree: rawTree ? serializeVersionWithTree(rawTree) : null,
       },
     };
   } catch (error) {
-    return toActionError(error);
+    return assistantActionError(error, locale);
+  }
+}
+
+export async function rejectAssistantProposalAction(input: {
+  versionId: string;
+  workspaceId: string;
+  messageId: string;
+  locale?: Locale;
+}): Promise<AssistantActionResult<AssistantMessageClient>> {
+  const locale = input.locale ?? "pl";
+  try {
+    const user = await requireAuth(locale);
+    const message = await rejectAssistantProposal({
+      user,
+      workspaceId: input.workspaceId,
+      versionId: input.versionId,
+      messageId: input.messageId,
+    });
+    return { success: true, data: message };
+  } catch (error) {
+    return assistantActionError(error, locale);
+  }
+}
+
+export async function rateAssistantMessageAction(input: {
+  versionId: string;
+  workspaceId: string;
+  messageId: string;
+  feedback: 1 | -1 | null;
+  locale?: Locale;
+}): Promise<AssistantActionResult<void>> {
+  const locale = input.locale ?? "pl";
+  try {
+    const user = await requireAuth(locale);
+    const feedback = input.feedback === 1 || input.feedback === -1 ? input.feedback : null;
+    await rateAssistantMessage({
+      user,
+      workspaceId: input.workspaceId,
+      versionId: input.versionId,
+      messageId: input.messageId,
+      feedback,
+    });
+    return { success: true, data: undefined };
+  } catch (error) {
+    return assistantActionError(error, locale);
   }
 }
 
@@ -555,7 +611,7 @@ export async function undoChangeAction(input: {
       const t = await getTranslations({ locale, namespace: "estimates" });
       return { success: false, error: t("ai.noUndoAvailable") };
     }
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }
 
@@ -595,7 +651,7 @@ export async function retryEstimateGenerationAction(input: {
         };
       }
     }
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }
 
@@ -617,7 +673,7 @@ export async function getGenerationStatusAction(input: {
 > {
   try {
     const user = await requireAuth(input.locale ?? "pl");
-    await requireRole(user, input.workspaceId, "VIEWER");
+    await requireWorkspace(user, input.workspaceId);
     const estimate = await prisma.estimate.findFirst({
       where: { id: input.estimateId, workspaceId: input.workspaceId, deletedAt: null },
       select: {
@@ -664,6 +720,6 @@ export async function getGenerationStatusAction(input: {
       },
     };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }

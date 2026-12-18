@@ -20,7 +20,14 @@
   },
   "errors": {
     "genericTitle": "Something went wrong",
-    "genericDescription": "An unexpected error occurred. Please try again."
+    "genericDescription": "An unexpected error occurred. Please try again.",
+    "workspaceAccess": {
+      "workspace_not_found": "This workspace doesn't exist or you no longer have access to it.",
+      "not_member": "You are not a member of this workspace.",
+      "view_only": "You have view-only access to this workspace. Ask the workspace owner for edit access.",
+      "insufficient_role": "You don't have permission to do this in this workspace.",
+      "access_suspended": "Your access to this workspace is suspended. Contact the workspace owner."
+    }
   },
   "databaseUnavailable": {
     "message": "Database is temporarily unavailable or waking from sleep. Please retry in a few seconds.",

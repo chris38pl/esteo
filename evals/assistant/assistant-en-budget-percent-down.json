@@ -1,0 +1,111 @@
+{
+  "id": "assistant-en-budget-percent-down",
+  "name": "budget: English lower the total by 10% (current gross 1291.50, target 1162.35)",
+  "locale": "en",
+  "quick": false,
+  "critical": false,
+  "workspace": {
+    "industry": "OTHER",
+    "industryOtherText": "Garden maintenance",
+    "companyDescription": "Garden maintenance company for private homes. Prices are net, VAT 23%.",
+    "subscriptionPlan": "PRO",
+    "rules": [],
+    "systemRules": {
+      "rounding": true,
+      "units": true
+    }
+  },
+  "currency": "EUR",
+  "estimateSnapshot": {
+    "marginPercent": 0,
+    "sections": [
+      {
+        "id": "sec-en-lawn",
+        "title": "Lawn care",
+        "sortOrder": 0,
+        "items": [
+          {
+            "id": "it-en-mowing",
+            "name": "Lawn mowing",
+            "unit": "visit",
+            "quantity": 8,
+            "unitPrice": 45,
+            "vatRate": 0.23,
+            "sortOrder": 0
+          },
+          {
+            "id": "it-en-edging",
+            "name": "Lawn edging",
+            "unit": "m",
+            "quantity": 60,
+            "unitPrice": 1.5,
+            "vatRate": 0.23,
+            "sortOrder": 1
+          },
+          {
+            "id": "it-en-scarifying",
+            "name": "Lawn scarifying",
+            "unit": "m²",
+            "quantity": 200,
+            "unitPrice": 0.8,
+            "vatRate": 0.23,
+            "sortOrder": 2
+          }
+        ]
+      },
+      {
+        "id": "sec-en-hedges",
+        "title": "Hedges and beds",
+        "sortOrder": 1,
+        "items": [
+          {
+            "id": "it-en-hedge",
+            "name": "Hedge trimming",
+            "unit": "m",
+            "quantity": 40,
+            "unitPrice": 3.5,
+            "vatRate": 0.23,
+            "sortOrder": 0
+          },
+          {
+            "id": "it-en-weeding",
+            "name": "Flower bed weeding",
+            "unit": "h",
+            "quantity": 6,
+            "unitPrice": 30,
+            "vatRate": 0.23,
+            "sortOrder": 1
+          }
+        ]
+      },
+      {
+        "id": "sec-en-waste",
+        "title": "Waste",
+        "sortOrder": 2,
+        "items": [
+          {
+            "id": "it-en-waste",
+            "name": "Green waste removal",
+            "unit": "load",
+            "quantity": 2,
+            "unitPrice": 60,
+            "vatRate": 0.23,
+            "sortOrder": 0
+          }
+        ]
+      }
+    ]
+  },
+  "userMessage": "Lower the total by 10%",
+  "expectations": {
+    "responseType": [
+      "patch"
+    ],
+    "target": {
+      "kind": "gross",
+      "value": 1162.35,
+      "tolerancePercent": 3
+    },
+    "maxOperations": 8
+  }
+}

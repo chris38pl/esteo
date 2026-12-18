@@ -86,6 +86,8 @@ interface EstimateHeaderProps {
   rulesApplied?: boolean;
   isPinned?: boolean;
   canManualRetryAiDraft?: boolean;
+  /** False for workspace VIEWERs: actions that change the estimate are hidden. */
+  canEdit?: boolean;
   onBeforePdfExport?: () => Promise<EstimatePdfBeforeExportResult>;
   onPreviewPdf?: () => void;
   isPreviewLoading?: boolean;
@@ -110,6 +112,8 @@ interface EstimateHeaderMoreMenuProps {
   onOpenRenameDialog: () => void;
   isPinned: boolean;
   canManualRetryAiDraft?: boolean;
+  /** False for workspace VIEWERs: actions that change the estimate are hidden. */
+  canEdit?: boolean;
   onBeforePdfExport?: () => Promise<EstimatePdfBeforeExportResult>;
   onPreviewPdf?: () => void;
   isPreviewLoading?: boolean;
@@ -135,6 +139,7 @@ function EstimateHeaderMoreMenu({
   onOpenRenameDialog,
   isPinned,
   canManualRetryAiDraft = false,
+  canEdit = true,
   onBeforePdfExport,
   onPreviewPdf,
   isPreviewLoading = false,
@@ -166,8 +171,8 @@ function EstimateHeaderMoreMenu({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <EstimateHeaderWorkflowActions {...workflowActionProps} />
-        <EstimateHeaderRenameMenuItem onOpenRenameDialog={onOpenRenameDialog} />
+        {canEdit ? <EstimateHeaderWorkflowActions {...workflowActionProps} /> : null}
+        {canEdit ? <EstimateHeaderRenameMenuItem onOpenRenameDialog={onOpenRenameDialog} /> : null}
         <EstimateHeaderPinMenuItem
           estimateId={estimateId}
           workspaceId={workspaceId}
@@ -175,15 +180,17 @@ function EstimateHeaderMoreMenu({
           locale={locale}
           isPinned={isPinned}
         />
-        <EstimateHeaderVersionMenuItems
-          estimateId={estimateId}
-          activeVersionId={activeVersionId}
-          isArchived={isArchived}
-          workspaceId={workspaceId}
-          workspaceSlug={workspaceSlug}
-          locale={locale}
-        />
-        {canManualRetryAiDraft ? (
+        {canEdit ? (
+          <EstimateHeaderVersionMenuItems
+            estimateId={estimateId}
+            activeVersionId={activeVersionId}
+            isArchived={isArchived}
+            workspaceId={workspaceId}
+            workspaceSlug={workspaceSlug}
+            locale={locale}
+          />
+        ) : null}
+        {canEdit && canManualRetryAiDraft ? (
           <EstimateHeaderRetryAiMenuItem
             estimateId={estimateId}
             workspaceId={workspaceId}
@@ -191,25 +198,31 @@ function EstimateHeaderMoreMenu({
             locale={locale}
           />
         ) : null}
-        <EstimateHeaderPdfExportMenuItem
-          versionId={activeVersionId}
-          onDownloadPdf={onDownloadPdf}
-          isDownloading={isPdfDownloading}
-        />
-        <DropdownMenuItem
-          className={headerMoreMenuInlineActionClassName}
-          disabled={!onPreviewPdf || isPreviewLoading}
-          onSelect={() => {
-            onPreviewPdf?.();
-          }}
-        >
-          <Eye className="size-4" />
-          {t("header.actions.preview")}
-        </DropdownMenuItem>
-        <EstimateHeaderDeleteVersionMenuItem
-          versionCount={versions.length}
-          onRequestDelete={() => setDeleteVersionOpen(true)}
-        />
+        {onDownloadPdf ? (
+          <EstimateHeaderPdfExportMenuItem
+            versionId={activeVersionId}
+            onDownloadPdf={onDownloadPdf}
+            isDownloading={isPdfDownloading}
+          />
+        ) : null}
+        {onPreviewPdf ? (
+          <DropdownMenuItem
+            className={headerMoreMenuInlineActionClassName}
+            disabled={isPreviewLoading}
+            onSelect={() => {
+              onPreviewPdf();
+            }}
+          >
+            <Eye className="size-4" />
+            {t("header.actions.preview")}
+          </DropdownMenuItem>
+        ) : null}
+        {canEdit ? (
+          <EstimateHeaderDeleteVersionMenuItem
+            versionCount={versions.length}
+            onRequestDelete={() => setDeleteVersionOpen(true)}
+          />
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
     <EstimateVersionDeleteDialog
@@ -241,6 +254,7 @@ export function EstimateHeader({
   rulesApplied = true,
   isPinned = false,
   canManualRetryAiDraft = false,
+  canEdit = true,
   onBeforePdfExport,
   onPreviewPdf,
   isPreviewLoading = false,
@@ -290,6 +304,7 @@ export function EstimateHeader({
     onOpenRenameDialog: () => setRenameDialogOpen(true),
     isPinned,
     canManualRetryAiDraft,
+    canEdit,
     onBeforePdfExport,
     onPreviewPdf,
     isPreviewLoading,
@@ -320,6 +335,7 @@ export function EstimateHeader({
           activeVersionId={activeVersionId}
           locale={locale}
           workspaceSlug={workspaceSlug}
+          canCreateVersion={canEdit}
         />
         <EstimateRulesIndicator
           workspaceSlug={workspaceSlug}
@@ -345,18 +361,20 @@ export function EstimateHeader({
 
       <div className={estimateHeaderDesktopActionsClass}>
         <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className={headerInlineActionButtonClassName}
-            disabled={!onPreviewPdf || isPreviewLoading}
-            onClick={() => onPreviewPdf?.()}
-          >
-            <Eye className="size-4" />
-            {t("header.actions.preview")}
-          </Button>
-          <EstimateHeaderWorkflowActions {...workflowActionProps} />
+          {onPreviewPdf ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className={headerInlineActionButtonClassName}
+              disabled={isPreviewLoading}
+              onClick={() => onPreviewPdf()}
+            >
+              <Eye className="size-4" />
+              {t("header.actions.preview")}
+            </Button>
+          ) : null}
+          {canEdit ? <EstimateHeaderWorkflowActions {...workflowActionProps} /> : null}
           <EstimateHeaderMoreMenu
             {...moreMenuProps}
             trigger={
@@ -393,12 +411,13 @@ export function EstimateHeader({
             activeVersionId={activeVersionId}
             locale={locale}
             workspaceSlug={workspaceSlug}
+            canCreateVersion={canEdit}
           />
         </div>
       </div>
     </header>
 
-      {workflowDialogAction ? (
+      {canEdit && workflowDialogAction ? (
         <EstimateWorkflowDialog
           open
           onOpenChange={(open) => {
@@ -416,7 +435,7 @@ export function EstimateHeader({
       ) : null}
 
       <EstimateRenameDialog
-        open={renameDialogOpen}
+        open={canEdit && renameDialogOpen}
         onOpenChange={setRenameDialogOpen}
         initialTitle={title}
         estimateId={estimateId}

@@ -229,10 +229,61 @@ const estimateSnapshotSectionSchema = z.object({
   items: z.array(estimateSnapshotItemSchema).default([]),
 });
 
+const assistantOpSchema = z.enum([
+  "add_item",
+  "update_item",
+  "delete_item",
+  "add_section",
+  "rename_section",
+  "move_item",
+  "set_margin",
+]);
+
 export const assistantExpectationsSchema = z.object({
+  /** Added items whose name matches term must use this price and unit (template consistency). */
   addedItemsMustMatchPrice: z.array(expectedPriceSchema).default([]),
+  /** All added items must land in this section (fuzzy title match). */
   targetSection: z.string().optional(),
+  /** Substrings the assembled prompt (system + messages) must contain. */
   promptMustContain: z.array(z.string()).default([]),
+  /** Allowed response types; omitted = any. */
+  responseType: z.array(z.enum(["patch", "answer", "clarify"])).optional(),
+  /** update/delete/move may only reference these item ids. */
+  allowedTouchedItemIds: z.array(z.string()).optional(),
+  forbiddenOps: z.array(assistantOpSchema).default([]),
+  /** Operations that must be present. field/value check update_item changes (value within tolerance). */
+  requiredOps: z
+    .array(
+      z.object({
+        op: assistantOpSchema,
+        itemId: z.string().optional(),
+        field: z.enum(["name", "unit", "quantity", "unitPrice", "vatRate"]).optional(),
+        value: z.number().optional(),
+        tolerance: z.number().default(0.01),
+      }),
+    )
+    .default([]),
+  /** Each term must match the name of at least one added item. */
+  mustAddTerms: z.array(z.string()).default([]),
+  /** Final total must land within tolerancePercent of value. */
+  target: z
+    .object({
+      kind: z.enum(["gross", "net"]).default("gross"),
+      value: z.number(),
+      tolerancePercent: z.number().default(3),
+    })
+    .optional(),
+  /** The proposal must not carry a budget target (margin and item-level requests). */
+  targetMustBeNull: z.boolean().default(false),
+  expectedMargin: z
+    .object({ value: z.number(), mode: z.enum(["reprice", "keep_prices"]).optional() })
+    .optional(),
+  /** VAT (fraction) every added item must use. */
+  expectedVatForAdditions: z.number().optional(),
+  minOperations: z.number().int().optional(),
+  maxOperations: z.number().int().optional(),
+  /** Case-insensitive substrings the user-visible message must not contain. */
+  messageMustNotContain: z.array(z.string()).default([]),
 });
 
 export const assistantScenarioSchema = z.object({
@@ -247,6 +298,11 @@ export const assistantScenarioSchema = z.object({
     marginPercent: z.number().default(0),
     sections: z.array(estimateSnapshotSectionSchema).min(1),
   }),
+  currency: z.enum(["PLN", "EUR"]).default("PLN"),
+  /** Earlier turns (plain text) sent as conversation history. */
+  history: z
+    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1) }))
+    .default([]),
   userMessage: z.string().min(1),
   expectations: assistantExpectationsSchema,
 });

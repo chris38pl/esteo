@@ -174,6 +174,8 @@ interface RequestDetailPanelProps {
   workspaceSlug: string;
   workspaceId: string;
   canCreateEstimate: boolean;
+  /** False for workspace VIEWERs: the convert buttons are hidden. */
+  canEdit: boolean;
   estimateLimitReached: boolean;
   billingHref: string | null;
   locale: Locale;
@@ -185,6 +187,7 @@ export function RequestDetailPanel({
   workspaceSlug,
   workspaceId,
   canCreateEstimate,
+  canEdit,
   estimateLimitReached,
   billingHref,
   locale,
@@ -270,7 +273,7 @@ export function RequestDetailPanel({
                 <ArrowRight className="size-4" />
               </Link>
             </Button>
-          ) : !request.estimate ? (
+          ) : !request.estimate && canEdit ? (
             <ConvertRequestToEstimateButton
               requestId={request.id}
               workspaceId={workspaceId}
@@ -282,27 +285,29 @@ export function RequestDetailPanel({
               billingHref={billingHref}
             />
           ) : null}
-          <DropdownMenu modal={false}>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className={estimateOutlineIconButtonClassName}
-                aria-label={t("list.actions.more")}
-              >
-                <MoreHorizontal className="size-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <RequestTriageMenuItems
-                progress={request.progress}
-                archived={isArchived}
-                triage={triage}
-                onDecline={() => setDeclineDialogOpen(true)}
-              />
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {canEdit ? (
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className={estimateOutlineIconButtonClassName}
+                  aria-label={t("list.actions.more")}
+                >
+                  <MoreHorizontal className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <RequestTriageMenuItems
+                  progress={request.progress}
+                  archived={isArchived}
+                  triage={triage}
+                  onDecline={() => setDeclineDialogOpen(true)}
+                />
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
         </div>
       </header>
 
@@ -336,16 +341,18 @@ export function RequestDetailPanel({
               ) : null}
             </div>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className={estimateOutlineButtonClassName}
-            disabled={triage.isPending}
-            onClick={isDeclined ? triage.restore : triage.unarchive}
-          >
-            {isDeclined ? t("triage.restore") : t("triage.unarchive")}
-          </Button>
+          {canEdit ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className={estimateOutlineButtonClassName}
+              disabled={triage.isPending}
+              onClick={isDeclined ? triage.restore : triage.unarchive}
+            >
+              {isDeclined ? t("triage.restore") : t("triage.unarchive")}
+            </Button>
+          ) : null}
         </div>
       ) : null}
 

@@ -24,7 +24,8 @@ const estimateHeroCreateButtonClassName = cn(
 interface EstimatesListHeroCardsProps {
   workspaceSlug: string;
   locale: Locale;
-  onCreateClick: () => void;
+  /** Omitted for workspace VIEWERs: the create card is not shown. */
+  onCreateClick?: () => void;
   onCopyFormLink?: () => void;
   onFormLinkShared?: () => void;
 }
@@ -235,34 +236,36 @@ export function EstimatesListHeroCards({
   return (
     <>
       <EstimatesListHeroStyles />
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <article
-          className={cn(
-            "estimates-list-hero-card estimates-list-hero-card--create",
-            "surface-card relative isolate min-h-[11.5rem] overflow-hidden border-blue-200/40 md:min-h-[12.5rem] dark:border-blue-900/30",
-          )}
-        >
-          <HeroCardArtwork
-            lightSrc={ESTIMATES_LIST_HERO_IMAGES.create.light}
-            darkSrc={ESTIMATES_LIST_HERO_IMAGES.create.dark}
-          />
-          <HeroCardTextScrim />
-          <div className="estimates-list-hero-body flex min-h-[11.5rem] flex-col justify-between gap-5 p-6 md:min-h-[12.5rem] md:p-8">
-            <div className="estimates-list-hero-content">
-              <HeroCardCopy
-                eyebrow={t("list.hero.create.eyebrow")}
-                title={t("list.hero.create.title")}
-                descriptionLine1={t("list.hero.create.descriptionLine1")}
-                descriptionLine2={t("list.hero.create.descriptionLine2")}
-                eyebrowClassName="text-blue-600 dark:text-blue-400"
-              />
+      <div className={cn("grid grid-cols-1 gap-4", onCreateClick && "lg:grid-cols-2")}>
+        {onCreateClick ? (
+          <article
+            className={cn(
+              "estimates-list-hero-card estimates-list-hero-card--create",
+              "surface-card relative isolate min-h-[11.5rem] overflow-hidden border-blue-200/40 md:min-h-[12.5rem] dark:border-blue-900/30",
+            )}
+          >
+            <HeroCardArtwork
+              lightSrc={ESTIMATES_LIST_HERO_IMAGES.create.light}
+              darkSrc={ESTIMATES_LIST_HERO_IMAGES.create.dark}
+            />
+            <HeroCardTextScrim />
+            <div className="estimates-list-hero-body flex min-h-[11.5rem] flex-col justify-between gap-5 p-6 md:min-h-[12.5rem] md:p-8">
+              <div className="estimates-list-hero-content">
+                <HeroCardCopy
+                  eyebrow={t("list.hero.create.eyebrow")}
+                  title={t("list.hero.create.title")}
+                  descriptionLine1={t("list.hero.create.descriptionLine1")}
+                  descriptionLine2={t("list.hero.create.descriptionLine2")}
+                  eyebrowClassName="text-blue-600 dark:text-blue-400"
+                />
+              </div>
+              <Button onClick={onCreateClick} className={estimateHeroCreateButtonClassName}>
+                <Plus className="size-4" />
+                {t("list.hero.create.cta")}
+              </Button>
             </div>
-            <Button onClick={onCreateClick} className={estimateHeroCreateButtonClassName}>
-              <Plus className="size-4" />
-              {t("list.hero.create.cta")}
-            </Button>
-          </div>
-        </article>
+          </article>
+        ) : null}
 
         <EstimateRequestFormHeroCard
           workspaceSlug={workspaceSlug}

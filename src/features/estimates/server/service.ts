@@ -1,6 +1,4 @@
-import type { EstimateAgentPatch } from "@/ai/schemas/estimate-agent-patch";
-import { proposeEstimateEdit } from "@/ai/services/propose-estimate-edit";
-import { BusinessDocumentType, type Prisma } from "@prisma/client";
+import { BusinessDocumentType } from "@prisma/client";
 import { prisma } from "@/db/client";
 import { getIndustryFieldsForDocument } from "@/features/industry-fields/server/get-fields-for-workspace";
 import {
@@ -10,32 +8,15 @@ import {
 import { buildEstimateTitleFromPublicRequest } from "@/features/estimates/lib/build-estimate-title-from-public-request";
 import { coerceIndustryFieldValues } from "@/features/estimate-requests/lib/coerce-industry-field-values";
 import type { InternalEstimateCreateInput } from "@/features/estimate-requests/schemas/request";
-import { getTranslations } from "next-intl/server";
-import {
-  appendAiMessage,
-} from "@/features/estimates/server/ai-messages-repository";
-import { buildAgentEditInputs } from "@/features/estimates/lib/build-agent-edit-guidance";
 import {
   discountFromColumns,
   isSameDiscount,
   normalizeDiscount,
 } from "@/features/estimates/lib/estimate-discount";
-import { syncVersionTotals } from "@/features/estimates/lib/sync-version-totals";
-import type {
-  EstimateVersionSnapshot,
-  ProposeEditResult,
-} from "@/features/estimates/lib/estimate-agent-types";
-import { simulateAgentPatch } from "@/features/estimates/lib/simulate-agent-patch";
-import { validateAgentPatch } from "@/features/estimates/lib/validate-agent-patch";
-import { loadEstimateGenerationContext } from "@/features/workspaces/lib/load-estimate-generation-context";
-import { resolveStoredConfigurationSnapshot } from "@/features/workspaces/lib/configuration-snapshot";
 import type { Locale } from "@/lib/locale";
-import { isLocale } from "@/lib/locale";
 import {
   assertCanCreateEstimate,
-  assertCanUseAiAssistant,
   getMaxUndoSteps,
-  incrementAiAssistantUsage,
 } from "@/server/permissions/entitlements";
 import {
   scheduleUpsertSearchDocumentForEstimate,
@@ -59,15 +40,14 @@ import {
   deleteEstimateVersion as deleteEstimateVersionInRepository,
   deleteRevision,
   getRevisions,
-  getVersionWithTree,
   restoreRevision,
-  saveRevision,
   unarchiveEstimateVersion as unarchiveEstimateVersionInRepository,
   updateEstimateTitle as updateEstimateTitleInRepository,
   type AutoSaveData,
   type AutoSaveResult,
 } from "./repository";
 import { serverPerfEnd, serverPerfStart } from "@/features/estimates/lib/server-perf";
+import { markAssistantProposalUndone } from "./assistant-service";
 export { retryEstimateDraftGeneration } from "./retry-estimate-draft-generation";
 
 // ---------------------------------------------------------------------------
@@ -354,161 +334,6 @@ export async function deleteEstimateVersion(input: {
 }
 
 // ---------------------------------------------------------------------------
-// AI assistant
-// ---------------------------------------------------------------------------
-
-function versionTreeToSnapshot(
-  version: NonNullable<Awaited<ReturnType<typeof getVersionWithTree>>>,
-): EstimateVersionSnapshot {
-  return {
-    marginPercent: Number(version.marginPercent),
-    discount: discountFromColumns(version),
-    sections: version.sections.map((s) => ({
-      id: s.id,
-      title: s.title,
-      sortOrder: s.sortOrder,
-      items: s.lineItems.map((li) => ({
-        id: li.id,
-        name: li.name,
-        unit: li.unit,
-        quantity: Number(li.quantity),
-        unitPrice: Number(li.unitPrice),
-        vatRate: Number(li.vatRate),
-        sortOrder: li.sortOrder,
-      })),
-    })),
-  };
-}
-
-export async function proposeEdit(input: {
-  versionId: string;
-  workspaceId: string;
-  userId: string;
-  message: string;
-  locale: string;
-}): Promise<ProposeEditResult> {
-  await assertCanUseAiAssistant(input.workspaceId);
-  await assertVersionEditable(input.versionId, input.workspaceId);
-
-  const version = await getVersionWithTree(input.versionId, input.workspaceId);
-
-  if (!version) {
-    throw new Error("VERSION_NOT_FOUND");
-  }
-
-  const locale: Locale = isLocale(input.locale) ? input.locale : "pl";
-
-  const estimateRecord = await prisma.estimate.findFirst({
-    where: {
-      workspaceId: input.workspaceId,
-      deletedAt: null,
-      versions: { some: { id: input.versionId } },
-    },
-    select: {
-      aiMetadata: true,
-      estimateRequest: { select: { aiMetadata: true } },
-    },
-  });
-
-  const configurationSnapshot = estimateRecord
-    ? resolveStoredConfigurationSnapshot(
-        estimateRecord.aiMetadata,
-        estimateRecord.estimateRequest?.aiMetadata,
-      )
-    : undefined;
-
-  const context = await loadEstimateGenerationContext(input.workspaceId, locale, {
-    ...(configurationSnapshot !== undefined ? { configurationSnapshot } : {}),
-  });
-
-  if (!context) {
-    throw new Error("WORKSPACE_NOT_FOUND");
-  }
-
-  const snapshot = versionTreeToSnapshot(version);
-  const { agentContext, compactTree, guidance } = buildAgentEditInputs(
-    snapshot,
-    input.message,
-    locale,
-  );
-
-  const patch = await proposeEstimateEdit({
-    userMessage: input.message,
-    context,
-    agentContext,
-    guidance,
-    compactTree,
-  });
-
-  const simulatedImpact = simulateAgentPatch(snapshot, patch);
-  const warnings = validateAgentPatch({
-    snapshot,
-    patch,
-    guidance,
-    simulatedImpact,
-    currency: agentContext.currency,
-  });
-
-  const result: ProposeEditResult = { patch, guidance, simulatedImpact, warnings };
-  const t = await getTranslations({ locale, namespace: "estimates" });
-  const assistantContent = patch.reasoning ?? t("ai.proposedReasoning");
-
-  await prisma.$transaction(async (tx) => {
-    await appendAiMessage(tx, {
-      versionId: input.versionId,
-      role: "USER",
-      content: input.message,
-    });
-    await appendAiMessage(tx, {
-      versionId: input.versionId,
-      role: "ASSISTANT",
-      content: assistantContent,
-      proposalJson: result as Prisma.InputJsonValue,
-    });
-  });
-
-  return result;
-}
-
-export async function approveEdit(input: {
-  versionId: string;
-  workspaceId: string;
-  userId: string;
-  patch: EstimateAgentPatch;
-}): Promise<{ updatedAt: Date }> {
-  await assertVersionEditable(input.versionId, input.workspaceId);
-
-  const maxRetainSteps = await getMaxUndoSteps(input.workspaceId);
-  await saveRevision({
-    versionId: input.versionId,
-    workspaceId: input.workspaceId,
-    userId: input.userId,
-    source: "AI_APPROVED",
-    maxRetainSteps,
-  });
-
-  await applyPatch(input.versionId, input.workspaceId, input.patch);
-  await incrementAiAssistantUsage(input.workspaceId, input.userId);
-
-  const updated = await prisma.estimateVersion.findUniqueOrThrow({
-    where: { id: input.versionId },
-    select: { updatedAt: true, estimateId: true, versionNumber: true },
-  });
-
-  await logEstimateActivity({
-    estimateId: updated.estimateId,
-    workspaceId: input.workspaceId,
-    actorType: "USER",
-    actorUserId: input.userId,
-    category: "AI",
-    action: ESTIMATE_ACTIVITY_ACTIONS.ai_modified,
-    metadata: { versionNumber: updated.versionNumber },
-  });
-
-  return { updatedAt: updated.updatedAt };
-}
-
-// ---------------------------------------------------------------------------
 // Undo
 // ---------------------------------------------------------------------------
 
@@ -529,6 +354,7 @@ export async function undoLastChange(input: {
   const latest = revisions[0];
   await restoreRevision(input.versionId, input.workspaceId, latest.id);
   await deleteRevision(latest.id, input.versionId);
+  await markAssistantProposalUndone(latest.id);
 }
 
 // ---------------------------------------------------------------------------
@@ -687,116 +513,4 @@ async function createEstimateWithFirstVersionInTx(
   });
 
   return { estimateId: estimate.id, versionId: version.id };
-}
-
-async function applyPatch(
-  versionId: string,
-  workspaceId: string,
-  patch: EstimateAgentPatch,
-): Promise<void> {
-  await assertVersionEditable(versionId, workspaceId);
-
-  // The patch comes back from the client, so its item ids are not trusted: only items of
-  // this version match. An update of any other item throws and rolls the patch back.
-  const itemInVersion = { workspaceId, section: { versionId, workspaceId } };
-
-  await prisma.$transaction(async (tx) => {
-    if (patch.marginPercent != null) {
-      await tx.estimateVersion.update({
-        where: { id: versionId, workspaceId },
-        data: { marginPercent: patch.marginPercent },
-      });
-    }
-
-    if (patch.newSections.length > 0) {
-      const existing = await tx.estimateSection.findMany({
-        where: { versionId, deletedAt: null },
-        orderBy: { sortOrder: "desc" },
-        take: 1,
-      });
-      let nextOrder = (existing[0]?.sortOrder ?? -1) + 1;
-      await tx.estimateSection.createMany({
-        data: patch.newSections.map((ns) => ({
-          workspaceId,
-          versionId,
-          title: ns.title,
-          sortOrder: ns.sortOrder ?? nextOrder++,
-        })),
-      });
-    }
-
-    if (patch.updates.length > 0) {
-      for (const u of patch.updates) {
-        const updateData: Record<string, unknown> = {};
-        if (u.name != null) updateData.name = u.name;
-        if (u.unit != null) updateData.unit = u.unit;
-        if (u.quantity != null) updateData.quantity = u.quantity;
-        if (u.unitPrice != null) updateData.unitPrice = u.unitPrice;
-        if (u.vatRate != null) updateData.vatRate = u.vatRate;
-        if (Object.keys(updateData).length) {
-          await tx.estimateLineItem.update({
-            where: { id: u.itemId, ...itemInVersion },
-            data: updateData,
-          });
-        }
-      }
-    }
-
-    if (patch.deletions.length > 0) {
-      await tx.estimateLineItem.updateMany({
-        where: { id: { in: patch.deletions }, ...itemInVersion },
-        data: { deletedAt: new Date() },
-      });
-    }
-
-    if (patch.additions.length > 0) {
-      for (const addition of patch.additions) {
-        let section = await tx.estimateSection.findFirst({
-          where: {
-            versionId,
-            title: addition.sectionTitle,
-            deletedAt: null,
-          },
-        });
-
-        if (!section) {
-          const lastSection = await tx.estimateSection.findFirst({
-            where: { versionId, deletedAt: null },
-            orderBy: { sortOrder: "desc" },
-          });
-          section = await tx.estimateSection.create({
-            data: {
-              workspaceId,
-              versionId,
-              title: addition.sectionTitle,
-              sortOrder: (lastSection?.sortOrder ?? -1) + 1,
-            },
-          });
-        }
-
-        const lastItem = await tx.estimateLineItem.findFirst({
-          where: { sectionId: section.id, deletedAt: null },
-          orderBy: { sortOrder: "desc" },
-        });
-        let nextItemOrder = (lastItem?.sortOrder ?? -1) + 1;
-
-        if (addition.items.length > 0) {
-          await tx.estimateLineItem.createMany({
-            data: addition.items.map((item) => ({
-              workspaceId,
-              sectionId: section.id,
-              name: item.name,
-              unit: item.unit ?? null,
-              quantity: item.quantity,
-              unitPrice: item.unitPrice,
-              vatRate: item.vatRate,
-              sortOrder: nextItemOrder++,
-            })),
-          });
-        }
-      }
-    }
-  }, ESTIMATE_WRITE_TRANSACTION);
-
-  await syncVersionTotals(versionId, workspaceId);
 }

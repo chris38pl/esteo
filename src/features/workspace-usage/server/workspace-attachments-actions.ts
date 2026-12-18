@@ -12,17 +12,16 @@ import { revalidateEstimatePaths } from "@/features/estimates/server/revalidate-
 import type { Locale } from "@/lib/locale";
 import { requireAuth } from "@/server/auth/require-auth";
 import { PermissionError } from "@/server/permissions/errors";
+import { actionErrorMessage } from "@/server/permissions/action-error-message";
 import { requireRole } from "@/server/permissions/require-workspace";
 
 type ActionResult<T> = { success: true; data: T } | { success: false; error: string };
 
-function toActionError(error: unknown): ActionResult<never> {
-  if (error instanceof PermissionError) {
-    return { success: false, error: error.message };
+async function toActionError(error: unknown, locale: Locale): Promise<ActionResult<never>> {
+  if (!(error instanceof PermissionError)) {
+    console.error("[workspace-attachments action]", error);
   }
-
-  console.error("[workspace-attachments action]", error);
-  return { success: false, error: "Something went wrong." };
+  return { success: false, error: await actionErrorMessage(error, locale) };
 }
 
 export async function deleteWorkspaceAttachmentsAction(input: {
@@ -82,6 +81,6 @@ export async function deleteWorkspaceAttachmentsAction(input: {
 
     return { success: true, data: { deletedCount } };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }

@@ -8,6 +8,7 @@ import { resolveWorkspaceForBilling } from "@/features/billing/server/billing-pe
 import type { Locale } from "@/lib/locale";
 import { isLocale } from "@/lib/locale";
 import { requireAuth } from "@/server/auth/require-auth";
+import { inaccessibleWorkspaceHref } from "@/server/workspaces/inaccessible-workspace";
 
 export default async function WorkspaceBillingManagePage({
   params,
@@ -23,7 +24,7 @@ export default async function WorkspaceBillingManagePage({
   const resolved = await resolveWorkspaceForBilling(workspaceSlug, user.id);
 
   if (!resolved) {
-    redirect(`/${resolvedLocale}/dashboard`);
+    redirect(await inaccessibleWorkspaceHref(resolvedLocale, workspaceSlug, user.id));
   }
 
   const data = await getWorkspaceBillingManagePageData(resolved.workspace.id);

@@ -13,6 +13,7 @@ import { getEstimateTemplateWorkspaceData } from "@/features/workspace-configura
 import type { Locale } from "@/lib/locale";
 import { isLocale } from "@/lib/locale";
 import { requireAuth } from "@/server/auth/require-auth";
+import { inaccessibleWorkspaceHref } from "@/server/workspaces/inaccessible-workspace";
 import { WorkspaceError } from "@/server/permissions/errors";
 import { resolveWorkspaceBySlug } from "@/server/workspaces/active-workspace";
 import { resolveRequestLocale } from "@/i18n/request-locale";
@@ -54,7 +55,7 @@ export default async function EditEstimateTemplatePage({
   const resolved = await resolveWorkspaceBySlug(workspaceSlug, user.id);
 
   if (!resolved) {
-    redirect(`/${resolvedLocale}/dashboard`);
+    redirect(await inaccessibleWorkspaceHref(resolvedLocale, workspaceSlug, user.id));
   }
 
   let data;

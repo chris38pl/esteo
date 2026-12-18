@@ -10,7 +10,7 @@ import {
 } from "@/features/estimates/lib/estimate-discount";
 import { isPersistedEntityId } from "@/features/estimates/lib/persisted-entity-id";
 import { serverPerfEnd, serverPerfStart } from "@/features/estimates/lib/server-perf";
-import { syncVersionTotals, syncVersionTotalsFromPayload } from "@/features/estimates/lib/sync-version-totals";
+import { syncVersionTotals } from "@/features/estimates/lib/sync-version-totals";
 import { isEstimateVersionContentEditable } from "@/features/estimates/lib/version-mutability";
 import { ACTIVE_SEND_TRANSPORT_STATUSES } from "@/features/estimates/lib/estimate-send-constants";
 import { PermissionError } from "@/server/permissions/errors";
@@ -773,14 +773,19 @@ export async function reorderItems(
 // Revisions (undo snapshots)
 // ---------------------------------------------------------------------------
 
-export async function saveRevision(input: {
-  versionId: string;
-  workspaceId: string;
-  userId: string;
-  source: "AI_APPROVED" | "MANUAL";
-  maxRetainSteps?: number;
-}): Promise<void> {
-  const version = await prisma.estimateVersion.findUniqueOrThrow({
+export async function saveRevision(
+  input: {
+    versionId: string;
+    workspaceId: string;
+    userId: string;
+    source: "AI_APPROVED" | "MANUAL";
+    maxRetainSteps?: number;
+  },
+  /** Pass to save the revision in the same transaction as the change it protects. */
+  existingTx?: Prisma.TransactionClient,
+): Promise<{ revisionId: string }> {
+  const db = existingTx ?? prisma;
+  const version = await db.estimateVersion.findUniqueOrThrow({
     where: { id: input.versionId },
     include: {
       sections: {
@@ -815,8 +820,8 @@ export async function saveRevision(input: {
     })),
   };
 
-  await prisma.$transaction(async (tx) => {
-    await tx.estimateRevision.create({
+  const write = async (tx: Prisma.TransactionClient) => {
+    const created = await tx.estimateRevision.create({
       data: {
         versionId: input.versionId,
         workspaceId: input.workspaceId,
@@ -824,6 +829,7 @@ export async function saveRevision(input: {
         source: input.source,
         createdByUserId: input.userId,
       },
+      select: { id: true },
     });
 
     const revisions = await tx.estimateRevision.findMany({
@@ -838,7 +844,11 @@ export async function saveRevision(input: {
         where: { id: { in: toDelete.map((r) => r.id) } },
       });
     }
-  });
+
+    return { revisionId: created.id };
+  };
+
+  return existingTx ? write(existingTx) : prisma.$transaction(write);
 }
 
 export async function countRevisions(versionId: string): Promise<number> {
@@ -999,9 +1009,8 @@ export async function autoSave(input: {
     if (input.data.marginPercent !== undefined) {
       updateData.marginPercent = input.data.marginPercent;
     }
-    const discount = input.data.discount === undefined ? before.discount : input.data.discount;
     if (input.data.discount !== undefined) {
-      Object.assign(updateData, discountToColumns(discount));
+      Object.assign(updateData, discountToColumns(input.data.discount));
     }
 
     if (input.data.sections) {
@@ -1010,10 +1019,6 @@ export async function autoSave(input: {
       await updateChangedSections(tx, input.versionId, input.workspaceId, rows.sections);
       await updateChangedLineItems(tx, input.versionId, input.workspaceId, rows.items);
       serverPerfEnd("autoSaveAction.autoSaveVersion.autoSave.tx.updates");
-
-      serverPerfStart("autoSaveAction.autoSaveVersion.autoSave.tx.syncTotals");
-      await syncVersionTotalsFromPayload(input.data.sections, discount, input.versionId, tx);
-      serverPerfEnd("autoSaveAction.autoSaveVersion.autoSave.tx.syncTotals");
     }
 
     serverPerfStart("autoSaveAction.autoSaveVersion.autoSave.tx.versionUpdate");
@@ -1023,9 +1028,11 @@ export async function autoSave(input: {
     });
     serverPerfEnd("autoSaveAction.autoSaveVersion.autoSave.tx.versionUpdate");
 
-    // Without sections in the payload nothing above recomputed the totals.
-    if (input.data.discount !== undefined && !input.data.sections) {
+    // After the version update, because the totals depend on the discount it stores.
+    if (input.data.sections || input.data.discount !== undefined) {
+      serverPerfStart("autoSaveAction.autoSaveVersion.autoSave.tx.syncTotals");
       await syncVersionTotals(input.versionId, input.workspaceId, tx);
+      serverPerfEnd("autoSaveAction.autoSaveVersion.autoSave.tx.syncTotals");
     }
     return version;
   }, ESTIMATE_WRITE_TRANSACTION);
@@ -1210,7 +1217,6 @@ export async function patchLineItem(input: {
   workspaceId: string;
   itemId: string;
   data: PatchLineItemData;
-  sections: NonNullable<AutoSaveData["sections"]>;
   expectedUpdatedAt: Date;
 }): Promise<AutoSaveResult> {
   if (!isPersistedEntityId(input.itemId)) {
@@ -1224,8 +1230,6 @@ export async function patchLineItem(input: {
       status: true,
       archivedAt: true,
       updatedAt: true,
-      discountType: true,
-      discountValue: true,
     },
   });
 
@@ -1269,12 +1273,7 @@ export async function patchLineItem(input: {
     serverPerfEnd("patchLineItemAction.patchLineItem.tx.update");
 
     serverPerfStart("patchLineItemAction.patchLineItem.tx.syncTotals");
-    await syncVersionTotalsFromPayload(
-      input.sections,
-      discountFromColumns(current),
-      input.versionId,
-      tx,
-    );
+    await syncVersionTotals(input.versionId, input.workspaceId, tx);
     serverPerfEnd("patchLineItemAction.patchLineItem.tx.syncTotals");
 
     serverPerfStart("patchLineItemAction.patchLineItem.tx.versionUpdate");

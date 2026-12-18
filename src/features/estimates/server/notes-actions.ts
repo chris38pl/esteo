@@ -17,16 +17,16 @@ import {
 import type { Locale } from "@/lib/locale";
 import { requireAuth } from "@/server/auth/require-auth";
 import { PermissionError } from "@/server/permissions/errors";
+import { actionErrorMessage } from "@/server/permissions/action-error-message";
 import { requireRole } from "@/server/permissions/require-workspace";
 
 type ActionResult<T> = { success: true; data: T } | { success: false; error: string };
 
-function toActionError(error: unknown): ActionResult<never> {
-  if (error instanceof PermissionError) {
-    return { success: false, error: error.message };
+async function toActionError(error: unknown, locale: Locale): Promise<ActionResult<never>> {
+  if (!(error instanceof PermissionError)) {
+    console.error("[estimate notes action]", error);
   }
-  console.error("[estimate notes action]", error);
-  return { success: false, error: "Something went wrong." };
+  return { success: false, error: await actionErrorMessage(error, locale) };
 }
 
 export async function createEstimateNoteAction(input: {
@@ -76,7 +76,7 @@ export async function createEstimateNoteAction(input: {
       data: { note: serializeEstimateNote(row) },
     };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }
 
@@ -125,6 +125,6 @@ export async function deleteEstimateNoteAction(input: {
 
     return { success: true, data: { ok: true } };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }

@@ -1,0 +1,249 @@
+{
+  "id": "assistant-edit-rename-item",
+  "name": "edit_items: rename the door frame painting item",
+  "locale": "pl",
+  "quick": false,
+  "critical": false,
+  "workspace": {
+    "industry": "CONSTRUCTION",
+    "companyDescription": "Firma malarska, malowanie mieszkań i domów.",
+    "subscriptionPlan": "PRO",
+    "template": {
+      "name": "Malowanie mieszkania",
+      "generationMode": "SMART",
+      "currency": "PLN",
+      "sections": [
+        {
+          "title": "Przygotowanie",
+          "items": [
+            {
+              "name": "Zabezpieczenie podłóg i mebli folią",
+              "unit": "m²",
+              "unitPrice": "4.00"
+            },
+            {
+              "name": "Gruntowanie ścian i sufitów",
+              "unit": "m²",
+              "unitPrice": "5.00"
+            },
+            {
+              "name": "Szpachlowanie ubytków",
+              "unit": "m²",
+              "unitPrice": "22.00"
+            },
+            {
+              "name": "Gładź gipsowa",
+              "unit": "m²",
+              "unitPrice": "32.00"
+            }
+          ]
+        },
+        {
+          "title": "Malowanie",
+          "items": [
+            {
+              "name": "Malowanie ścian (2 warstwy)",
+              "unit": "m²",
+              "unitPrice": "18.00"
+            },
+            {
+              "name": "Malowanie sufitów (2 warstwy)",
+              "unit": "m²",
+              "unitPrice": "20.00"
+            },
+            {
+              "name": "Malowanie ościeżnic",
+              "unit": "szt.",
+              "unitPrice": "60.00"
+            },
+            {
+              "name": "Malowanie kaloryferów",
+              "unit": "szt.",
+              "unitPrice": "120.00"
+            }
+          ]
+        },
+        {
+          "title": "Prace końcowe",
+          "items": [
+            {
+              "name": "Sprzątanie końcowe",
+              "unit": "kpl.",
+              "unitPrice": "300.00"
+            }
+          ]
+        }
+      ]
+    },
+    "rules": [],
+    "systemRules": {
+      "rounding": true,
+      "units": true
+    }
+  },
+  "configurationSnapshot": {
+    "template": {
+      "name": "Malowanie mieszkania",
+      "generationMode": "SMART",
+      "currency": "PLN",
+      "sections": [
+        {
+          "title": "Przygotowanie",
+          "items": [
+            {
+              "name": "Zabezpieczenie podłóg i mebli folią",
+              "unit": "m²",
+              "unitPrice": "4.00"
+            },
+            {
+              "name": "Gruntowanie ścian i sufitów",
+              "unit": "m²",
+              "unitPrice": "5.00"
+            },
+            {
+              "name": "Szpachlowanie ubytków",
+              "unit": "m²",
+              "unitPrice": "22.00"
+            },
+            {
+              "name": "Gładź gipsowa",
+              "unit": "m²",
+              "unitPrice": "32.00"
+            }
+          ]
+        },
+        {
+          "title": "Malowanie",
+          "items": [
+            {
+              "name": "Malowanie ścian (2 warstwy)",
+              "unit": "m²",
+              "unitPrice": "18.00"
+            },
+            {
+              "name": "Malowanie sufitów (2 warstwy)",
+              "unit": "m²",
+              "unitPrice": "20.00"
+            },
+            {
+              "name": "Malowanie ościeżnic",
+              "unit": "szt.",
+              "unitPrice": "60.00"
+            },
+            {
+              "name": "Malowanie kaloryferów",
+              "unit": "szt.",
+              "unitPrice": "120.00"
+            }
+          ]
+        },
+        {
+          "title": "Prace końcowe",
+          "items": [
+            {
+              "name": "Sprzątanie końcowe",
+              "unit": "kpl.",
+              "unitPrice": "300.00"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "currency": "PLN",
+  "estimateSnapshot": {
+    "marginPercent": 0,
+    "sections": [
+      {
+        "id": "sec-mal-przygotowanie",
+        "title": "Przygotowanie",
+        "sortOrder": 0,
+        "items": [
+          {
+            "id": "it-mal-zabezpieczenie",
+            "name": "Zabezpieczenie podłóg i mebli folią",
+            "unit": "m²",
+            "quantity": 55,
+            "unitPrice": 4,
+            "vatRate": 0.08,
+            "sortOrder": 0
+          },
+          {
+            "id": "it-mal-gruntowanie",
+            "name": "Gruntowanie ścian i sufitów",
+            "unit": "m²",
+            "quantity": 180,
+            "unitPrice": 5,
+            "vatRate": 0.08,
+            "sortOrder": 1
+          },
+          {
+            "id": "it-mal-szpachlowanie",
+            "name": "Szpachlowanie ubytków",
+            "unit": "m²",
+            "quantity": 40,
+            "unitPrice": 22,
+            "vatRate": 0.08,
+            "sortOrder": 2
+          }
+        ]
+      },
+      {
+        "id": "sec-mal-malowanie",
+        "title": "Malowanie",
+        "sortOrder": 1,
+        "items": [
+          {
+            "id": "it-mal-sciany",
+            "name": "Malowanie ścian (2 warstwy)",
+            "unit": "m²",
+            "quantity": 130,
+            "unitPrice": 18,
+            "vatRate": 0.08,
+            "sortOrder": 0
+          },
+          {
+            "id": "it-mal-sufity",
+            "name": "Malowanie sufitów (2 warstwy)",
+            "unit": "m²",
+            "quantity": 50,
+            "unitPrice": 20,
+            "vatRate": 0.08,
+            "sortOrder": 1
+          },
+          {
+            "id": "it-mal-oscieznice",
+            "name": "Malowanie ościeżnic",
+            "unit": "szt.",
+            "quantity": 5,
+            "unitPrice": 60,
+            "vatRate": 0.08,
+            "sortOrder": 2
+          }
+        ]
+      }
+    ]
+  },
+  "userMessage": "Zmień nazwę pozycji „Malowanie ościeżnic” na „Malowanie ościeżnic drzwiowych”",
+  "expectations": {
+    "responseType": [
+      "patch"
+    ],
+    "allowedTouchedItemIds": [
+      "it-mal-oscieznice"
+    ],
+    "forbiddenOps": [
+      "delete_item",
+      "add_item"
+    ],
+    "requiredOps": [
+      {
+        "op": "update_item",
+        "itemId": "it-mal-oscieznice",
+        "field": "name"
+      }
+    ],
+    "targetMustBeNull": true,
+    "maxOperations": 1
+  }
+}

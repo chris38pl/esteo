@@ -16,12 +16,10 @@ import {
   patchLineItemAction,
   reorderAction,
 } from "@/features/estimates/server/actions";
-import type { AutoSaveData } from "@/features/estimates/server/repository";
 
 interface LineItemEditingContext extends EstimateEditingContext {
   advancedMode: boolean;
   marginPercent: number;
-  buildAutosavePayload: () => AutoSaveData;
   versionUpdatedAt: string;
   setVersionUpdatedAt: (updatedAt: string) => void;
   isDirtyRef: RefObject<boolean>;
@@ -42,7 +40,6 @@ export function useEstimateLineItemHandlers({
   triggerSave,
   advancedMode,
   marginPercent,
-  buildAutosavePayload,
   versionUpdatedAt,
   setVersionUpdatedAt,
   isDirtyRef,
@@ -149,11 +146,10 @@ export function useEstimateLineItemHandlers({
       commitSections((prev) => applyItemPatch(prev, itemId, data));
       devTimeEnd("persist.commit");
 
-      const payload = buildAutosavePayload();
       const patchedItem = sectionsRef.current
         .flatMap((s) => s.items)
         .find((li) => li.id === itemId);
-      if (!patchedItem || !payload.sections) {
+      if (!patchedItem) {
         throw new Error("Line item not found.");
       }
 
@@ -169,7 +165,6 @@ export function useEstimateLineItemHandlers({
           unitPrice: patchedItem.unitPrice,
           vatRate: patchedItem.vatRate,
         },
-        sections: payload.sections,
         expectedUpdatedAt: versionUpdatedAt,
         locale,
       });
@@ -194,7 +189,6 @@ export function useEstimateLineItemHandlers({
     [
       activeVersionId,
       applyItemPatch,
-      buildAutosavePayload,
       commitSections,
       isDirtyRef,
       isVersionReadOnly,

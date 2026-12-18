@@ -20,7 +20,14 @@
   },
   "errors": {
     "genericTitle": "Coś poszło nie tak",
-    "genericDescription": "Wystąpił nieoczekiwany błąd. Spróbuj ponownie."
+    "genericDescription": "Wystąpił nieoczekiwany błąd. Spróbuj ponownie.",
+    "workspaceAccess": {
+      "workspace_not_found": "Ta przestrzeń nie istnieje albo nie masz już do niej dostępu.",
+      "not_member": "Nie należysz do tej przestrzeni.",
+      "view_only": "W tej przestrzeni masz tylko podgląd. O uprawnienia do edycji poproś właściciela przestrzeni.",
+      "insufficient_role": "Nie masz uprawnień do tej czynności w tej przestrzeni.",
+      "access_suspended": "Twój dostęp do tej przestrzeni jest zawieszony. Skontaktuj się z jej właścicielem."
+    }
   },
   "databaseUnavailable": {
     "message": "Baza danych jest tymczasowo niedostępna lub budzi się ze snu. Spróbuj ponownie za kilka sekund.",

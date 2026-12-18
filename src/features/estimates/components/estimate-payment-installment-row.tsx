@@ -46,6 +46,8 @@ interface EstimatePaymentInstallmentRowProps {
   onEdit: (installment: PaymentInstallmentClient) => void;
   onDelete: (id: string) => void;
   isPending?: boolean;
+  /** Hides the row menu (workspace VIEWERs). */
+  readOnly?: boolean;
 }
 
 function StatusBadge({ status }: { status: ReturnType<typeof getInstallmentStatus> }) {
@@ -102,7 +104,7 @@ function DragHandle({
 
 type RowActionHandlers = Omit<
   EstimatePaymentInstallmentRowProps,
-  "layout" | "locale" | "currency" | "index" | "drag" | "reorderDisabled"
+  "layout" | "locale" | "currency" | "index" | "drag" | "reorderDisabled" | "readOnly"
 >;
 
 function RowMenu({
@@ -206,6 +208,7 @@ export function EstimatePaymentInstallmentRow({
   onEdit,
   onDelete,
   isPending = false,
+  readOnly = false,
 }: EstimatePaymentInstallmentRowProps) {
   const t = useTranslations("estimates.editor.payments");
   const status = getInstallmentStatus({
@@ -266,7 +269,7 @@ export function EstimatePaymentInstallmentRow({
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <StatusBadge status={status} />
-              <RowMenu {...rowActionProps} />
+              {!readOnly ? <RowMenu {...rowActionProps} /> : null}
             </div>
           </div>
         </div>
@@ -314,9 +317,11 @@ export function EstimatePaymentInstallmentRow({
           >
             {installment.note ?? "-"}
           </span>
-          <div className="shrink-0">
-            <RowMenu {...rowActionProps} />
-          </div>
+          {!readOnly ? (
+            <div className="shrink-0">
+              <RowMenu {...rowActionProps} />
+            </div>
+          ) : null}
         </div>
       </TableCell>
     </TableRow>

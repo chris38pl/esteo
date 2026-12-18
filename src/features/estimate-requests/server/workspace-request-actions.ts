@@ -21,13 +21,18 @@ import {
 import type { Locale } from "@/lib/locale";
 import { requireAuth } from "@/server/auth/require-auth";
 import { EntitlementError, PermissionError } from "@/server/permissions/errors";
+import { actionErrorMessage } from "@/server/permissions/action-error-message";
 import { requireRole, requireWorkspace } from "@/server/permissions/require-workspace";
 
 type ActionResult<T> = { success: true; data: T } | { success: false; error: string };
 
-function toActionError(error: unknown): ActionResult<never> {
-  if (error instanceof PermissionError || error instanceof EntitlementError) {
+async function toActionError(error: unknown, locale: Locale): Promise<ActionResult<never>> {
+  if (error instanceof EntitlementError) {
     return { success: false, error: error.message };
+  }
+
+  if (error instanceof PermissionError) {
+    return { success: false, error: await actionErrorMessage(error, locale) };
   }
 
   if (error instanceof ConvertRequestToEstimateError) {
@@ -43,7 +48,7 @@ function toActionError(error: unknown): ActionResult<never> {
   }
 
   console.error("[workspace-request action]", error);
-  return { success: false, error: "Something went wrong." };
+  return { success: false, error: await actionErrorMessage(error, locale) };
 }
 
 export async function convertRequestToEstimateAction(input: {
@@ -75,7 +80,7 @@ export async function convertRequestToEstimateAction(input: {
 
     return { success: true, data: { estimateId: result.estimateId } };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }
 
@@ -124,7 +129,7 @@ export async function deleteLinkedEstimateFromRequestAction(input: {
 
     return { success: true, data: undefined };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }
 

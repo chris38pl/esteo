@@ -60,6 +60,8 @@ interface EstimatesListPanelProps {
   workspaceSlug: string;
   locale: Locale;
   activationProgress: ActivationProgressClient | null;
+  /** False for workspace VIEWERs: the ways to create an estimate are hidden. */
+  canEdit: boolean;
 }
 
 export function EstimatesListPanel({
@@ -71,6 +73,7 @@ export function EstimatesListPanel({
   workspaceSlug,
   locale,
   activationProgress,
+  canEdit,
 }: EstimatesListPanelProps) {
   const t = useTranslations("estimates");
   const tFormBadge = useTranslations("activation.formBadge");
@@ -251,7 +254,7 @@ export function EstimatesListPanel({
       <EstimatesListHeroCards
         workspaceSlug={workspaceSlug}
         locale={locale}
-        onCreateClick={() => setCreateOpen(true)}
+        onCreateClick={canEdit ? () => setCreateOpen(true) : undefined}
         onCopyFormLink={() => void handleCopyFormLinkForHero()}
         onFormLinkShared={
           activationProgress?.eligible ? handleFormLinkShared : undefined
@@ -285,9 +288,11 @@ export function EstimatesListPanel({
         {!hasEstimates ? (
           <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
             <p className="text-sm text-muted-foreground">{t("page.empty")}</p>
-            <Button variant="outline" onClick={() => setCreateOpen(true)}>
-              {t("page.createFirst")}
-            </Button>
+            {canEdit ? (
+              <Button variant="outline" onClick={() => setCreateOpen(true)}>
+                {t("page.createFirst")}
+              </Button>
+            ) : null}
           </div>
         ) : !hasFilteredResults ? (
           <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
@@ -330,7 +335,7 @@ export function EstimatesListPanel({
         />
       ) : null}
 
-      {createModalMounted ? (
+      {canEdit && createModalMounted ? (
         <CreateEstimateModal
           open={createOpen}
           onOpenChange={setCreateOpen}

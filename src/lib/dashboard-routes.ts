@@ -48,6 +48,14 @@ export function dashboardEstimatesHref(locale: Locale, workspaceSlug: string) {
   return `/${locale}/dashboard/${workspaceSlug}/estimates`;
 }
 
+/**
+ * Explains to a suspended member why they cannot open the workspace. Lives under the reserved
+ * `workspaces` segment so it never collides with a workspace slug.
+ */
+export function dashboardSuspendedAccessHref(locale: Locale, workspaceSlug: string) {
+  return `/${locale}/dashboard/workspaces/suspended/${workspaceSlug}`;
+}
+
 /** Alias route - redirects to `/billing/manage`. Use for upgrade CTAs. */
 export function dashboardUpgradeHref(
   locale: Locale,

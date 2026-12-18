@@ -18,6 +18,7 @@ interface RequestsListTableProps {
   workspaceSlug: string;
   workspaceId: string;
   canCreateEstimate: boolean;
+  canEdit: boolean;
   estimateLimitReached: boolean;
   billingHref: string | null;
   generationConfiguration: GenerationConfigurationOptions;
@@ -33,6 +34,7 @@ export function RequestsListTable({
   workspaceSlug,
   workspaceId,
   canCreateEstimate,
+  canEdit,
   estimateLimitReached,
   billingHref,
   generationConfiguration,
@@ -51,6 +53,7 @@ export function RequestsListTable({
             workspaceSlug={workspaceSlug}
             workspaceId={workspaceId}
             canCreateEstimate={canCreateEstimate}
+            canEdit={canEdit}
             estimateLimitReached={estimateLimitReached}
             billingHref={billingHref}
             generationConfiguration={generationConfiguration}
@@ -106,6 +109,7 @@ export function RequestsListTable({
                 workspaceSlug={workspaceSlug}
                 workspaceId={workspaceId}
                 canCreateEstimate={canCreateEstimate}
+                canEdit={canEdit}
                 estimateLimitReached={estimateLimitReached}
                 billingHref={billingHref}
                 generationConfiguration={generationConfiguration}

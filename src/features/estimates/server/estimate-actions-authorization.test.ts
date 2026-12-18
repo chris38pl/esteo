@@ -26,6 +26,7 @@ const FOREIGN_ITEM = "ckitem0000000000000000000b";
 
 const NOT_A_MEMBER = "You are not a member of this workspace.";
 const ROLE_TOO_LOW = "Insufficient workspace permissions.";
+const SUSPENDED = "Workspace access suspended.";
 
 // ---------------------------------------------------------------------------
 // Stand-ins
@@ -39,9 +40,12 @@ let handlers: Record<string, Handler> = {};
 const roleCheckHandlers: Record<string, Handler> = {
   "workspace.findFirst": ({ where }) => ({ id: where?.id, ownerId: "owner", deletedAt: null }),
   "workspaceMember.findFirst": ({ where }) => {
-    const role = { viewer: "VIEWER", member: "MEMBER", owner: "OWNER" }[String(where?.userId)];
+    const userId = String(where?.userId);
+    const role = { viewer: "VIEWER", member: "MEMBER", owner: "OWNER", suspended: "MEMBER" }[userId];
     // Everyone here belongs to WORKSPACE only.
-    return role && where?.workspaceId === WORKSPACE ? { role, state: "ACTIVE" } : null;
+    return role && where?.workspaceId === WORKSPACE
+      ? { role, state: userId === "suspended" ? "SUSPENDED" : "ACTIVE" }
+      : null;
   },
 };
 
@@ -90,6 +94,17 @@ stubModule("next/cache", {
   unstable_cache: (fn: unknown) => fn,
 });
 stubModule("next-intl/server", { getTranslations: async () => (key: string) => key });
+// Translated texts are not under test: keep the original reason of each refusal.
+const { PermissionError } = load("@/server/permissions/errors") as {
+  PermissionError: new (message: string, code?: string) => Error;
+};
+stubModule("@/server/permissions/action-error-message", {
+  actionErrorMessage: async (error: unknown) =>
+    error instanceof PermissionError ? error.message : "Something went wrong.",
+});
+stubModule("@/server/permissions/workspace-access-suspended-error", {
+  createWorkspaceAccessSuspendedError: async () => new PermissionError(SUSPENDED, "access_suspended"),
+});
 // Plan limits and usage counters are not under test.
 stubModule("@/server/permissions/entitlements", {
   ...(load("@/server/permissions/entitlements") as object),
@@ -142,7 +157,7 @@ const version = { ...base, estimateId: ESTIMATE, versionId: VERSION };
 const installment = { ...base, estimateId: ESTIMATE, installmentId: "installment" };
 const expectedUpdatedAt = "2026-01-01T00:00:00.000Z";
 const row = { name: "Item", quantity: 1, unitPrice: 1, vatRate: 0.23 };
-const emptyPatch = { updates: [], deletions: [], additions: [], newSections: [] };
+const message = { ...version, messageId: "message" };
 
 type Case = [minimumRole: "VIEWER" | "MEMBER" | "OWNER", input: Row];
 
@@ -181,8 +196,9 @@ const estimateCases: Record<string, Case> = {
   deleteLineItemAction: ["MEMBER", { ...base, itemId: ITEM }],
   deleteSectionAction: ["MEMBER", { ...base, sectionId: SECTION }],
   reorderAction: ["MEMBER", { ...version, items: [] }],
-  proposeEditAction: ["MEMBER", { ...version, message: "Cheaper tiles" }],
-  approveEditAction: ["MEMBER", { ...version, patch: emptyPatch }],
+  applyAssistantProposalAction: ["MEMBER", { ...message, operationIndexes: [0] }],
+  rejectAssistantProposalAction: ["MEMBER", message],
+  rateAssistantMessageAction: ["MEMBER", { ...message, feedback: 1 }],
   undoChangeAction: ["MEMBER", version],
   retryEstimateGenerationAction: ["MEMBER", version],
   getVersionUpdatedAtAction: ["VIEWER", version],
@@ -215,8 +231,11 @@ const configurationCases: Record<string, Case> = {
   importTemplateFromEstimateAction: ["OWNER", { ...base, estimateId: ESTIMATE, name: "Template" }],
 };
 
-const RANK = { outsider: 0, viewer: 1, member: 2, owner: 3 };
+const RANK = { outsider: 0, suspended: 0, viewer: 1, member: 2, owner: 3 };
 const REQUIRED_RANK = { VIEWER: 1, MEMBER: 2, OWNER: 3 };
+const REFUSAL: Record<string, string> = { outsider: NOT_A_MEMBER, suspended: SUSPENDED };
+/** Assistant actions answer with a code and its own text instead of the reason above. */
+const ASSISTANT_REFUSAL = { success: false, code: "forbidden", error: "ai.errors.forbidden" };
 
 async function checkRoles(actions: Record<string, Action>, cases: Record<string, Case>) {
   for (const [name, [minimumRole, input]] of Object.entries(cases)) {
@@ -227,12 +246,15 @@ async function checkRoles(actions: Record<string, Action>, cases: Record<string,
       const label = `${name} as ${userId}`;
 
       if (rank < REQUIRED_RANK[minimumRole]) {
-        const expected = userId === "outsider" ? NOT_A_MEMBER : ROLE_TOO_LOW;
-        assert.deepEqual(result, { success: false, error: expected }, `${label} is refused`);
+        const expected = name.includes("Assistant")
+          ? ASSISTANT_REFUSAL
+          : { success: false, error: REFUSAL[userId] ?? ROLE_TOO_LOW };
+        assert.deepEqual(result, expected, `${label} is refused`);
         assert.deepEqual(dbCalls, [], `${label} reaches no data`);
       } else {
         assert.notEqual(result.error, NOT_A_MEMBER, `${label} is allowed`);
         assert.notEqual(result.error, ROLE_TOO_LOW, `${label} is allowed`);
+        assert.notEqual(result.error, SUSPENDED, `${label} is allowed`);
         assert.ok(dbCalls.length > 0, `${label} gets to the data (${result.error})`);
       }
     }
@@ -286,7 +308,9 @@ async function checkClientApi() {
 
       if (rank < REQUIRED_RANK.MEMBER) {
         const expected =
-          userId === "outsider" ? "NOT_FOUND: Workspace not found." : `FORBIDDEN: ${ROLE_TOO_LOW}`;
+          userId === "outsider"
+            ? "NOT_FOUND: Workspace not found."
+            : `FORBIDDEN: ${REFUSAL[userId] ?? ROLE_TOO_LOW}`;
         assert.deepEqual(result, { success: false, error: expected }, `${label} is refused`);
         assert.deepEqual(dataCalls, [], `${label} reaches no data`);
       } else {
@@ -413,34 +437,35 @@ async function checkReorder() {
   assert.equal(unsaved.item(ITEM).sortOrder, 1);
 }
 
-async function checkPatch() {
-  const approve = (patch: Row, data: Record<string, Handler>) =>
-    callAs(
-      "member",
-      estimateActions.approveEditAction,
-      { ...version, patch: { ...emptyPatch, ...patch } },
-      data,
-    );
+/** A proposal is stored on the server; the client only names it, so the name must be scoped. */
+async function checkForeignProposal() {
+  const foreign: Row = {
+    id: "foreign-message",
+    versionId: "ckversion000000000000000b",
+    workspaceId: OTHER_WORKSPACE,
+    role: "ASSISTANT",
+    proposalStatus: "PENDING",
+    feedback: null,
+  };
+  const data: Record<string, Handler> = {
+    ...createEstimateData().data,
+    "estimateAiMessage.findFirst": ({ where }) => (matches(foreign, where) ? foreign : null),
+    "estimateAiMessage.updateMany": ({ where, data: change }) => {
+      if (!matches(foreign, where)) return { count: 0 };
+      Object.assign(foreign, change);
+      return { count: 1 };
+    },
+  };
+  const before = { ...foreign };
+  const input = { ...version, messageId: foreign.id, operationIndexes: [0], feedback: 1 };
 
-  const own = createEstimateData();
-  const applied = await approve({ updates: [{ itemId: ITEM, unitPrice: 99 }] }, own.data);
-  assert.equal(applied.result.success, true, `a member can approve a patch (${applied.result.error})`);
-  assert.equal(own.item(ITEM).unitPrice, 99, "a patch updates items of this version");
-
-  const foreignUpdate = createEstimateData();
-  const update = await approve(
-    { updates: [{ itemId: FOREIGN_ITEM, unitPrice: 99 }] },
-    foreignUpdate.data,
-  );
-  assert.equal(update.result.success, false);
-  assert.ok(update.calls.includes("estimateLineItem.update"), "the patch was applied");
-  assert.equal(foreignUpdate.item(FOREIGN_ITEM).unitPrice, 10, "a foreign item keeps its price");
-
-  const foreignDelete = createEstimateData();
-  const deletion = await approve({ deletions: [ITEM, FOREIGN_ITEM] }, foreignDelete.data);
-  assert.ok(deletion.calls.includes("estimateLineItem.updateMany"), "the patch was applied");
-  assert.ok(foreignDelete.item(ITEM).deletedAt, "a patch deletes items of this version");
-  assert.equal(foreignDelete.item(FOREIGN_ITEM).deletedAt, null, "a foreign item stays");
+  const applied = await callAs("member", estimateActions.applyAssistantProposalAction, input, data);
+  assert.deepEqual(applied.result, ASSISTANT_REFUSAL, "a foreign proposal cannot be applied");
+  const rejected = await callAs("member", estimateActions.rejectAssistantProposalAction, input, data);
+  assert.deepEqual(rejected.result, ASSISTANT_REFUSAL, "a foreign proposal cannot be rejected");
+  const rated = await callAs("member", estimateActions.rateAssistantMessageAction, input, data);
+  assert.ok(rated.calls.includes("estimateAiMessage.updateMany"));
+  assert.deepEqual(foreign, before, "a foreign message stays as it was");
 }
 
 async function main() {
@@ -453,9 +478,9 @@ async function main() {
   await checkRoles(paymentActions, paymentCases);
   await checkRoles(comparisonActions, comparisonCases);
   await checkRoles(configurationActions, configurationCases);
-  await checkClientApi();
   await checkReorder();
-  await checkPatch();
+  await checkForeignProposal();
+  await checkClientApi();
 
   console.log("estimate-actions-authorization.test.ts: all assertions passed");
 }

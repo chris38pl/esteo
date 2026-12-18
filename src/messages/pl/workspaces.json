@@ -772,7 +772,33 @@
     "declining": "Odrzucanie…",
     "errorGeneric": "Coś poszło nie tak. Spróbuj ponownie."
   },
+  "suspendedAccess": {
+    "eyebrow": "Dostęp zawieszony",
+    "title": "Nie masz teraz dostępu do przestrzeni {workspaceName}",
+    "reasons": {
+      "SEAT_OVERAGE": "Plan tej przestrzeni ma mniej miejsc niż członków zespołu, więc część kont, w tym Twoje, została zawieszona. Najpierw zawieszamy osoby dodane najpóźniej.",
+      "UNPAID": "Subskrypcja tej przestrzeni nie została opłacona, więc dostęp członków zespołu jest wstrzymany.",
+      "ADMIN": "Twój dostęp do tej przestrzeni został zawieszony przez administratora Esteo.",
+      "unknown": "Twój dostęp do tej przestrzeni został zawieszony."
+    },
+    "ownerFix": {
+      "SEAT_OVERAGE": "Właściciel może przywrócić Ci dostęp: zwolnić miejsce w zespole albo przejść na plan z większą liczbą miejsc.",
+      "UNPAID": "Właściciel może przywrócić Ci dostęp, opłacając subskrypcję przestrzeni.",
+      "unknown": "Tylko właściciel przestrzeni może przywrócić Ci dostęp."
+    },
+    "contactTitle": "Skontaktuj się z właścicielem przestrzeni",
+    "ownerFallback": "Właściciel przestrzeni {workspaceName}",
+    "emailOwner": "Napisz do właściciela",
+    "dataSafe": "Twoje konto i dane w przestrzeni zostają bez zmian. Nic nie zostało usunięte.",
+    "restoreHint": "Gdy dostęp wróci, dostaniesz powiadomienie, a przestrzeń znów pojawi się na Twojej liście.",
+    "actions": {
+      "goToWorkspaces": "Przejdź do swoich przestrzeni",
+      "viewInvitations": "Zobacz zaproszenia",
+      "createWorkspace": "Utwórz własną przestrzeń"
+    }
+  },
   "errors": {
-    "generic": "Coś poszło nie tak. Spróbuj ponownie."
+    "generic": "Coś poszło nie tak. Spróbuj ponownie.",
+    "accessSuspended": "Twój dostęp do tej przestrzeni jest zawieszony. Skontaktuj się z jej właścicielem."
   }
 }

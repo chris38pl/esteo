@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Copy, FolderInput, GripVertical, MoreHorizontal, Trash2 } from "lucide-react";
+import { Copy, FolderInput, GripVertical, MoreHorizontal, Sparkles, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ import {
   EstimateHighlightedTextarea,
 } from "./estimate-highlighted-input";
 import { cn } from "@/lib/utils";
+import { assistantRowClassName, useAssistantRowState } from "./estimate-ai-row-state-context";
 import { calculateLineItem } from "@/features/estimates/lib/calculate-estimate";
 import { roundEstimateDecimal } from "@/features/estimates/lib/estimate-decimals";
 import {
@@ -93,6 +94,7 @@ export function EstimateLineItemRow({
 }: EstimateLineItemRowProps) {
   const t = useTranslations("estimates");
   const [local, setLocal] = useState<LineItemData>(item);
+  const { preview: aiPreview, highlighted: aiHighlighted, askAboutItem } = useAssistantRowState(item.id);
 
   useEffect(() => {
     setLocal(item);
@@ -130,7 +132,14 @@ export function EstimateLineItemRow({
         estimateLineItemRowClassName,
         isDragging && "opacity-50",
         isDragOver && "bg-muted/40 dark:bg-muted/20",
+        assistantRowClassName(aiPreview, aiHighlighted),
       )}
+      data-ai-preview={aiPreview?.kind}
+      title={
+        aiPreview
+          ? t(`ai.rowPreview.${aiPreview.kind}`)
+          : undefined
+      }
       onDragOver={(event) => {
         event.preventDefault();
         onDragOverRow();
@@ -301,7 +310,13 @@ export function EstimateLineItemRow({
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
               ) : null}
-              {onDuplicate || (onMoveToSection && moveTargets.length > 0) ? (
+              {askAboutItem ? (
+                <DropdownMenuItem onClick={() => askAboutItem(local.name)} className="gap-2">
+                  <Sparkles className="size-4" />
+                  {t("ai.askAboutItem")}
+                </DropdownMenuItem>
+              ) : null}
+              {onDuplicate || askAboutItem || (onMoveToSection && moveTargets.length > 0) ? (
                 <DropdownMenuSeparator />
               ) : null}
               <DropdownMenuItem

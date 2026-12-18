@@ -90,9 +90,11 @@ import {
   unitPriceFromBase,
 } from "@/features/estimates/lib/margin-pricing";
 import type {
-  AiMessageClient,
-} from "@/features/estimates/lib/serialize-ai-messages";
-import type { ProposeEditResult } from "@/features/estimates/lib/estimate-agent-types";
+  AssistantMessageClient,
+  AssistantUsageClient,
+} from "@/features/estimates/lib/assistant/assistant-types";
+import { useEstimateAssistant } from "@/features/estimates/hooks/use-estimate-assistant";
+import { AssistantRowStateProvider } from "./estimate-ai-row-state-context";
 import { isEstimateVersionContentEditable, hasActiveSendJob, isEstimateVersionArchived } from "@/features/estimates/lib/version-mutability";
 import type { WorkspaceIndustry } from "@prisma/client";
 import { useEstimateSendPolling } from "@/features/estimates/hooks/use-estimate-send-polling";
@@ -103,7 +105,10 @@ import {
   shouldApplyVersionTreeFromServer,
   versionTreeStructureKey,
 } from "@/features/estimates/lib/version-tree-sync";
-import { EstimateReadOnlyVersionBanner } from "./estimate-read-only-version-banner";
+import {
+  EstimateReadOnlyVersionBanner,
+  EstimateViewOnlyBanner,
+} from "./estimate-read-only-version-banner";
 import { cn } from "@/lib/utils";
 import { devTime, devTimeEnd, devPerfLog } from "@/features/estimates/lib/dev-perf";
 import "@/features/estimates/styles/estimate-editor-layout.css";
@@ -119,8 +124,8 @@ interface EstimateEditorProps {
     templateName: string | null;
   } | null;
   investmentPropertyType?: string | null;
-  initialAiMessages?: AiMessageClient[];
-  initialPendingEdit?: ProposeEditResult | null;
+  initialAiMessages?: AssistantMessageClient[];
+  initialAiUsage?: AssistantUsageClient;
   isPinned?: boolean;
   userEmailsById?: Record<string, string>;
   initialNotes?: EstimateNoteClient[];
@@ -140,6 +145,16 @@ interface EstimateEditorProps {
   availableUndoSteps?: number;
   versionWorkflow: EstimateVersionWorkflowClient;
   workspaceIndustry: WorkspaceIndustry;
+  /**
+   * False for workspace VIEWERs. The server refuses their writes, so the editor shows the
+   * estimate read-only and hides every action that changes it.
+   */
+  canEdit: boolean;
+  /**
+   * True when a ready PDF of the active version is current (same locale, template and
+   * content). VIEWERs can open only such a PDF: making a new one needs MEMBER.
+   */
+  hasCurrentPdf: boolean;
 }
 
 export function EstimateEditor({
@@ -152,7 +167,7 @@ export function EstimateEditor({
   configurationSource = null,
   investmentPropertyType = null,
   initialAiMessages = [],
-  initialPendingEdit = null,
+  initialAiUsage = { remaining: null, max: null },
   isPinned = false,
   userEmailsById = {},
   initialNotes = [],
@@ -177,6 +192,8 @@ export function EstimateEditor({
   availableUndoSteps = 0,
   versionWorkflow,
   workspaceIndustry,
+  canEdit,
+  hasCurrentPdf,
 }: EstimateEditorProps) {
   const t = useTranslations("estimates");
   const router = useRouter();
@@ -227,10 +244,10 @@ export function EstimateEditor({
     const mq = window.matchMedia(
       mediaQueryMin(ESTIMATE_LAYOUT_CONFIG.breakpoints.aiAutoOpen),
     );
-    if (mq.matches) {
+    if (mq.matches && canEdit) {
       setShowAiPanel(true);
     }
-  }, []);
+  }, [canEdit]);
   const [activeTab, setActiveTab] = useState<EstimateEditorTabId>("items");
 
   useEffect(() => {
@@ -324,7 +341,9 @@ export function EstimateEditor({
     status: versionStatus,
     archivedAt: versionWorkflow.archivedAt,
   });
-  const isVersionReadOnly = !isContentEditable || showSendInProgress;
+  const isVersionReadOnly = !canEdit || !isContentEditable || showSendInProgress;
+  // VIEWERs may open a current PDF, but cannot generate a new one.
+  const canOpenPdf = canEdit || hasCurrentPdf;
 
   const handleSendStarted = useCallback(
     (payload: { sendId: string; runId: string }) => {
@@ -450,7 +469,7 @@ export function EstimateEditor({
     locale,
     serverLatestPdfId: latestPdfForVersion?.id ?? null,
     serverLatestPdfGeneratedAt: latestPdfForVersion?.generatedAt ?? null,
-    onBeforeExport: onBeforePdfExport,
+    onBeforeExport: canEdit ? onBeforePdfExport : undefined,
   });
 
   const { previewPdf, isPreviewLoading, previewState, closePreview } =
@@ -462,7 +481,7 @@ export function EstimateEditor({
       locale,
       serverLatestPdfId: latestPdfForVersion?.id ?? null,
       serverLatestPdfGeneratedAt: latestPdfForVersion?.generatedAt ?? null,
-      onBeforeExport: onBeforePdfExport,
+      onBeforeExport: canEdit ? onBeforePdfExport : undefined,
     });
 
   const isMobile = useEstimateMobileLayout();
@@ -546,6 +565,33 @@ export function EstimateEditor({
     [applyVersionTree, router],
   );
 
+  const openAiPanel = useCallback(() => setShowAiPanel(true), []);
+
+  const assistant = useEstimateAssistant({
+    versionId: activeVersionId,
+    workspaceId: estimate.workspaceId,
+    workspaceSlug,
+    estimateId: estimate.id,
+    locale,
+    initialMessages: initialAiMessages,
+    initialUsage: initialAiUsage,
+    maxUndoSteps,
+    availableUndoSteps,
+    readOnly: isVersionReadOnly,
+    viewOnly: !canEdit,
+    ensureSaved: ensureSavedBeforePdfExport,
+    onVersionMutated: handleAiMutation,
+    onOpenPanel: openAiPanel,
+  });
+
+  const askAiAboutItem = useCallback(
+    (itemName: string) => {
+      assistant.compose(t("ai.askAboutItemPrompt", { name: itemName }));
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [assistant.compose, t],
+  );
+
   const triggerSave = useCallback(() => {
     if (!activeVersionId) return;
     save(buildAutosavePayload());
@@ -592,7 +638,6 @@ export function EstimateEditor({
     ...editingContext,
     advancedMode,
     marginPercent,
-    buildAutosavePayload,
     versionUpdatedAt,
     setVersionUpdatedAt,
     isDirtyRef,
@@ -710,6 +755,12 @@ export function EstimateEditor({
     : null;
 
   return (
+    <AssistantRowStateProvider
+      pending={assistant.pending}
+      selectedIndexes={assistant.selectedIndexes}
+      highlighted={assistant.highlightedItemIds}
+      askAboutItem={!isVersionReadOnly && activeVersionId ? askAiAboutItem : null}
+    >
     <div
       className={cn(
         "estimate-editor mx-auto min-w-0 w-full space-y-6 pb-8",
@@ -717,12 +768,13 @@ export function EstimateEditor({
       )}
     >
       <EstimateEditorLayoutStyles />
-      {isArchived ? (
+      {!canEdit ? <EstimateViewOnlyBanner /> : null}
+      {canEdit && isArchived ? (
         <div className="rounded-xl border border-border/70 bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
           {t("editor.archivedBanner")}
         </div>
       ) : null}
-      {!isArchived && !isContentEditable ? (
+      {canEdit && !isArchived && !isContentEditable ? (
         <EstimateReadOnlyVersionBanner workflow={versionWorkflow} />
       ) : null}
       {showSendInProgress ? (
@@ -761,10 +813,11 @@ export function EstimateEditor({
         rulesApplied={rulesApplied}
         isPinned={isPinned}
         canManualRetryAiDraft={canManualRetryAiDraft}
+        canEdit={canEdit}
         onBeforePdfExport={onBeforePdfExport}
-        onPreviewPdf={previewPdf}
+        onPreviewPdf={canOpenPdf ? previewPdf : undefined}
         isPreviewLoading={isPreviewLoading}
-        onDownloadPdf={handleDownloadPdf}
+        onDownloadPdf={canOpenPdf ? handleDownloadPdf : undefined}
         isPdfDownloading={isPdfDownloading}
       />
 
@@ -776,7 +829,7 @@ export function EstimateEditor({
           }
         }}
         onSend={
-          versionStatus === "DRAFT" && !isArchived && !isSending
+          canEdit && versionStatus === "DRAFT" && !isArchived && !isSending
             ? () => {
                 closePreview();
                 openEstimateSendDialogDeferred(openSendDialog, "send");
@@ -863,6 +916,7 @@ export function EstimateEditor({
           locale={locale}
           initialStatus={requestStatus}
           initialCanManualRetry={canManualRetryAiDraft}
+          canRetry={canEdit}
         />
       ) : (
         <div
@@ -919,6 +973,7 @@ export function EstimateEditor({
                   installments={paymentInstallments}
                   onInstallmentsChange={setPaymentInstallments}
                   onActivityLogged={markActivityStale}
+                  readOnly={!canEdit}
                 />
               ) : activeTab === "attachments" ? (
                 <EstimateAttachmentsPanel
@@ -953,10 +1008,11 @@ export function EstimateEditor({
                   workspaceIndustry={workspaceIndustry}
                   onOpenTab={openTab}
                   onExportPdf={handleDownloadPdf}
+                  canEdit={canEdit}
                 />
               ) : activeTab === "items" ? (
                 <div className="min-w-0">
-                  {canManualRetryAiDraft && !isGenerating ? (
+                  {canEdit && canManualRetryAiDraft && !isGenerating ? (
                     <EstimateAiDraftRecoveryBanner
                       estimateId={estimate.id}
                       workspaceId={estimate.workspaceId}
@@ -1032,19 +1088,7 @@ export function EstimateEditor({
                 } as React.CSSProperties
               }
             >
-              <EstimateAiPanel
-                versionId={activeVersionId ?? ""}
-                workspaceId={estimate.workspaceId}
-                workspaceSlug={workspaceSlug}
-                estimateId={estimate.id}
-                locale={locale}
-                maxUndoSteps={maxUndoSteps}
-                availableUndoSteps={availableUndoSteps}
-                readOnly={isVersionReadOnly}
-                onApproved={handleAiMutation}
-                initialMessages={initialAiMessages}
-                initialPendingEdit={initialPendingEdit}
-              />
+              <EstimateAiPanel assistant={assistant} />
             </div>
           ) : null}
         </div>
@@ -1058,6 +1102,7 @@ export function EstimateEditor({
           locale={locale}
           versionStatus={versionStatus}
           isSending={isSending}
+          canSend={canEdit}
           sendSheetOpen={sendDialogOpen}
           onSendClick={() => openEstimateSendDialogDeferred(openSendDialog, "send")}
           onAiToggle={
@@ -1080,7 +1125,7 @@ export function EstimateEditor({
         />
       ) : null}
 
-      {!isGenerating ? (
+      {!isGenerating && canEdit ? (
         <EstimateSendDialog
           open={sendDialogOpen}
           onOpenChange={setSendDialogOpen}
@@ -1101,19 +1146,10 @@ export function EstimateEditor({
           onOpenChange={setShowAiPanel}
           hideTrigger={mobilePositionSheetOpen}
           suppressed={isPdfPreviewOpen}
-          versionId={activeVersionId}
-          workspaceId={estimate.workspaceId}
-          workspaceSlug={workspaceSlug}
-          estimateId={estimate.id}
-          locale={locale}
-          maxUndoSteps={maxUndoSteps}
-          availableUndoSteps={availableUndoSteps}
-          readOnly={isVersionReadOnly}
-          onApproved={handleAiMutation}
-          initialMessages={initialAiMessages}
-          initialPendingEdit={initialPendingEdit}
+          assistant={assistant}
         />
       ) : null}
     </div>
+    </AssistantRowStateProvider>
   );
 }
