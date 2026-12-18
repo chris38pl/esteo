@@ -1,4 +1,5 @@
 import type { ResolvedIndustryAiProfile } from "@/ai/config/industry-ai-profiles";
+import { DEFAULT_VAT_RATE } from "@/features/estimates/lib/dominant-vat-rate";
 
 function bulletList(items: string[]): string {
   return items.map((item) => `- ${item}`).join("\n");
@@ -13,6 +14,20 @@ export function formatEstimationPrinciplesBlock(principles: string[]): string {
     return "";
   }
   return `## Estimation Principles\n${bulletList(principles)}`;
+}
+
+/** The industry profiles name the standard rate; a company with another default rate gets its own. */
+export function applyDefaultVatRate(principles: string[], defaultVatRate: number): string[] {
+  return principles.map((principle) =>
+    principle.replaceAll(`vatRate ${DEFAULT_VAT_RATE}`, `vatRate ${defaultVatRate}`),
+  );
+}
+
+export function formatDefaultVatRateBlock(defaultVatRate: number, locale: "pl" | "en"): string {
+  const percent = Math.round(defaultVatRate * 10000) / 100;
+  return locale === "en"
+    ? `## Default VAT Rate\nThis company's default rate is ${percent}%: set vatRate ${defaultVatRate} on every line item. Use another rate only where the template, the Workspace Rules or the Project Brief give one.`
+    : `## Domyślna stawka VAT\nDomyślna stawka tej firmy to ${percent}%: ustaw vatRate ${defaultVatRate} w każdej pozycji. Inną stawkę stosuj tylko tam, gdzie podaje ją szablon, Workspace Rules albo Project Brief.`;
 }
 
 export function formatScopeChecklistBlock(items: string[]): string {

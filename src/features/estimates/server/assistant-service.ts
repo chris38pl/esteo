@@ -250,7 +250,10 @@ export async function runAssistantTurn(input: {
     throw new AssistantServiceError("forbidden", "Workspace not found.");
   }
 
-  const snapshot = versionTreeToAssistantSnapshot(version);
+  const snapshot: AssistantSnapshot = {
+    ...versionTreeToAssistantSnapshot(version),
+    defaultVatRate: context.defaultVatRate,
+  };
   const currency = estimate.currency || "PLN";
 
   let run;

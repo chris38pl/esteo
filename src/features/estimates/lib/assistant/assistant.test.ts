@@ -20,7 +20,7 @@ import { parseStoredProposal } from "./serialize-assistant-messages";
 import { computeProposalImpact, computeSelectionTotals, snapshotTotals } from "./simulate";
 import { findStaleOperations } from "./staleness";
 import { validateAssistantProposal } from "./validate-proposal";
-import { normalizeVatRate } from "./vat";
+import { dominantEstimateVatRate, normalizeVatRate } from "./vat";
 
 let failures = 0;
 let passed = 0;
@@ -109,6 +109,14 @@ for (const [message, expected] of targetCases) {
 // ---------------------------------------------------------------------------
 // VAT normalisation
 // ---------------------------------------------------------------------------
+
+test("an estimate without items follows the company's default VAT rate", () => {
+  const empty = { marginPercent: 0, sections: [] };
+  assert.equal(dominantEstimateVatRate(empty), 0.23);
+  assert.equal(dominantEstimateVatRate({ ...empty, defaultVatRate: null }), 0.23);
+  assert.equal(dominantEstimateVatRate({ ...empty, defaultVatRate: 0.08 }), 0.08);
+  assert.equal(dominantEstimateVatRate({ ...empty, defaultVatRate: 0 }), 0);
+});
 
 test("normalizeVatRate accepts fractions and percents", () => {
   assert.equal(normalizeVatRate(0.23), 0.23);

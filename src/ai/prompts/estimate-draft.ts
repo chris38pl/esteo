@@ -1,5 +1,7 @@
 import { resolveIndustryAiProfileForPrompt } from "@/ai/config/industry-ai-profiles";
 import {
+  applyDefaultVatRate,
+  formatDefaultVatRateBlock,
   formatDynamicEstimateStructureBlock,
   formatDynamicSectionNamingRulesBlock,
   formatEstimateCompletenessBlock,
@@ -13,6 +15,7 @@ import {
   formatServiceEstimateCompletenessBlock,
   formatServiceOutputRulesBlock,
 } from "@/ai/lib/format-industry-profile-blocks";
+import { DEFAULT_VAT_RATE } from "@/features/estimates/lib/dominant-vat-rate";
 import { SERVICE_ESTIMATION_PRINCIPLES } from "@/features/estimate-requests/config/industry-experience-config";
 import type { EstimateGenerationContext } from "@/features/workspaces/lib/load-estimate-generation-context";
 import {
@@ -28,7 +31,7 @@ import type { Locale } from "@/lib/locale";
 import { isLocale } from "@/lib/locale";
 
 /** Bump when prompt blocks, role, or output rules change (eval harness tracks this). */
-export const ESTIMATE_PROMPT_VERSION = "3.0.0";
+export const ESTIMATE_PROMPT_VERSION = "3.1.0";
 
 export interface EstimateDraftPromptInput {
   projectBrief: string;
@@ -48,6 +51,10 @@ export function buildEstimateDraftPrompt(input: EstimateDraftPromptInput): strin
 
   const isDynamicStructure = input.context.sectionStructureMode === "ai_dynamic";
 
+  const defaultVatRate = input.context.defaultVatRate ?? DEFAULT_VAT_RATE;
+  const defaultVatRateBlock =
+    defaultVatRate === DEFAULT_VAT_RATE ? null : formatDefaultVatRateBlock(defaultVatRate, lang);
+
   if (isServiceWorkspace(input.context.industry)) {
     const servicePrinciples = SERVICE_ESTIMATION_PRINCIPLES[locale];
     const blocks = [
@@ -65,6 +72,7 @@ export function buildEstimateDraftPrompt(input: EstimateDraftPromptInput): strin
       `## Project Brief\n${input.projectBrief.trim()}`,
       formatEstimationPrinciplesBlock(servicePrinciples),
       formatServiceEstimateCompletenessBlock(lang),
+      defaultVatRateBlock,
       formatServiceOutputRulesBlock(lang, { dynamicStructure: isDynamicStructure }),
     ];
 
@@ -79,7 +87,9 @@ export function buildEstimateDraftPrompt(input: EstimateDraftPromptInput): strin
   const blocks = [
     `## Response locale\nUser interface locale: ${locale === "pl" ? "Polish (pl)" : "English (en)"}. All section titles and line item names must match this locale.`,
     formatIndustryRoleBlock(profile.role),
-    formatEstimationPrinciplesBlock(profile.estimationPrinciples),
+    formatEstimationPrinciplesBlock(
+      applyDefaultVatRate(profile.estimationPrinciples, defaultVatRate),
+    ),
     formatCompanyContextBlock(input.context.companyDescription),
     formatGeneralAiInstructionsBlock(input.context.aiInstructions),
     input.context.templatePromptBlock,
@@ -97,6 +107,7 @@ export function buildEstimateDraftPrompt(input: EstimateDraftPromptInput): strin
     buildWorkspacePromptFromRules(input.context.rules),
     `## Industry Profile Version\n${profile.profileVersion}`,
     formatEstimateCompletenessBlock(lang),
+    defaultVatRateBlock,
     formatOutputRulesBlock(lang),
   ];
 

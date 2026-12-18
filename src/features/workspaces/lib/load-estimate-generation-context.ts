@@ -42,6 +42,8 @@ export type EstimateGenerationContext = {
   locale: Locale;
   companyDescription: string | null;
   aiInstructions: string | null;
+  /** VAT rate from the company settings, as a fraction; null or missing means the standard 23%. */
+  defaultVatRate?: number | null;
   estimateSections: EstimatePromptSection[];
   allowedSections: Array<{ key: string; title: string }>;
   sectionStructureMode: SectionStructureMode;
@@ -136,6 +138,7 @@ export async function loadEstimateGenerationContext(
       locale,
       companyDescription: settings?.companyDescription ?? null,
       aiInstructions: settings?.aiInstructions ?? null,
+      defaultVatRate: settings?.defaultVatRate ?? null,
       estimateSections,
       allowedSections: estimateSections.map((s) => ({ key: s.key, title: s.title })),
       sectionStructureMode,
@@ -239,6 +242,7 @@ export async function loadEstimateGenerationContext(
     locale,
     companyDescription: settings?.companyDescription ?? null,
     aiInstructions: settings?.aiInstructions ?? null,
+    defaultVatRate: settings?.defaultVatRate ?? null,
     estimateSections,
     allowedSections: estimateSections.map((s) => ({ key: s.key, title: s.title })),
     sectionStructureMode: resolvedStructureMode,

@@ -63,6 +63,8 @@ export type AssistantSnapshot = {
   marginPercent: number;
   /** Missing in proposals stored before discounts existed. */
   discount?: EstimateDiscount | null;
+  /** The company's default VAT rate, for an estimate that has no items to follow yet. */
+  defaultVatRate?: number | null;
   sections: Array<{
     id: string;
     title: string;

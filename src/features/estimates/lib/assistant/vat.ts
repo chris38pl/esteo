@@ -26,6 +26,7 @@ function mode(values: number[]): number | null {
 export function dominantEstimateVatRate(snapshot: AssistantSnapshot): number {
   return (
     mode(snapshot.sections.flatMap((section) => section.items.map((item) => item.vatRate))) ??
+    snapshot.defaultVatRate ??
     FALLBACK_VAT_RATE
   );
 }

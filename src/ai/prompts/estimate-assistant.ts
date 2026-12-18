@@ -12,6 +12,7 @@ import type {
   AssistantTarget,
 } from "@/features/estimates/lib/assistant/assistant-types";
 import { snapshotTotals } from "@/features/estimates/lib/assistant/simulate";
+import { dominantEstimateVatRate } from "@/features/estimates/lib/assistant/vat";
 import type { EstimateGenerationContext } from "@/features/workspaces/lib/load-estimate-generation-context";
 import { isServiceWorkspace } from "@/features/workspaces/lib/industries";
 import {
@@ -82,7 +83,7 @@ unitPrice is the net customer price per unit. Item net = quantity × unitPrice. 
 # Rules
 1. Change only what the request needs. Do not touch other items unless the request is about the whole estimate (budget, completeness, realism).
 2. Use ids exactly as listed. Never invent ids. To change an item, update it; do not delete and re-add it.
-3. New items: put them in the matching existing section; use the VAT rate of that section (shown per item); take prices from the workspace template when an item matches; otherwise use realistic local market prices in line with the estimate's existing price level.
+3. New items: put them in the matching existing section; use the VAT rate of that section (shown per item), or the rate other items use, or the default VAT rate when there are no items yet; take prices from the workspace template when an item matches; otherwise use realistic local market prices in line with the estimate's existing price level.
 4. Budget requests (a target total, or "cheaper/more expensive by X%"): put the resulting absolute total in \`target\` (gross unless the user says net; for a percent, compute it from the current total). Choose which prices to change and propose new prices that roughly reach it; the app then fine-tunes those prices so the total lands exactly on the target, so pick items where a price change is defensible. Prefer changing the biggest cost drivers or scope the user implies; avoid changing many small prices; never raise one unit price by more than 40%. Remove work only when a lower budget cannot be reached otherwise, and say so in the reason.
 5. Margin or markup requests ("marża", "narzut", "margin", "markup") use set_margin, not item prices. They are not budget targets: set \`target\` to null.
 6. "Complete the scope" requests: add the missing work the trade normally includes, each as a separate item with a realistic quantity derived from the estimate. Derive quantities with trade logic (a ceiling is about the floor area, not the wall area) and list them in \`assumptions\`.
@@ -190,6 +191,9 @@ export function formatEstimateState(snapshot: AssistantSnapshot, currency: strin
 
   if (snapshot.sections.length === 0) {
     lines.push("(the estimate is empty)");
+  }
+  if (drivers.length === 0) {
+    lines.push(`Default VAT rate for new items: ${formatPercent(dominantEstimateVatRate(snapshot))}`);
   }
 
   const top = drivers.sort((a, b) => b.gross - a.gross).slice(0, 6);
