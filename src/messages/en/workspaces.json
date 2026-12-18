@@ -763,7 +763,33 @@
     "declining": "Declining…",
     "errorGeneric": "Something went wrong. Please try again."
   },
+  "suspendedAccess": {
+    "eyebrow": "Access suspended",
+    "title": "You can't open {workspaceName} right now",
+    "reasons": {
+      "SEAT_OVERAGE": "This workspace's plan has fewer seats than team members, so some accounts, including yours, were suspended. The most recently added people are suspended first.",
+      "UNPAID": "This workspace's subscription hasn't been paid, so team members' access is on hold.",
+      "ADMIN": "An Esteo administrator suspended your access to this workspace.",
+      "unknown": "Your access to this workspace was suspended."
+    },
+    "ownerFix": {
+      "SEAT_OVERAGE": "The owner can restore your access by freeing a seat or moving to a plan with more seats.",
+      "UNPAID": "The owner can restore your access by paying the workspace subscription.",
+      "unknown": "Only the workspace owner can restore your access."
+    },
+    "contactTitle": "Contact the workspace owner",
+    "ownerFallback": "The owner of {workspaceName}",
+    "emailOwner": "Email the owner",
+    "dataSafe": "Your account and the workspace data stay as they are. Nothing was deleted.",
+    "restoreHint": "When your access is back, you'll get a notification and the workspace will show up in your list again.",
+    "actions": {
+      "goToWorkspaces": "Go to your workspaces",
+      "viewInvitations": "View invitations",
+      "createWorkspace": "Create your own workspace"
+    }
+  },
   "errors": {
-    "generic": "Something went wrong. Please try again."
+    "generic": "Something went wrong. Please try again.",
+    "accessSuspended": "Your access to this workspace is suspended. Contact the workspace owner."
   }
 }

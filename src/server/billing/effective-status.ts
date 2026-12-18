@@ -76,47 +76,53 @@ export function deriveWorkspaceEffectiveStatus(
 
 /**
  * Loads a workspace's billing/lifecycle inputs and returns the derived effective status.
- * Request-scope memoized so the many guards/UI surfaces in one render share a single read.
+ * Not memoized: use it right after a billing write (webhooks, seat reconciliation).
  */
-export const getWorkspaceEffectiveStatus = cache(
-  async (workspaceId: string): Promise<WorkspaceEffectiveStatus | null> => {
-    const workspace = await prisma.workspace.findUnique({
-      where: { id: workspaceId },
-      select: {
-        deletedAt: true,
-        archivedAt: true,
-        platformSuspendedAt: true,
-        provisioningStatus: true,
-        billingAccount: {
-          select: {
-            subscription: {
-              select: {
-                status: true,
-                cancelAtPeriodEnd: true,
-                currentPeriodEnd: true,
-                graceEndsAt: true,
-              },
+export async function loadWorkspaceEffectiveStatus(
+  workspaceId: string,
+): Promise<WorkspaceEffectiveStatus | null> {
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: workspaceId },
+    select: {
+      deletedAt: true,
+      archivedAt: true,
+      platformSuspendedAt: true,
+      provisioningStatus: true,
+      billingAccount: {
+        select: {
+          subscription: {
+            select: {
+              status: true,
+              cancelAtPeriodEnd: true,
+              currentPeriodEnd: true,
+              graceEndsAt: true,
             },
           },
         },
       },
-    });
+    },
+  });
 
-    if (!workspace) {
-      return null;
-    }
+  if (!workspace) {
+    return null;
+  }
 
-    const sub = workspace.billingAccount?.subscription ?? null;
+  const sub = workspace.billingAccount?.subscription ?? null;
 
-    return deriveWorkspaceEffectiveStatus({
-      deletedAt: workspace.deletedAt,
-      archivedAt: workspace.archivedAt,
-      platformSuspendedAt: workspace.platformSuspendedAt,
-      provisioningStatus: workspace.provisioningStatus,
-      subscriptionStatus: sub?.status ?? null,
-      cancelAtPeriodEnd: sub?.cancelAtPeriodEnd ?? false,
-      currentPeriodEnd: sub?.currentPeriodEnd ?? null,
-      graceEndsAt: sub?.graceEndsAt ?? null,
-    });
-  },
-);
+  return deriveWorkspaceEffectiveStatus({
+    deletedAt: workspace.deletedAt,
+    archivedAt: workspace.archivedAt,
+    platformSuspendedAt: workspace.platformSuspendedAt,
+    provisioningStatus: workspace.provisioningStatus,
+    subscriptionStatus: sub?.status ?? null,
+    cancelAtPeriodEnd: sub?.cancelAtPeriodEnd ?? false,
+    currentPeriodEnd: sub?.currentPeriodEnd ?? null,
+    graceEndsAt: sub?.graceEndsAt ?? null,
+  });
+}
+
+/**
+ * Same as {@link loadWorkspaceEffectiveStatus}, request-scope memoized so the many guards/UI
+ * surfaces in one render share a single read.
+ */
+export const getWorkspaceEffectiveStatus = cache(loadWorkspaceEffectiveStatus);

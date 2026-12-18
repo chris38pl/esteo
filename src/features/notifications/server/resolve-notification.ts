@@ -2,6 +2,7 @@ import "server-only";
 
 import type { NotificationType } from "@prisma/client";
 
+import { memberSuspendedDedupeKeyPrefix } from "@/features/notifications/lib/notification-type-catalog";
 import { resolveNotificationsByDedupeKeys } from "@/features/notifications/server/notification-repository";
 
 export async function resolveBillingNotificationsForWorkspace(workspaceId: string): Promise<number> {
@@ -13,6 +14,18 @@ export async function resolveBillingNotificationsForWorkspace(workspaceId: strin
       `billing:provisioning:${workspaceId}`,
       `limits:estimate_reached:${workspaceId}`,
     ],
+  });
+}
+
+/** Closes a member's open suspension notifications for a workspace once access is back. */
+export async function resolveMemberSuspendedNotifications(
+  workspaceId: string,
+  userId: string,
+): Promise<number> {
+  return resolveNotificationsByDedupeKeys({
+    userIds: [userId],
+    dedupeKeyPrefix: memberSuspendedDedupeKeyPrefix(workspaceId, userId),
+    types: ["member_suspended_seat", "member_suspended_unpaid"],
   });
 }
 

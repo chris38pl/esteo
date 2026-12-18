@@ -102,7 +102,10 @@ import {
   shouldApplyVersionTreeFromServer,
   versionTreeStructureKey,
 } from "@/features/estimates/lib/version-tree-sync";
-import { EstimateReadOnlyVersionBanner } from "./estimate-read-only-version-banner";
+import {
+  EstimateReadOnlyVersionBanner,
+  EstimateViewOnlyBanner,
+} from "./estimate-read-only-version-banner";
 import { cn } from "@/lib/utils";
 import { devTime, devTimeEnd, devPerfLog } from "@/features/estimates/lib/dev-perf";
 import "@/features/estimates/styles/estimate-editor-layout.css";
@@ -139,6 +142,16 @@ interface EstimateEditorProps {
   availableUndoSteps?: number;
   versionWorkflow: EstimateVersionWorkflowClient;
   workspaceIndustry: WorkspaceIndustry;
+  /**
+   * False for workspace VIEWERs. The server refuses their writes, so the editor shows the
+   * estimate read-only and hides every action that changes it.
+   */
+  canEdit: boolean;
+  /**
+   * True when a ready PDF of the active version is current (same locale, template and
+   * content). VIEWERs can open only such a PDF: making a new one needs MEMBER.
+   */
+  hasCurrentPdf: boolean;
 }
 
 function lineItemFromServer(
@@ -217,6 +230,8 @@ export function EstimateEditor({
   availableUndoSteps = 0,
   versionWorkflow,
   workspaceIndustry,
+  canEdit,
+  hasCurrentPdf,
 }: EstimateEditorProps) {
   const t = useTranslations("estimates");
   const router = useRouter();
@@ -265,10 +280,10 @@ export function EstimateEditor({
     const mq = window.matchMedia(
       mediaQueryMin(ESTIMATE_LAYOUT_CONFIG.breakpoints.aiSideLayout),
     );
-    if (mq.matches) {
+    if (mq.matches && canEdit) {
       setShowAiPanel(true);
     }
-  }, []);
+  }, [canEdit]);
   const [activeTab, setActiveTab] = useState<EstimateEditorTabId>("items");
 
   useEffect(() => {
@@ -344,7 +359,9 @@ export function EstimateEditor({
     status: versionStatus,
     archivedAt: versionWorkflow.archivedAt,
   });
-  const isVersionReadOnly = !isContentEditable || showSendInProgress;
+  const isVersionReadOnly = !canEdit || !isContentEditable || showSendInProgress;
+  // VIEWERs may open a current PDF, but cannot generate a new one.
+  const canOpenPdf = canEdit || hasCurrentPdf;
 
   const handleSendStarted = useCallback(
     (payload: { sendId: string; runId: string }) => {
@@ -469,7 +486,7 @@ export function EstimateEditor({
     locale,
     serverLatestPdfId: latestPdfForVersion?.id ?? null,
     serverLatestPdfGeneratedAt: latestPdfForVersion?.generatedAt ?? null,
-    onBeforeExport: onBeforePdfExport,
+    onBeforeExport: canEdit ? onBeforePdfExport : undefined,
   });
 
   const { previewPdf, isPreviewLoading, previewState, closePreview } =
@@ -481,7 +498,7 @@ export function EstimateEditor({
       locale,
       serverLatestPdfId: latestPdfForVersion?.id ?? null,
       serverLatestPdfGeneratedAt: latestPdfForVersion?.generatedAt ?? null,
-      onBeforeExport: onBeforePdfExport,
+      onBeforeExport: canEdit ? onBeforePdfExport : undefined,
     });
 
   const isMobile = useEstimateMobileLayout();
@@ -575,6 +592,7 @@ export function EstimateEditor({
     maxUndoSteps,
     availableUndoSteps,
     readOnly: isVersionReadOnly,
+    viewOnly: !canEdit,
     ensureSaved: ensureSavedBeforePdfExport,
     onVersionMutated: handleAiMutation,
     onOpenPanel: openAiPanel,
@@ -983,12 +1001,13 @@ export function EstimateEditor({
       )}
     >
       <EstimateEditorLayoutStyles />
-      {isArchived ? (
+      {!canEdit ? <EstimateViewOnlyBanner /> : null}
+      {canEdit && isArchived ? (
         <div className="rounded-xl border border-border/70 bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
           {t("editor.archivedBanner")}
         </div>
       ) : null}
-      {!isArchived && !isContentEditable ? (
+      {canEdit && !isArchived && !isContentEditable ? (
         <EstimateReadOnlyVersionBanner workflow={versionWorkflow} />
       ) : null}
       {showSendInProgress ? (
@@ -1027,10 +1046,11 @@ export function EstimateEditor({
         rulesApplied={rulesApplied}
         isPinned={isPinned}
         canManualRetryAiDraft={canManualRetryAiDraft}
+        canEdit={canEdit}
         onBeforePdfExport={onBeforePdfExport}
-        onPreviewPdf={previewPdf}
+        onPreviewPdf={canOpenPdf ? previewPdf : undefined}
         isPreviewLoading={isPreviewLoading}
-        onDownloadPdf={handleDownloadPdf}
+        onDownloadPdf={canOpenPdf ? handleDownloadPdf : undefined}
         isPdfDownloading={isPdfDownloading}
       />
 
@@ -1094,6 +1114,7 @@ export function EstimateEditor({
           locale={locale}
           initialStatus={requestStatus}
           initialCanManualRetry={canManualRetryAiDraft}
+          canRetry={canEdit}
         />
       ) : (
         <div
@@ -1148,6 +1169,7 @@ export function EstimateEditor({
                   customerTotalGross={customerTotalGross}
                   installments={paymentInstallments}
                   onInstallmentsChange={setPaymentInstallments}
+                  readOnly={!canEdit}
                 />
               ) : activeTab === "attachments" ? (
                 <EstimateAttachmentsPanel
@@ -1182,10 +1204,11 @@ export function EstimateEditor({
                   workspaceIndustry={workspaceIndustry}
                   onOpenTab={setActiveTab}
                   onExportPdf={handleDownloadPdf}
+                  canEdit={canEdit}
                 />
               ) : activeTab === "items" ? (
                 <div className="min-w-0">
-                  {canManualRetryAiDraft && !isGenerating ? (
+                  {canEdit && canManualRetryAiDraft && !isGenerating ? (
                     <EstimateAiDraftRecoveryBanner
                       estimateId={estimate.id}
                       workspaceId={estimate.workspaceId}
@@ -1270,12 +1293,13 @@ export function EstimateEditor({
           locale={locale}
           versionStatus={versionStatus}
           isSending={isSending}
+          canSend={canEdit}
           sendSheetOpen={sendDialogOpen}
           onSendClick={() => openEstimateSendDialogDeferred(openSendDialog, "send")}
         />
       ) : null}
 
-      {!isGenerating ? (
+      {!isGenerating && canEdit ? (
         <EstimateSendDialog
           open={sendDialogOpen}
           onOpenChange={setSendDialogOpen}

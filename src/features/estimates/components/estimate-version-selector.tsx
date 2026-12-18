@@ -35,6 +35,8 @@ interface EstimateVersionSelectorProps {
   activeVersionId: string;
   locale?: string;
   workspaceSlug: string;
+  /** False for workspace VIEWERs, who cannot create versions. */
+  canCreateVersion?: boolean;
 }
 
 const statusVariant: Record<
@@ -55,6 +57,7 @@ export function EstimateVersionSelector({
   activeVersionId,
   locale = "pl",
   workspaceSlug,
+  canCreateVersion = true,
 }: EstimateVersionSelectorProps) {
   const t = useTranslations("estimates");
   const router = useRouter();
@@ -159,7 +162,7 @@ export function EstimateVersionSelector({
               </Badge>
             </DropdownMenuItem>
           ))}
-          {versions.length < 10 ? (
+          {canCreateVersion && versions.length < 10 ? (
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem

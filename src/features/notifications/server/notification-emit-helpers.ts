@@ -5,6 +5,7 @@ import { emitUserNotification } from "@/features/notifications/server/emit-notif
 import {
   resolveBillingNotificationsForWorkspace,
   resolveInvitationNotification,
+  resolveMemberSuspendedNotifications,
   resolveRequestNotifications,
 } from "@/features/notifications/server/resolve-notification";
 import { loadWorkspaceNotificationContext } from "@/features/notifications/server/notification-workspace-context";
@@ -129,6 +130,79 @@ export async function notifyInvitationRevoked(input: {
       },
     },
   });
+}
+
+/**
+ * Tells each member why they lost access to the workspace. The notification opens the page that
+ * explains it; a suspended member cannot open the workspace itself.
+ */
+export async function notifyMembersSuspended(input: {
+  workspaceId: string;
+  userIds: string[];
+  reason: "SEAT_OVERAGE" | "UNPAID";
+  suspendedAt: Date;
+}): Promise<void> {
+  if (input.userIds.length === 0) {
+    return;
+  }
+
+  const ctx = await loadWorkspaceNotificationContext(input.workspaceId);
+  if (!ctx) {
+    return;
+  }
+
+  const type = input.reason === "SEAT_OVERAGE" ? "member_suspended_seat" : "member_suspended_unpaid";
+
+  for (const userId of input.userIds) {
+    await emitUserNotification({
+      type,
+      context: {
+        locale: ctx.locale,
+        workspaceId: ctx.workspaceId,
+        workspaceSlug: ctx.workspaceSlug,
+        userIds: [userId],
+        payload: {
+          workspaceId: ctx.workspaceId,
+          workspaceName: ctx.workspaceName,
+          changedAt: input.suspendedAt.toISOString(),
+        },
+      },
+    });
+  }
+}
+
+/** Tells each member their access is back, and closes their open suspension notifications. */
+export async function notifyMembersReactivated(input: {
+  workspaceId: string;
+  userIds: string[];
+  reactivatedAt: Date;
+}): Promise<void> {
+  if (input.userIds.length === 0) {
+    return;
+  }
+
+  const ctx = await loadWorkspaceNotificationContext(input.workspaceId);
+  if (!ctx) {
+    return;
+  }
+
+  for (const userId of input.userIds) {
+    await resolveMemberSuspendedNotifications(ctx.workspaceId, userId);
+    await emitUserNotification({
+      type: "member_reactivated",
+      context: {
+        locale: ctx.locale,
+        workspaceId: ctx.workspaceId,
+        workspaceSlug: ctx.workspaceSlug,
+        userIds: [userId],
+        payload: {
+          workspaceId: ctx.workspaceId,
+          workspaceName: ctx.workspaceName,
+          changedAt: input.reactivatedAt.toISOString(),
+        },
+      },
+    });
+  }
 }
 
 export async function notifyOwnershipTransferReceived(input: {

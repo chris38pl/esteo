@@ -39,6 +39,7 @@ import {
 import type { Locale } from "@/lib/locale";
 import { requireAuth } from "@/server/auth/require-auth";
 import { PermissionError } from "@/server/permissions/errors";
+import { actionErrorMessage } from "@/server/permissions/action-error-message";
 import { requireRole } from "@/server/permissions/require-workspace";
 
 type ActionResult<T> = { success: true; data: T } | { success: false; error: string };
@@ -50,12 +51,11 @@ type ActionContext = {
   locale: Locale;
 };
 
-function toActionError(error: unknown): ActionResult<never> {
-  if (error instanceof PermissionError) {
-    return { success: false, error: error.message };
+async function toActionError(error: unknown, locale: Locale): Promise<ActionResult<never>> {
+  if (!(error instanceof PermissionError)) {
+    console.error("[payment installments action]", error);
   }
-  console.error("[payment installments action]", error);
-  return { success: false, error: "Something went wrong." };
+  return { success: false, error: await actionErrorMessage(error, locale) };
 }
 
 function toActivityCurrency(currency: string): ActivityMetadata["currency"] {
@@ -142,7 +142,7 @@ export async function createPaymentInstallmentAction(
       data: { installment: serializePaymentInstallment(row) },
     };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }
 
@@ -191,7 +191,7 @@ export async function updatePaymentInstallmentAction(
       data: { installment: serializePaymentInstallment(row) },
     };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }
 
@@ -222,7 +222,7 @@ export async function deletePaymentInstallmentAction(
 
     return { success: true, data: { ok: true } };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }
 
@@ -272,7 +272,7 @@ export async function recordPaymentInstallmentAction(
       data: { installment: serializePaymentInstallment(row) },
     };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }
 
@@ -311,7 +311,7 @@ export async function markPaymentInstallmentPaidAction(
       data: { installment: serializePaymentInstallment(row) },
     };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }
 
@@ -347,7 +347,7 @@ export async function markPaymentInstallmentUnpaidAction(
       data: { installment: serializePaymentInstallment(row) },
     };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }
 
@@ -381,7 +381,7 @@ export async function reorderPaymentInstallmentsAction(
       data: { installments: serializePaymentInstallments(rows) },
     };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }
 
@@ -432,6 +432,6 @@ export async function generatePaymentScheduleAction(
       data: { installments: serializePaymentInstallments(rows) },
     };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale);
   }
 }

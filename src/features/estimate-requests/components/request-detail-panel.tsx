@@ -160,6 +160,8 @@ interface RequestDetailPanelProps {
   workspaceSlug: string;
   workspaceId: string;
   canCreateEstimate: boolean;
+  /** False for workspace VIEWERs: the convert buttons are hidden. */
+  canEdit: boolean;
   estimateLimitReached: boolean;
   billingHref: string | null;
   locale: Locale;
@@ -171,6 +173,7 @@ export function RequestDetailPanel({
   workspaceSlug,
   workspaceId,
   canCreateEstimate,
+  canEdit,
   estimateLimitReached,
   billingHref,
   locale,
@@ -230,7 +233,7 @@ export function RequestDetailPanel({
                 <ArrowRight className="size-4" />
               </Link>
             </Button>
-          ) : !request.estimate ? (
+          ) : !request.estimate && canEdit ? (
             <ConvertRequestToEstimateButton
               requestId={request.id}
               workspaceId={workspaceId}
@@ -332,7 +335,7 @@ export function RequestDetailPanel({
                   <ExternalLink className="size-3.5 shrink-0" aria-hidden />
                 </Link>
               </DetailRow>
-            ) : !request.estimate ? (
+            ) : !request.estimate && canEdit ? (
               <div className="px-5 py-4">
                 <ConvertRequestToEstimateButton
                   requestId={request.id}

@@ -17,6 +17,7 @@ import {
 import { requireAuth } from "@/server/auth/require-auth";
 import { requireRole, requireWorkspace } from "@/server/permissions/require-workspace";
 import { EntitlementError, PermissionError } from "@/server/permissions/errors";
+import { actionErrorMessage } from "@/server/permissions/action-error-message";
 import {
   serializeVersionWithTree,
   type VersionTreeClient,
@@ -60,12 +61,14 @@ import {
 
 type ActionResult<T> = { success: true; data: T } | { success: false; error: string };
 
-function toActionError(error: unknown): ActionResult<never> {
-  if (error instanceof PermissionError || error instanceof EntitlementError) {
+async function toActionError(error: unknown, locale: Locale): Promise<ActionResult<never>> {
+  if (error instanceof EntitlementError) {
     return { success: false, error: error.message };
   }
-  console.error("[estimates action]", error);
-  return { success: false, error: "Something went wrong." };
+  if (!(error instanceof PermissionError)) {
+    console.error("[estimates action]", error);
+  }
+  return { success: false, error: await actionErrorMessage(error, locale) };
 }
 
 function resolveUpdateEstimateTitleValidationError(
@@ -115,7 +118,7 @@ export async function createInternalEstimateAction(
     revalidatePath(`/${locale}/dashboard`, "layout");
     return { success: true, data: result };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }
 
@@ -141,7 +144,7 @@ export async function createNewVersionAction(input: {
     revalidateEstimatePaths(locale, input.workspaceSlug, input.estimateId);
     return { success: true, data: result };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }
 
@@ -165,7 +168,7 @@ export async function archiveEstimateVersionAction(input: {
     revalidateEstimatePaths(locale, input.workspaceSlug, input.estimateId);
     return { success: true, data: undefined };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }
 
@@ -189,7 +192,7 @@ export async function unarchiveEstimateVersionAction(input: {
     revalidateEstimatePaths(locale, input.workspaceSlug, input.estimateId);
     return { success: true, data: undefined };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }
 
@@ -213,7 +216,7 @@ export async function deleteEstimateVersionAction(input: {
     revalidateEstimatePaths(locale, input.workspaceSlug, input.estimateId);
     return { success: true, data: result };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }
 
@@ -253,7 +256,7 @@ export async function updateEstimateTitleAction(input: {
 
     return { success: true, data: result };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }
 
@@ -300,7 +303,7 @@ export async function autoSaveAction(input: {
       },
     };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   } finally {
     serverPerfEnd("autoSaveAction");
   }
@@ -346,7 +349,7 @@ export async function patchLineItemAction(input: {
       },
     };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   } finally {
     serverPerfEnd("patchLineItemAction");
   }
@@ -366,7 +369,7 @@ export async function getVersionUpdatedAtAction(input: {
     }
     return { success: true, data: { updatedAt } };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }
 
@@ -390,7 +393,7 @@ export async function addSectionAction(input: {
     });
     return { success: true, data: { sectionId: section.id } };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }
 
@@ -409,7 +412,7 @@ export async function addLineItemAction(input: {
     });
     return { success: true, data: { itemId: item.id } };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   } finally {
     serverPerfEnd("addLineItemAction");
   }
@@ -427,7 +430,7 @@ export async function deleteLineItemAction(input: {
     await deleteLineItem(input.itemId, input.workspaceId);
     return { success: true, data: undefined };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   } finally {
     serverPerfEnd("deleteLineItemAction");
   }
@@ -444,7 +447,7 @@ export async function deleteSectionAction(input: {
     await deleteSection(input.sectionId, input.workspaceId);
     return { success: true, data: undefined };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }
 
@@ -460,7 +463,7 @@ export async function reorderAction(input: {
     await reorderItems(input.versionId, input.workspaceId, input.items);
     return { success: true, data: undefined };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }
 
@@ -608,7 +611,7 @@ export async function undoChangeAction(input: {
       const t = await getTranslations({ locale, namespace: "estimates" });
       return { success: false, error: t("ai.noUndoAvailable") };
     }
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }
 
@@ -648,7 +651,7 @@ export async function retryEstimateGenerationAction(input: {
         };
       }
     }
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }
 
@@ -717,6 +720,6 @@ export async function getGenerationStatusAction(input: {
       },
     };
   } catch (error) {
-    return toActionError(error);
+    return toActionError(error, input.locale ?? "pl");
   }
 }
