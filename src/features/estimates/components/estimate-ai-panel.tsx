@@ -267,7 +267,9 @@ export function EstimateAiPanel({
         ref={scrollBodyRef}
         className={cn(
           "estimate-ai-scroll-body mb-3 flex flex-col gap-3 overscroll-contain",
-          floating && "max-sm:mb-0 max-sm:px-3 max-sm:py-3",
+          // No bottom padding here: a sticky proposal footer stops at the padding edge, and the
+          // messages would show through the gap below it. The messages box carries that space.
+          floating && "max-sm:mb-0 max-sm:px-3 max-sm:pt-3",
         )}
         onScroll={(event) => {
           const body = event.currentTarget;
@@ -279,7 +281,7 @@ export function EstimateAiPanel({
           className={cn(
             "estimate-ai-messages flex flex-col gap-2 rounded-xl border bg-muted/20 p-3",
             floating &&
-              "max-sm:gap-3 max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:text-sm",
+              "max-sm:gap-3 max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:pb-3 max-sm:text-sm",
           )}
           aria-live="polite"
         >

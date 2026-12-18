@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useAuth } from "@clerk/nextjs";
 import { useTranslations } from "next-intl";
 
 import { appToast } from "@/components/ui/app-toast";
@@ -64,6 +65,7 @@ export function useEstimateAssistant(input: {
   onOpenPanel?: () => void;
 }) {
   const t = useTranslations("estimates");
+  const { getToken } = useAuth();
   const {
     versionId,
     workspaceId,
@@ -186,16 +188,40 @@ export function useEstimateAssistant(input: {
         setError(messageText);
       };
 
-      try {
-        const response = await fetch("/api/estimates/assistant", {
+      // The session cookie can be a few seconds stale (a phone tab that was in the background,
+      // a missed refresh). Clerk does not refresh it on POST and its middleware answers a
+      // signed-out API call with 404, so send a fresh token and retry once when refused.
+      const post = async (freshToken: boolean) => {
+        const token = await getToken(freshToken ? { skipCache: true } : undefined).catch(() => null);
+        return fetch("/api/estimates/assistant", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
           body: JSON.stringify({ workspaceId, versionId, message, locale }),
           signal: controller.signal,
         });
+      };
+      const isSignedOutStatus = (status: number) => status === 401 || status === 404;
+
+      try {
+        let response = await post(false);
+        if (isSignedOutStatus(response.status)) {
+          response = await post(true);
+        }
 
         if (!response.ok || !response.body) {
-          fail(t(response.status === 401 ? "ai.errors.unauthorized" : "ai.errors.unknown"));
+          console.error("[estimate assistant] request refused", { status: response.status });
+          fail(
+            t(
+              isSignedOutStatus(response.status)
+                ? "ai.errors.unauthorized"
+                : response.status === 429
+                  ? "ai.errors.rate_limited"
+                  : "ai.errors.unknown",
+            ),
+          );
           return;
         }
 
@@ -265,7 +291,9 @@ export function useEstimateAssistant(input: {
         }
 
         if (!finished) {
-          fail(t("ai.errors.unknown"));
+          // The server always ends with a final or error event, so the connection was cut.
+          console.error("[estimate assistant] stream ended without a result");
+          fail(t("ai.errors.network"));
         }
       } catch (caught) {
         if (controller.signal.aborted) {
@@ -280,7 +308,7 @@ export function useEstimateAssistant(input: {
         setStreaming(null);
       }
     },
-    [ensureSaved, input.readOnly, locale, streaming, t, versionId, workspaceId],
+    [ensureSaved, getToken, input.readOnly, locale, streaming, t, versionId, workspaceId],
   );
 
   const stop = useCallback(() => {

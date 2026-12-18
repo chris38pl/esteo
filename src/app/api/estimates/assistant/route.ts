@@ -67,7 +67,10 @@ export async function POST(request: Request) {
         });
         send({ type: "final", ...result });
       } catch (error) {
-        if (!request.signal.aborted) {
+        if (request.signal.aborted) {
+          // Nothing reaches the client any more; leave a trace so a cut-off turn is visible in logs.
+          console.warn("[estimate-assistant] turn aborted by the client", JSON.stringify({ workspaceId }));
+        } else {
           const code = toAssistantErrorCode(error);
           if (code === "unknown") {
             console.error("[estimate assistant route]", error);
