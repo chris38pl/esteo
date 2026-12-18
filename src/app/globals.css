@@ -231,6 +231,13 @@ body {
     0 0 0 1px rgba(90, 126, 255, 0.12);
 }
 
+/* Invalid fields. The border rules above are outside Tailwind's layers, so they beat
+   aria-invalid:border-destructive; this one has to sit here, after them. */
+:is(input, textarea, select, button)[aria-invalid="true"],
+.dark :is(input:not([data-slot="command-input"]), textarea, select)[aria-invalid="true"] {
+  border-color: var(--destructive);
+}
+
 
 
 .surface-base {
