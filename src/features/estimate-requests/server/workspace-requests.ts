@@ -2,6 +2,7 @@ import type { EstimateRequestStatus } from "@prisma/client";
 import { BusinessDocumentType } from "@prisma/client";
 
 import { prisma } from "@/db/client";
+import { parseRequestAttachmentRecords } from "@/features/attachments/lib/request-attachment-metadata";
 import { getIndustryOptionLabel } from "@/features/estimate-requests/config/industry-option-labels";
 import {
   parseRequestAddress,
@@ -59,12 +60,23 @@ export type WorkspaceRequestIndustryFieldRow = {
   value: string;
 };
 
+/** A file the customer sent with the request; storage keys stay on the server. */
+export type WorkspaceRequestAttachment = {
+  id: string;
+  originalFileName: string;
+  attachmentType: "IMAGE" | "PDF" | "DOCX";
+  fileSizeBytes: number;
+};
+
 export type WorkspaceRequestDetail = {
   id: string;
   requestNumber: string | null;
   status: EstimateRequestStatus;
   projectDescription: string;
   attachmentCount: number;
+  attachments: WorkspaceRequestAttachment[];
+  /** Files the customer sent that could not be stored: the customer has to send them again. */
+  failedAttachments: { id: string; originalFileName: string }[];
   customerData: RequestCustomerData | null;
   address: RequestAddressData | null;
   createdAt: Date;
@@ -261,6 +273,8 @@ export async function getWorkspaceEstimateRequestDetail(input: {
     }),
   ]);
 
+  const attachmentRecords = parseRequestAttachmentRecords(row.attachments);
+
   const industryFields = fieldDefinitions.map((field) => {
     const stored = fieldValues.find((value) => value.fieldKey === field.key);
     const raw = stored ? readTypedFieldValue(stored) : null;
@@ -278,6 +292,17 @@ export async function getWorkspaceEstimateRequestDetail(input: {
     status: row.status,
     projectDescription: row.projectDescription,
     attachmentCount: parseRequestAttachmentCount(row.attachments),
+    attachments: attachmentRecords
+      .filter((record) => record.status === "stored")
+      .map((record) => ({
+        id: record.id,
+        originalFileName: record.originalFileName,
+        attachmentType: record.attachmentType,
+        fileSizeBytes: record.fileSizeBytes,
+      })),
+    failedAttachments: attachmentRecords
+      .filter((record) => record.status === "failed")
+      .map((record) => ({ id: record.id, originalFileName: record.originalFileName })),
     customerData: parseRequestCustomerData(row.customerData),
     address: parseRequestAddress(row.address),
     createdAt: row.createdAt,

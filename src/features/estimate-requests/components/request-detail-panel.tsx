@@ -11,6 +11,7 @@ import {
   FileText,
   MapPin,
   Paperclip,
+  Phone,
   User,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -27,6 +28,7 @@ import { estimateEditorMaxWidthClass } from "@/features/estimates/lib/estimate-l
 import "@/features/estimates/styles/estimate-editor-layout.css";
 import { RequestStatusBadge } from "@/features/estimate-requests/components/request-status-badge";
 import { ConvertRequestToEstimateButton } from "@/features/estimate-requests/components/convert-request-to-estimate-button";
+import { RequestAttachmentsGallery } from "@/features/estimate-requests/components/request-attachments-gallery";
 import type { WorkspaceRequestDetail } from "@/features/estimate-requests/server/workspace-requests";
 import {
   formatPreferredStartDate,
@@ -194,6 +196,20 @@ export function RequestDetailPanel({
     : null;
 
   const headerTitle = request.requestNumber ?? t("detail.requestLabel");
+  const phone = request.customerData?.phone?.trim() || null;
+  const phoneHref = phone ? `tel:${phone.replace(/[^\d+]/g, "")}` : null;
+  const mapQuery = [
+    request.address?.streetAddress,
+    request.address?.postalCode,
+    request.address?.city,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const mapHref = mapQuery
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`
+    : null;
+  const hasAttachmentFiles =
+    request.attachments.length > 0 || request.failedAttachments.length > 0;
 
   return (
     <div className={cn("mx-auto min-w-0 w-full space-y-6 pb-8", estimateEditorMaxWidthClass)}>
@@ -219,10 +235,18 @@ export function RequestDetailPanel({
           </p>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+        <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto sm:shrink-0">
           <Button variant="outline" size="sm" className={estimateOutlineButtonClassName} asChild>
             <Link href={listHref}>{t("detail.backToList")}</Link>
           </Button>
+          {phoneHref ? (
+            <Button variant="outline" size="sm" className={estimateOutlineButtonClassName} asChild>
+              <a href={phoneHref}>
+                <Phone className="size-4" />
+                {t("detail.call")}
+              </a>
+            </Button>
+          ) : null}
           {estimateHref ? (
             <Button size="sm" className={estimatePrimaryButtonClassName} asChild>
               <Link href={estimateHref}>
@@ -262,9 +286,23 @@ export function RequestDetailPanel({
       {/* What the customer asks for comes first: the contact and address cards repeat
           the context cards above, so on a phone they would push the description far down. */}
       <div className="grid min-w-0 gap-6 lg:grid-cols-2 lg:items-start">
-        <DetailCard icon={FileText} title={t("detail.projectSection")}>
-          <ProjectDescriptionBlock description={request.projectDescription} />
-        </DetailCard>
+        <div className="flex min-w-0 flex-col gap-6">
+          <DetailCard icon={FileText} title={t("detail.projectSection")}>
+            <ProjectDescriptionBlock description={request.projectDescription} />
+          </DetailCard>
+
+          {hasAttachmentFiles ? (
+            <DetailCard icon={Paperclip} title={t("detail.attachments")}>
+              <RequestAttachmentsGallery
+                requestId={request.id}
+                workspaceId={workspaceId}
+                locale={locale}
+                attachments={request.attachments}
+                failedAttachments={request.failedAttachments}
+              />
+            </DetailCard>
+          ) : null}
+        </div>
 
         <div className="flex min-w-0 flex-col gap-6">
           <DetailCard icon={CalendarClock} title={t("detail.additionalSection")}>
@@ -279,12 +317,14 @@ export function RequestDetailPanel({
                 locale,
               )}
             </DetailRow>
-            <DetailRow label={t("detail.attachments")}>
-              <span className="inline-flex items-center gap-1.5">
-                <Paperclip className="size-3.5 text-muted-foreground" aria-hidden />
-                {t("detail.attachmentCount", { count: request.attachmentCount })}
-              </span>
-            </DetailRow>
+            {hasAttachmentFiles ? null : (
+              <DetailRow label={t("detail.attachments")}>
+                <span className="inline-flex items-center gap-1.5">
+                  <Paperclip className="size-3.5 text-muted-foreground" aria-hidden />
+                  {t("detail.attachmentCount", { count: 0 })}
+                </span>
+              </DetailRow>
+            )}
           </DetailCard>
 
           <DetailCard icon={FileSpreadsheet} title={t("detail.estimateSection")}>
@@ -298,20 +338,9 @@ export function RequestDetailPanel({
                   <ExternalLink className="size-3.5 shrink-0" aria-hidden />
                 </Link>
               </DetailRow>
-            ) : !request.estimate ? (
-              <div className="px-5 py-4">
-                <ConvertRequestToEstimateButton
-                  requestId={request.id}
-                  workspaceId={workspaceId}
-                  workspaceSlug={workspaceSlug}
-                  locale={locale}
-                  variant="outline"
-                  canCreateEstimate={canCreateEstimate}
-                  estimateLimitReached={estimateLimitReached}
-                  billingHref={billingHref}
-                />
-              </div>
             ) : (
+              // The header already offers "Create estimate"; a second button here only repeated it.
+
               <DetailRow label={t("detail.linkedEstimate")}>
                 <span className="text-muted-foreground">{t("detail.noEstimateYet")}</span>
               </DetailRow>
@@ -338,7 +367,13 @@ export function RequestDetailPanel({
             )}
           </DetailRow>
           <DetailRow label={t("detail.phone")}>
-            {request.customerData?.phone ?? "-"}
+            {phone && phoneHref ? (
+              <a href={phoneHref} className="text-primary hover:underline">
+                {phone}
+              </a>
+            ) : (
+              "-"
+            )}
           </DetailRow>
         </DetailCard>
 
@@ -353,6 +388,20 @@ export function RequestDetailPanel({
           <DetailRow label={t("detail.voivodeship")}>
             {formatVoivodeship(request.address?.voivodeship, locale)}
           </DetailRow>
+          {mapHref ? (
+            <div className="px-5 py-3">
+              <a
+                href={mapHref}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+              >
+                <MapPin className="size-3.5" aria-hidden />
+                {t("detail.showOnMap")}
+                <ExternalLink className="size-3.5" aria-hidden />
+              </a>
+            </div>
+          ) : null}
         </DetailCard>
       </div>
     </div>

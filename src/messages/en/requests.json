@@ -158,6 +158,11 @@
     "postalCode": "Postal code",
     "voivodeship": "Voivodeship",
     "linkedEstimate": "Linked estimate",
-    "noEstimateYet": "No estimate created for this request yet."
+    "noEstimateYet": "No estimate created for this request yet.",
+    "call": "Call",
+    "showOnMap": "Show on map",
+    "attachmentOpen": "Open {name}",
+    "attachmentsError": "Could not load the files. Refresh the page.",
+    "failedUploads": "{count, plural, one {# file from the customer was not saved} other {# files from the customer were not saved}}. Ask the customer to send them again."
   }
 }
