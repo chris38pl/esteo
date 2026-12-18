@@ -285,7 +285,7 @@ export function EstimateAiProposalCard({
   return (
     <div
       className={cn(
-        "estimate-ai-proposal-card w-full rounded-xl border bg-background text-xs shadow-sm",
+        "estimate-ai-proposal-card w-full rounded-xl border bg-background text-xs shadow-sm max-sm:text-[13px]",
         isPending ? "border-primary/40" : "border-border opacity-90",
       )}
       data-status={status ?? undefined}
@@ -355,7 +355,7 @@ export function EstimateAiProposalCard({
       {!isPending ? (
         <button
           type="button"
-          className="flex w-full items-center justify-between px-3 py-1.5 text-muted-foreground hover:text-foreground"
+          className="flex w-full items-center justify-between px-3 py-1.5 text-muted-foreground hover:text-foreground max-sm:py-2.5"
           onClick={() => setExpanded((value) => !value)}
           aria-expanded={expanded}
         >
@@ -365,7 +365,20 @@ export function EstimateAiProposalCard({
       ) : null}
 
       {showDetails ? (
-        <div className="max-h-[min(22rem,45dvh)] overflow-y-auto px-3 py-2">
+        <div className="px-3 py-2 sm:max-h-[min(22rem,45dvh)] sm:overflow-y-auto">
+          {isPending && !readOnly && proposal.operations.length > 1 ? (
+            <div className="mb-1 flex justify-end">
+              <button
+                type="button"
+                className="rounded px-1 py-0.5 text-[11px] text-primary underline-offset-2 hover:underline max-sm:py-1.5 max-sm:text-[13px]"
+                onClick={() =>
+                  onSelectionChange(allSelected ? [] : proposal.operations.map((_, index) => index))
+                }
+              >
+                {allSelected ? t("card.selectNone") : t("card.selectAll")}
+              </button>
+            </div>
+          ) : null}
           {GROUP_ORDER.map((group) => {
             const groupRows = rows.filter((row) => row.group === group);
             if (groupRows.length === 0) return null;
@@ -400,7 +413,7 @@ export function EstimateAiProposalCard({
                               id={inputId}
                               checked={checked}
                               onCheckedChange={(value) => toggle(row.index, value === true)}
-                              className="mt-0.5"
+                              className="mt-0.5 max-sm:size-5"
                               aria-label={row.title}
                             />
                           ) : null}
@@ -483,48 +496,43 @@ export function EstimateAiProposalCard({
       ) : null}
 
       {isPending && !readOnly ? (
-        <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 rounded-b-xl border-t bg-background px-3 py-2">
+        <div className="sticky bottom-0 z-10 grid grid-cols-2 gap-2 rounded-b-xl border-t bg-background px-3 py-2 keyboard-open:static">
           <Button
             size="sm"
-            className="h-8 flex-1 gap-1.5 rounded-lg"
+            className="col-span-2 h-9 gap-1.5 rounded-lg max-sm:h-11 max-sm:text-sm"
             disabled={isApplying || selectedIndexes.length === 0}
             onClick={() => onApply(selectedIndexes)}
             title={t("card.shortcut")}
           >
-            <Check className="size-3" />
+            <Check className="size-3.5" />
             {allSelected ? t("card.applyAll", { count: selectedIndexes.length }) : t("card.applySelected", { count: selectedIndexes.length })}
           </Button>
-          <Button size="sm" variant="outline" className="h-8 gap-1 rounded-lg" onClick={onRefine} disabled={isApplying}>
-            <PencilLine className="size-3" />
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-8 gap-1 rounded-lg max-sm:h-10 max-sm:text-sm"
+            onClick={onRefine}
+            disabled={isApplying}
+          >
+            <PencilLine className="size-3.5" />
             {t("card.refine")}
           </Button>
           <Button
             size="sm"
             variant="ghost"
-            className="h-8 gap-1 rounded-lg"
+            className="h-8 gap-1 rounded-lg max-sm:h-10 max-sm:text-sm"
             onClick={onReject}
             disabled={isApplying}
           >
-            <X className="size-3" />
+            <X className="size-3.5" />
             {t("reject")}
           </Button>
-          {proposal.operations.length > 1 ? (
-            <button
-              type="button"
-              className="w-full text-left text-[11px] text-muted-foreground underline-offset-2 hover:underline"
-              onClick={() =>
-                onSelectionChange(allSelected ? [] : proposal.operations.map((_, index) => index))
-              }
-            >
-              {allSelected ? t("card.selectNone") : t("card.selectAll")}
-            </button>
-          ) : null}
         </div>
       ) : null}
 
       {status === "stale" && onRetry && !readOnly ? (
         <div className="border-t px-3 py-2">
-          <Button size="sm" variant="outline" className="h-8 w-full gap-1.5 rounded-lg" onClick={onRetry}>
+          <Button size="sm" variant="outline" className="h-8 w-full gap-1.5 rounded-lg max-sm:h-10 max-sm:text-sm" onClick={onRetry}>
             <RefreshCw className="size-3" />
             {t("card.retry")}
           </Button>
