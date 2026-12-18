@@ -122,6 +122,15 @@
         "last30": "Ostatnie 30 dni",
         "thisMonth": "Ten miesiąc"
       }
+    },
+    "archiveScope": {
+      "label": "Pokaż zapytania",
+      "active": "Aktywne",
+      "archived": "Archiwum",
+      "all": "Wszystkie",
+      "emptyActive": "Brak aktywnych zapytań.",
+      "emptyArchive": "Archiwum jest puste.",
+      "showArchived": "{count, plural, one {Pokaż # zapytanie z archiwum} few {Pokaż # zapytania z archiwum} many {Pokaż # zapytań z archiwum} other {Pokaż # zapytania z archiwum}}"
     }
   },
   "convertToEstimate": "Utwórz wycenę",
@@ -172,6 +181,42 @@
     "SENT": "Wycena wysłana",
     "ACCEPTED": "Zaakceptowane",
     "REJECTED": "Odrzucone",
+    "DECLINED": "Nie realizujemy",
     "FAILED": "Błąd generowania"
+  },
+  "triage": {
+    "decline": "Odrzuć zapytanie",
+    "restore": "Przywróć zapytanie",
+    "archive": "Archiwizuj",
+    "unarchive": "Przywróć z archiwum",
+    "undo": "Cofnij",
+    "archivedBadge": "W archiwum",
+    "declined": "Zapytanie oznaczono jako „Nie realizujemy”.",
+    "declinedAndArchived": "Zapytanie odrzucono i przeniesiono do archiwum.",
+    "restored": "Zapytanie znów jest aktywne.",
+    "archived": "Zapytanie przeniesiono do archiwum.",
+    "unarchived": "Zapytanie wróciło na listę.",
+    "notice": {
+      "declined": "Nie realizujecie tego zapytania.",
+      "declinedArchived": "Nie realizujecie tego zapytania. Jest w archiwum.",
+      "archived": "To zapytanie jest w archiwum.",
+      "reason": "Powód: {reason}"
+    },
+    "dialog": {
+      "title": "Odrzuć zapytanie",
+      "description": "Zapytanie dostanie status „Nie realizujemy”. Klient nie dostanie żadnej wiadomości, a decyzję można cofnąć.",
+      "reasonLabel": "Powód (opcjonalnie, widzi go tylko zespół)",
+      "reasonPlaceholder": "Np. brak wolnych terminów, za daleko, nie ten zakres prac",
+      "archiveLabel": "Przenieś też do archiwum, żeby zniknęło z listy",
+      "cancel": "Anuluj",
+      "submit": "Odrzuć zapytanie",
+      "submitting": "Zapisywanie…"
+    },
+    "errors": {
+      "NOT_FOUND": "Nie znaleziono zapytania. Odśwież stronę.",
+      "NOT_ALLOWED": "Tego zapytania nie można już odrzucić, bo ma rozstrzygniętą wycenę albo trwa jej generowanie.",
+      "FORBIDDEN": "Nie masz uprawnień do zmiany zapytań w tej przestrzeni.",
+      "UNKNOWN": "Nie udało się zapisać zmiany. Spróbuj ponownie."
+    }
   }
 }

@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 
-import { deriveRequestProgress } from "./request-progress";
+import {
+  canDeclineRequest,
+  deriveRequestProgress as derive,
+  REQUEST_PROGRESS_VALUES,
+  type RequestProgressInput,
+} from "./request-progress";
+
+const deriveRequestProgress = (
+  input: Omit<RequestProgressInput, "declinedAt"> & { declinedAt?: Date },
+) => derive({ declinedAt: null, ...input });
 
 const withVersion = (status: "DRAFT" | "SENT" | "ACCEPTED" | "REJECTED") => ({
   deletedAt: null,
@@ -28,6 +37,27 @@ assert.equal(
 assert.equal(
   deriveRequestProgress({ status: "COMPLETED", estimate: { deletedAt: null, latestVersion: null } }),
   "DRAFT",
+);
+
+const declinedAt = new Date();
+for (const estimate of [null, withVersion("DRAFT"), withVersion("SENT"), withVersion("REJECTED")]) {
+  assert.equal(deriveRequestProgress({ status: "COMPLETED", declinedAt, estimate }), "DECLINED");
+}
+assert.equal(
+  deriveRequestProgress({ status: "FAILED", declinedAt, estimate: null }),
+  "DECLINED",
+  "declining beats a failed AI draft",
+);
+assert.equal(
+  deriveRequestProgress({ status: "COMPLETED", declinedAt, estimate: withVersion("ACCEPTED") }),
+  "ACCEPTED",
+  "an accepted estimate beats declining",
+);
+
+assert.deepEqual(
+  REQUEST_PROGRESS_VALUES.filter(canDeclineRequest),
+  ["NEW", "DRAFT", "SENT", "FAILED"],
+  "no declining while generating, after an outcome or twice",
 );
 
 console.log("request-progress: ok");

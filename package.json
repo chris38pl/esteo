@@ -55,7 +55,7 @@
     "test:estimate-pdf-size": "tsx scripts/verify-estimate-pdf-size.ts",
     "voice-intake:benchmark": "tsx scripts/voice-intake-benchmark/run-benchmark.mjs",
     "test:voice-intake-helpers": "tsx scripts/test-voice-intake-helpers.ts",
-    "test:request-progress": "tsx src/features/estimate-requests/lib/request-progress.test.ts",
+    "test:request-progress": "tsx src/features/estimate-requests/lib/request-progress.test.ts && tsx src/features/estimate-requests/lib/requests-list-filter.test.ts",
     "test:payments-csv": "tsx src/features/payments/lib/payments-csv.test.ts",
     "test:apply-installment-updates": "tsx src/features/payments/lib/apply-installment-updates.test.ts",
     "test:dominant-vat-rate": "tsx src/features/estimates/lib/dominant-vat-rate.test.ts",

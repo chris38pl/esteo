@@ -35,6 +35,7 @@ import {
   isStatusRequestListFilterField,
   isTextRequestListFilterField,
   operatorsForRequestListField,
+  type RequestListArchiveScope,
   type RequestListDateRange,
   type RequestListFilterCondition,
   type RequestListFilterField,
@@ -50,6 +51,7 @@ interface RequestsListFilterSheetProps {
   requests: WorkspaceRequestListItem[];
   searchQuery: string;
   appliedDateRange: RequestListDateRange;
+  archiveScope: RequestListArchiveScope;
   appliedFilter: RequestListFilterState;
   onApply: (filter: RequestListFilterState) => void;
 }
@@ -82,6 +84,7 @@ export function RequestsListFilterSheet({
   requests,
   searchQuery,
   appliedDateRange,
+  archiveScope,
   appliedFilter,
   onApply,
 }: RequestsListFilterSheetProps) {
@@ -105,6 +108,7 @@ export function RequestsListFilterSheet({
     searchQuery,
     filter: draft,
     dateRange: appliedDateRange,
+    archiveScope,
   });
 
   const updateCondition = (id: string, patch: Partial<RequestListFilterCondition>) => {

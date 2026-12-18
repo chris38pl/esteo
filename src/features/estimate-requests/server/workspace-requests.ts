@@ -29,6 +29,8 @@ const listSelect = {
   projectDescription: true,
   attachments: true,
   estimateId: true,
+  declinedAt: true,
+  archivedAt: true,
   createdAt: true,
   updatedAt: true,
   estimate: {
@@ -58,6 +60,7 @@ export type WorkspaceRequestListItem = {
   attachmentCount: number;
   estimateId: string | null;
   estimateTitle: string | null;
+  archivedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -86,6 +89,9 @@ export type WorkspaceRequestDetail = {
   attachments: WorkspaceRequestAttachment[];
   /** Files the customer sent that could not be stored: the customer has to send them again. */
   failedAttachments: { id: string; originalFileName: string }[];
+  /** Why the contractor declined the request; a note for the team only. */
+  declineReason: string | null;
+  archivedAt: Date | null;
   customerData: RequestCustomerData | null;
   address: RequestAddressData | null;
   createdAt: Date;
@@ -127,6 +133,7 @@ function mapListRow(
     attachmentCount: parseRequestAttachmentCount(row.attachments),
     estimateId: row.estimateId,
     estimateTitle: row.estimate?.title ?? null,
+    archivedAt: row.archivedAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -258,6 +265,9 @@ export async function getWorkspaceEstimateRequestDetail(input: {
       customerData: true,
       address: true,
       attachments: true,
+      declinedAt: true,
+      declineReason: true,
+      archivedAt: true,
       createdAt: true,
       updatedAt: true,
       estimate: {
@@ -319,6 +329,8 @@ export async function getWorkspaceEstimateRequestDetail(input: {
     failedAttachments: attachmentRecords
       .filter((record) => record.status === "failed")
       .map((record) => ({ id: record.id, originalFileName: record.originalFileName })),
+    declineReason: row.declinedAt ? row.declineReason : null,
+    archivedAt: row.archivedAt,
     customerData: parseRequestCustomerData(row.customerData),
     address: parseRequestAddress(row.address),
     createdAt: row.createdAt,

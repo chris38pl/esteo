@@ -32,6 +32,11 @@ export interface RequestListFilterCondition {
   value: string;
 }
 
+/** Archived requests stay out of the list unless the contractor asks for them. */
+export const REQUEST_LIST_ARCHIVE_SCOPES = ["active", "archived", "all"] as const;
+export type RequestListArchiveScope = (typeof REQUEST_LIST_ARCHIVE_SCOPES)[number];
+export const DEFAULT_REQUEST_LIST_ARCHIVE_SCOPE: RequestListArchiveScope = "active";
+
 export interface RequestListFilterState {
   conditions: RequestListFilterCondition[];
   logic: RequestListFilterLogic;
@@ -309,15 +314,29 @@ export function requestMatchesSearch(request: WorkspaceRequestListItem, query: s
   return haystack.includes(normalizedQuery);
 }
 
+export function requestMatchesArchiveScope(
+  request: Pick<WorkspaceRequestListItem, "archivedAt">,
+  scope: RequestListArchiveScope,
+): boolean {
+  if (scope === "all") {
+    return true;
+  }
+  return scope === "archived" ? request.archivedAt !== null : request.archivedAt === null;
+}
+
+export interface RequestListVisibilityOptions {
+  searchQuery: string;
+  filter: RequestListFilterState;
+  dateRange: RequestListDateRange;
+  archiveScope: RequestListArchiveScope;
+}
+
 export function requestIsVisible(
   request: WorkspaceRequestListItem,
-  options: {
-    searchQuery: string;
-    filter: RequestListFilterState;
-    dateRange: RequestListDateRange;
-  },
+  options: RequestListVisibilityOptions,
 ): boolean {
   return (
+    requestMatchesArchiveScope(request, options.archiveScope) &&
     requestMatchesSearch(request, options.searchQuery) &&
     requestMatchesFilters(request, options.filter) &&
     requestMatchesDateRange(request, options.dateRange)
@@ -326,11 +345,7 @@ export function requestIsVisible(
 
 export function countMatchingRequests(
   requests: WorkspaceRequestListItem[],
-  options: {
-    searchQuery: string;
-    filter: RequestListFilterState;
-    dateRange: RequestListDateRange;
-  },
+  options: RequestListVisibilityOptions,
 ): number {
   return requests.filter((request) => requestIsVisible(request, options)).length;
 }

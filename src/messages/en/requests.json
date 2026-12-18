@@ -122,6 +122,15 @@
         "last30": "Last 30 days",
         "thisMonth": "This month"
       }
+    },
+    "archiveScope": {
+      "label": "Show requests",
+      "active": "Active",
+      "archived": "Archive",
+      "all": "All",
+      "emptyActive": "No active requests.",
+      "emptyArchive": "The archive is empty.",
+      "showArchived": "{count, plural, one {Show # archived request} other {Show # archived requests}}"
     }
   },
   "convertToEstimate": "Create estimate",
@@ -172,6 +181,42 @@
     "SENT": "Estimate sent",
     "ACCEPTED": "Accepted",
     "REJECTED": "Rejected",
+    "DECLINED": "Not taking on",
     "FAILED": "Generation failed"
+  },
+  "triage": {
+    "decline": "Decline request",
+    "restore": "Restore request",
+    "archive": "Archive",
+    "unarchive": "Move out of archive",
+    "undo": "Undo",
+    "archivedBadge": "Archived",
+    "declined": "The request is marked as “Not taking on”.",
+    "declinedAndArchived": "The request was declined and archived.",
+    "restored": "The request is active again.",
+    "archived": "The request was archived.",
+    "unarchived": "The request is back on the list.",
+    "notice": {
+      "declined": "You are not taking on this request.",
+      "declinedArchived": "You are not taking on this request. It is in the archive.",
+      "archived": "This request is in the archive.",
+      "reason": "Reason: {reason}"
+    },
+    "dialog": {
+      "title": "Decline request",
+      "description": "The request gets the status “Not taking on”. The customer is not notified, and you can undo this.",
+      "reasonLabel": "Reason (optional, only your team sees it)",
+      "reasonPlaceholder": "E.g. no free dates, too far away, not our kind of work",
+      "archiveLabel": "Also archive it, so it leaves the list",
+      "cancel": "Cancel",
+      "submit": "Decline request",
+      "submitting": "Saving…"
+    },
+    "errors": {
+      "NOT_FOUND": "Request not found. Refresh the page.",
+      "NOT_ALLOWED": "This request can no longer be declined: its estimate is already settled or still being generated.",
+      "FORBIDDEN": "You do not have permission to change requests in this workspace.",
+      "UNKNOWN": "Could not save the change. Try again."
+    }
   }
 }

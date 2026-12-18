@@ -1067,6 +1067,12 @@ model EstimateRequest {
   attachments        Json?
   aiMetadata         Json?
   estimateId         String?               @unique
+  /// The contractor will not do this job. Separate from `status`, which only tracks the AI draft.
+  declinedAt         DateTime?
+  /// Team-only note: the customer never sees it.
+  declineReason      String?
+  /// Hidden from the default list; kept and searchable.
+  archivedAt         DateTime?
   deletedAt          DateTime?
   createdAt          DateTime              @default(now())
   updatedAt          DateTime              @updatedAt

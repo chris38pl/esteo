@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Inbox, Mail, MapPin, Paperclip, Phone } from "lucide-react";
+import { Archive, Inbox, Mail, MapPin, Paperclip, Phone } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
@@ -136,6 +136,13 @@ export function RequestListRow({
       year: "numeric",
     }).format(value);
 
+  const archivedLabel = request.archivedAt ? (
+    <p className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
+      <Archive className="size-3 shrink-0" aria-hidden />
+      {t("triage.archivedBadge")}
+    </p>
+  ) : null;
+
   const listTitleCell = (
     <div className="flex min-w-0 items-center gap-3">
       <span className={iconClassName}>
@@ -210,6 +217,7 @@ export function RequestListRow({
                   status={request.progress}
                   label={t(`progress.${request.progress}`)}
                 />
+                {archivedLabel}
                 {propertySummary ? (
                   <p className="max-w-[10rem] truncate text-right text-xs text-muted-foreground">
                     {propertySummary}
@@ -220,6 +228,8 @@ export function RequestListRow({
           </Link>
           <RequestListRowActions
             requestId={request.id}
+            progress={request.progress}
+            archived={request.archivedAt !== null}
             estimateId={request.estimateId}
             workspaceId={workspaceId}
             workspaceSlug={workspaceSlug}
@@ -305,6 +315,7 @@ export function RequestListRow({
       </td>
       <td className="px-4 py-3">
         <RequestStatusBadge status={request.progress} label={t(`progress.${request.progress}`)} />
+        {archivedLabel}
       </td>
       <td className="hidden px-4 py-3 md:table-cell">
         <ContactCell email={request.customerEmail} phone={request.customerPhone} />
@@ -327,6 +338,8 @@ export function RequestListRow({
       <td className="w-12 px-2 py-3">
         <RequestListRowActions
           requestId={request.id}
+          progress={request.progress}
+          archived={request.archivedAt !== null}
           estimateId={request.estimateId}
           workspaceId={workspaceId}
           workspaceSlug={workspaceSlug}

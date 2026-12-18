@@ -140,7 +140,13 @@ export async function convertRequestToEstimate(input: {
 
     await tx.estimateRequest.update({
       where: { id: request.id },
-      data: { estimateId: estimate.id },
+      // Making an estimate means the job is on after all: undo declining and archiving.
+      data: {
+        estimateId: estimate.id,
+        declinedAt: null,
+        declineReason: null,
+        archivedAt: null,
+      },
     });
 
     await recordUsageInTx(tx, {

@@ -1,12 +1,23 @@
 "use client";
 
-import { Filter, Search, X } from "lucide-react";
+import { Archive, Filter, Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { estimateOutlineButtonClassName } from "@/features/estimates/components/estimate-action-button-styles";
-import type { RequestListDateRange } from "@/features/estimate-requests/lib/requests-list-filter";
+import {
+  REQUEST_LIST_ARCHIVE_SCOPES,
+  type RequestListArchiveScope,
+  type RequestListDateRange,
+} from "@/features/estimate-requests/lib/requests-list-filter";
 import type { Locale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import { RequestsListDateRangePicker } from "./requests-list-date-range-picker";
@@ -20,6 +31,8 @@ interface RequestsListToolbarProps {
   onClearFilter: () => void;
   dateRange: RequestListDateRange;
   onDateRangeChange: (range: RequestListDateRange) => void;
+  archiveScope: RequestListArchiveScope;
+  onArchiveScopeChange: (scope: RequestListArchiveScope) => void;
 }
 
 export function RequestsListToolbar({
@@ -31,6 +44,8 @@ export function RequestsListToolbar({
   onClearFilter,
   dateRange,
   onDateRangeChange,
+  archiveScope,
+  onArchiveScopeChange,
 }: RequestsListToolbarProps) {
   const t = useTranslations("requests");
 
@@ -87,6 +102,27 @@ export function RequestsListToolbar({
           value={dateRange}
           onChange={onDateRangeChange}
         />
+
+        <Select
+          value={archiveScope}
+          onValueChange={(value) => onArchiveScopeChange(value as RequestListArchiveScope)}
+        >
+          <SelectTrigger
+            aria-label={t("list.archiveScope.label")}
+            className={cn(estimateOutlineButtonClassName, "h-9 gap-2 rounded-md shadow-xs")}
+          >
+            <Archive className="size-4" aria-hidden />
+            {/* Explicit text: without it the trigger is empty until the page hydrates. */}
+            <SelectValue>{t(`list.archiveScope.${archiveScope}`)}</SelectValue>
+          </SelectTrigger>
+          <SelectContent align="end">
+            {REQUEST_LIST_ARCHIVE_SCOPES.map((scope) => (
+              <SelectItem key={scope} value={scope}>
+                {t(`list.archiveScope.${scope}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
     </div>
   );

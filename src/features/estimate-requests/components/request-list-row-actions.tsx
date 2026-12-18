@@ -46,6 +46,10 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { RequestDeclineDialog } from "@/features/estimate-requests/components/request-decline-dialog";
+import { RequestTriageMenuItems } from "@/features/estimate-requests/components/request-triage-menu-items";
+import { useRequestTriage } from "@/features/estimate-requests/hooks/use-request-triage";
+import type { RequestProgress } from "@/features/estimate-requests/lib/request-progress";
 import {
   convertRequestToEstimateAction,
   deleteLinkedEstimateFromRequestAction,
@@ -61,6 +65,8 @@ const NONE_OPTION = "__none";
 
 export function RequestListRowActions({
   requestId,
+  progress,
+  archived,
   estimateId,
   workspaceId,
   workspaceSlug,
@@ -73,6 +79,8 @@ export function RequestListRowActions({
   className,
 }: {
   requestId: string;
+  progress: RequestProgress;
+  archived: boolean;
   estimateId: string | null;
   workspaceId: string;
   workspaceSlug: string;
@@ -89,6 +97,8 @@ export function RequestListRowActions({
   const [isPending, startTransition] = useTransition();
   const [isDeletingEstimate, setIsDeletingEstimate] = useState(false);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [declineDialogOpen, setDeclineDialogOpen] = useState(false);
+  const triage = useRequestTriage({ requestId, workspaceId, workspaceSlug, locale });
   const [selectedTemplate, setSelectedTemplate] = useState(DEFAULT_OPTION);
 
   const estimateHref = estimateId
@@ -224,6 +234,12 @@ export function RequestListRowActions({
               {t("viewRequest")}
             </Link>
           </DropdownMenuItem>
+          <RequestTriageMenuItems
+            progress={progress}
+            archived={archived}
+            triage={triage}
+            onDecline={() => setDeclineDialogOpen(true)}
+          />
 
           {showEstimateSection ? (
             <>
@@ -279,6 +295,13 @@ export function RequestListRowActions({
           ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <RequestDeclineDialog
+        open={declineDialogOpen}
+        onOpenChange={setDeclineDialogOpen}
+        isPending={triage.isPending}
+        onSubmit={(input) => triage.decline(input, () => setDeclineDialogOpen(false))}
+      />
 
       <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
         <DialogContent className="max-w-md rounded-2xl">
