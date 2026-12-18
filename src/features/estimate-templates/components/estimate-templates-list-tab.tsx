@@ -236,35 +236,33 @@ function TemplateGridCard({
   return (
     <article
       className={cn(
-        "flex h-full flex-col rounded-2xl border bg-background/40 p-5 transition-colors dark:bg-muted/15",
+        "flex h-full min-w-0 flex-col rounded-2xl border bg-background/40 p-4 transition-colors sm:p-5 dark:bg-muted/15",
         isDefault ? "border-primary ring-1 ring-primary/40" : "border-border/70",
       )}
     >
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1 space-y-2">
           <Link href={editHref} className="group block min-w-0">
-            <h3 className="truncate text-base font-semibold text-foreground group-hover:text-primary">
+            <h3 className="line-clamp-2 break-words text-base font-semibold text-foreground group-hover:text-primary">
               {template.name}
             </h3>
           </Link>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
           {isDefault ? (
             <Badge className="rounded-md bg-emerald-600/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white hover:bg-emerald-600/90">
               {t("defaultBadge")}
             </Badge>
           ) : null}
-          <TemplateCardMenu
-            template={template}
-            canEdit={canEdit}
-            isDefault={isDefault}
-            editHref={editHref}
-            onSetDefault={onSetDefault}
-            onClearDefault={onClearDefault}
-            onDelete={onDelete}
-            isPending={isPending}
-          />
         </div>
+        <TemplateCardMenu
+          template={template}
+          canEdit={canEdit}
+          isDefault={isDefault}
+          editHref={editHref}
+          onSetDefault={onSetDefault}
+          onClearDefault={onClearDefault}
+          onDelete={onDelete}
+          isPending={isPending}
+        />
       </div>
 
       {template.description ? (
@@ -336,7 +334,7 @@ function TemplateListRow({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Link href={editHref} className="font-semibold hover:text-primary">
+            <Link href={editHref} className="min-w-0 break-words font-semibold hover:text-primary">
               {template.name}
             </Link>
             {isDefault ? (
@@ -594,9 +592,9 @@ export function EstimateTemplatesListTab({
             <p className="shrink-0 text-sm font-medium text-foreground">
               {tList("myTemplates", { count: templates.length })}
             </p>
-            <div className="flex shrink-0 flex-nowrap items-center gap-2">
+            <div className="flex min-w-0 flex-nowrap items-center gap-2 sm:shrink-0">
               <Select value={sort} onValueChange={(value) => setSort(value as TemplateSort)}>
-                <SelectTrigger className="h-10 w-auto min-w-[12rem] shrink-0 rounded-lg border-border/70 bg-background/60">
+                <SelectTrigger className="h-10 w-auto min-w-0 flex-1 rounded-lg sm:min-w-[12rem] sm:flex-none border-border/70 bg-background/60">
                   <SelectValue>{tList("sortLabel", { option: sortLabel })}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
@@ -632,7 +630,7 @@ export function EstimateTemplatesListTab({
           </div>
 
           {view === "grid" ? (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {sortedTemplates.map((template) => (
                 <TemplateGridCard
                   key={template.id}

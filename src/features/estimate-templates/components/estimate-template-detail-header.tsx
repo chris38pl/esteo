@@ -274,7 +274,7 @@ export function EstimateTemplateDetailHeader({
           ) : (
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <h1 className="min-h-8 truncate text-2xl font-semibold leading-8 tracking-tight text-foreground">
+                <h1 className="min-h-8 min-w-0 break-words text-2xl font-semibold leading-8 tracking-tight text-foreground">
                   {name.trim() || tEditor("namePlaceholder")}
                 </h1>
                 {isDefault ? (
