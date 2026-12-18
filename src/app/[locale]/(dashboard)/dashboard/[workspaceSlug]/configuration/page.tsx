@@ -12,6 +12,7 @@ import { dashboardEstimatesHref } from "@/lib/dashboard-routes";
 import type { Locale } from "@/lib/locale";
 import { isLocale } from "@/lib/locale";
 import { requireAuth } from "@/server/auth/require-auth";
+import { timed } from "@/server/request-timing";
 import { resolveWorkspaceBySlug } from "@/server/workspaces/active-workspace";
 import { resolveRequestLocale } from "@/i18n/request-locale";
 import { prisma } from "@/db/client";
@@ -60,7 +61,9 @@ export default async function WorkspaceConfigurationPage({
     redirect(`/${resolvedLocale}/dashboard`);
   }
 
-  const data = await getWorkspaceConfigurationPageData(user, resolved.workspace.id);
+  const data = await timed("page.data", () =>
+    getWorkspaceConfigurationPageData(user, resolved.workspace.id),
+  );
 
   if (!data) {
     redirect(dashboardEstimatesHref(resolvedLocale, resolved.canonicalSlug));

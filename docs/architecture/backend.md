@@ -555,6 +555,23 @@ Track:
 
 ---
 
+# Page Load Budget
+
+A dashboard page must render in under 800 ms on a warm function and under 2 s on a cold start, measured as the full document in the browser.
+
+What costs time is waiting: each `await` that waits on the database, Clerk or another service adds one round trip before the page can render. On a warm function, one wave costs about 10-40 ms of database time and more with network jitter.
+
+Rules for layouts, pages and the data functions they call:
+- At most 3 blocking waves in the dashboard layout and at most 2 in a page.
+- Load everything that does not depend on an earlier result in the same `Promise.all`.
+- Never call an external service (Clerk, Stripe, OpenAI) while rendering when a database row can answer. Refresh such data after the response with `runAfterResponse` (`src/server/after-response.ts`).
+- Repairs and reconciliation that the page does not need to render also go after the response.
+- Wrap each blocking wave in `timed("<scope>.<name>", ...)` from `src/server/request-timing.ts`.
+
+`timed` logs one `request_timing` line per request after the response: how long each wave waited, the data time from the first wave to the last, and the time until the response finished. Search the runtime logs for `request_timing` to see which wave is slow. A change that adds a wave, or makes an existing wave more than 50 ms slower, says why in its description.
+
+---
+
 # Anti-Patterns
 
 Do NOT:

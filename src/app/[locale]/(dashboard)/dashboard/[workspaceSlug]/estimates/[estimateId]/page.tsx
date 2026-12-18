@@ -6,6 +6,7 @@ import type { Locale } from "@/lib/locale";
 import { isLocale } from "@/lib/locale";
 import { isAvatarPreset } from "@/lib/avatars/user-avatar-presets";
 import { requireAuth } from "@/server/auth/require-auth";
+import { timed } from "@/server/request-timing";
 import { resolveWorkspaceBySlug } from "@/server/workspaces/active-workspace";
 import {
   getEstimateForEditor,
@@ -105,7 +106,9 @@ export default async function EstimateEditorPage({
     redirect(`/${resolvedLocale}/dashboard`);
   }
 
-  const estimate = await getEstimateForEditor(estimateId, resolved.workspace.id);
+  const estimate = await timed("page.estimate", () =>
+    getEstimateForEditor(estimateId, resolved.workspace.id),
+  );
 
   if (!estimate) {
     redirect(`/${resolvedLocale}/dashboard/${workspaceSlug}/estimates`);
@@ -141,7 +144,7 @@ export default async function EstimateEditorPage({
     revisionCount,
     workspaceSettings,
     loadedVersionWorkflow,
-  ] = await Promise.all([
+  ] = await timed("page.data", () => Promise.all([
     activeVersionId ? getVersionWithTree(activeVersionId, workspaceId) : Promise.resolve(null),
     loadEstimateGenerationContext(workspaceId, resolvedLocale),
     estimate.estimateRequest
@@ -173,7 +176,7 @@ export default async function EstimateEditorPage({
           estimate.estimateRequest?.customerData,
         )
       : Promise.resolve(null),
-  ]);
+  ]));
 
   const serializedTree = rawVersionTree ? serializeVersionWithTree(rawVersionTree) : null;
   const configurationSource = readConfigurationSource(estimate.aiMetadata);

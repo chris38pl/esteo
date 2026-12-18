@@ -8,6 +8,7 @@ import { dashboardBillingHref } from "@/lib/dashboard-routes";
 import type { Locale } from "@/lib/locale";
 import { isLocale } from "@/lib/locale";
 import { requireAuth } from "@/server/auth/require-auth";
+import { timed } from "@/server/request-timing";
 import {
   deriveEstimateProcessingGate,
   getWorkspaceEntitlements,
@@ -31,11 +32,13 @@ export default async function WorkspaceRequestsPage({
     redirect(`/${resolvedLocale}/dashboard`);
   }
 
-  const [requests, entitlements, generationConfiguration] = await Promise.all([
-    listWorkspaceEstimateRequests(resolved.workspace.id, resolvedLocale),
-    getWorkspaceEntitlements(resolved.workspace.id),
-    getGenerationConfigurationOptions(resolved.workspace.id),
-  ]);
+  const [requests, entitlements, generationConfiguration] = await timed("page.data", () =>
+    Promise.all([
+      listWorkspaceEstimateRequests(resolved.workspace.id, resolvedLocale),
+      getWorkspaceEntitlements(resolved.workspace.id),
+      getGenerationConfigurationOptions(resolved.workspace.id),
+    ]),
+  );
 
   const processingGate = deriveEstimateProcessingGate(entitlements);
   const createEstimateGate = {
