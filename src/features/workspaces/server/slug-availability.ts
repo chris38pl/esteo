@@ -1,18 +1,7 @@
 import { prisma } from "@/db/client";
+import { RESERVED_DASHBOARD_SLUGS } from "@/features/workspaces/lib/reserved-dashboard-slugs";
 
-/**
- * Static URL segments directly under /dashboard that cannot be used as workspace slugs.
- * Any slug matching one of these would collide with a real route.
- */
-export const RESERVED_DASHBOARD_SLUGS = new Set([
-  "admin",
-  "account",
-  "billing",
-  "onboarding",
-  "invitations",
-  "pending-access",
-  "workspaces",
-]);
+export { RESERVED_DASHBOARD_SLUGS };
 
 /**
  * Returns true if the slug is not already taken by any Workspace or WorkspaceSlugAlias row,

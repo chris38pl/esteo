@@ -1,13 +1,13 @@
 "use client";
 
 import { Lightbulb, MessageSquarePlus } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { appToast } from "@/components/ui/app-toast";
 
 import { useWorkspaceContext } from "@/components/layout/app-sidebar/workspace-context";
 import { Button } from "@/components/ui/button";
-import { ReportIssueDialog } from "@/features/issues/components/report-issue-dialog";
 import { TipCard } from "@/features/tips/components/tip-card";
 import {
   TipsCategoryFilterBar,
@@ -17,6 +17,12 @@ import { useTipsStorageState } from "@/features/tips/hooks/use-tips-storage-stat
 import { TIP_CARD_STYLES } from "@/features/tips/lib/tip-card-styles";
 import { getTipHref, TIPS_CATALOG } from "@/features/tips/lib/tips-catalog";
 import type { Locale } from "@/lib/locale";
+import { useHasOpened } from "@/lib/use-has-opened";
+
+// The report form (zod schemas, screenshot upload) loads on first open, not with the page.
+const ReportIssueDialog = dynamic(() =>
+  import("@/features/issues/components/report-issue-dialog").then((mod) => mod.ReportIssueDialog),
+);
 
 interface TipsListPanelProps {
   locale: Locale;
@@ -28,6 +34,7 @@ export function TipsListPanel({ locale, workspaceSlug }: TipsListPanelProps) {
   const { currentUserId, issueTrackerEnabled } = useWorkspaceContext();
   const { pinnedIds, togglePin } = useTipsStorageState(currentUserId, workspaceSlug);
   const [reportOpen, setReportOpen] = useState(false);
+  const reportMounted = useHasOpened(reportOpen);
   const [activeCategory, setActiveCategory] = useState<TipsFilterCategory>("all");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -127,7 +134,7 @@ export function TipsListPanel({ locale, workspaceSlug }: TipsListPanelProps) {
         </div>
       )}
 
-      {issueTrackerEnabled ? (
+      {issueTrackerEnabled && reportMounted ? (
         <ReportIssueDialog
           open={reportOpen}
           onOpenChange={setReportOpen}

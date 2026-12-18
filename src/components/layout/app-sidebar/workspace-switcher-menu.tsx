@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { BarChart3, Check, LogOut, Plus, Search, Settings, Sparkles, Users } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
@@ -16,9 +17,16 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { resolveBillingPlanCode } from "@/features/billing/billing-sidebar-state";
 import { LeaveWorkspaceDialog } from "@/features/workspaces/components/leave-workspace-dialog";
-import { AdminWorkspaceBrowserDialog } from "@/features/workspaces/admin-browser/components/admin-workspace-browser-dialog";
 import { dashboardBillingHref } from "@/lib/dashboard-routes";
+import { useHasOpened } from "@/lib/use-has-opened";
 import { cn } from "@/lib/utils";
+
+// Platform-admin only: loads on first open.
+const AdminWorkspaceBrowserDialog = dynamic(() =>
+  import("@/features/workspaces/admin-browser/components/admin-workspace-browser-dialog").then(
+    (mod) => mod.AdminWorkspaceBrowserDialog,
+  ),
+);
 
 export function WorkspaceSwitcherMenuContent({
   side = "bottom",
@@ -28,7 +36,7 @@ export function WorkspaceSwitcherMenuContent({
   align?: "start" | "center" | "end";
 }) {
   const t = useTranslations("sidebar");
-  const tWorkspaces = useTranslations("workspaces");
+  const tSwitcher = useTranslations("workspaces.switcher");
   const tBilling = useTranslations("billing.workspace.planHero");
   const {
     workspaces,
@@ -41,6 +49,7 @@ export function WorkspaceSwitcherMenuContent({
   } = useWorkspaceContext();
   const [leaveDialogOpen, setLeaveDialogOpen] = useState(false);
   const [adminBrowserOpen, setAdminBrowserOpen] = useState(false);
+  const adminBrowserMounted = useHasOpened(adminBrowserOpen);
 
   const planLabel = tBilling(`planName.${resolveBillingPlanCode(billingSidebarState)}`);
   const billingHref =
@@ -64,7 +73,7 @@ export function WorkspaceSwitcherMenuContent({
         <DropdownMenuItem asChild className="gap-2 text-xs">
           <Link href={`/${locale}/dashboard/workspaces/new`}>
             <Plus className="size-3.5 text-muted-foreground" />
-            {tWorkspaces("switcher.newWorkspace")}
+            {tSwitcher("newWorkspace")}
           </Link>
         </DropdownMenuItem>
       ) : (
@@ -76,13 +85,13 @@ export function WorkspaceSwitcherMenuContent({
           <Plus className="size-3.5 shrink-0 text-muted-foreground/50" />
           <span className="min-w-0 flex-1">
             <span className="block text-muted-foreground/70">
-              {tWorkspaces("switcher.newWorkspace")}
+              {tSwitcher("newWorkspace")}
             </span>
             <span
               id="workspace-switcher-new-upgrade-hint"
               className="mt-0.5 block text-[10px] leading-snug text-muted-foreground/55"
             >
-              {tWorkspaces("switcher.newWorkspaceUpgradeRequired")}
+              {tSwitcher("newWorkspaceUpgradeRequired")}
             </span>
           </span>
         </DropdownMenuItem>
@@ -195,7 +204,7 @@ export function WorkspaceSwitcherMenuContent({
         locale={locale}
       />
     ) : null}
-    {isPlatformAdmin ? (
+    {isPlatformAdmin && adminBrowserMounted ? (
       <AdminWorkspaceBrowserDialog
         open={adminBrowserOpen}
         onOpenChange={setAdminBrowserOpen}

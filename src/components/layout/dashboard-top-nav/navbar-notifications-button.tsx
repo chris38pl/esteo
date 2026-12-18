@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Bell } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -19,8 +20,20 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import type { Locale } from "@/lib/locale";
-import { NotificationsPanelContent } from "@/features/notifications/components/notifications-panel-content";
 import type { NotificationCounts } from "@/features/notifications/lib/notification-types";
+
+const loadNotificationsPanel = () =>
+  import("@/features/notifications/components/notifications-panel-content").then(
+    (mod) => mod.NotificationsPanelContent,
+  );
+
+// The panel fetches its list when it opens, so its code can load then too.
+// Hovering or focusing the bell starts the download early.
+const NotificationsPanelContent = dynamic(loadNotificationsPanel);
+
+function preloadNotificationsPanel() {
+  void loadNotificationsPanel();
+}
 
 function useMdUp() {
   return useSyncExternalStore(
@@ -71,6 +84,8 @@ export function NavbarNotificationsButton({
       variant="outline"
       size="icon"
       aria-label={tNavbar("label")}
+      onPointerEnter={preloadNotificationsPanel}
+      onFocus={preloadNotificationsPanel}
       className={cn(
         "relative size-9 shrink-0 rounded-lg border-border/60 bg-card/40 shadow-none hover:bg-accent/50 hover:text-foreground",
         badgeCount > 0 ? "text-foreground" : "text-muted-foreground",

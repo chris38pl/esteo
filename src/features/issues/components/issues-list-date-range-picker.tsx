@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import type { DateRange } from "react-day-picker";
 
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
+import { LazyCalendar, preloadCalendar } from "@/components/ui/calendar-lazy";
 import {
   Popover,
   PopoverContent,
@@ -136,6 +136,8 @@ export function IssuesListDateRangePicker({
       <Popover open={open} onOpenChange={handleOpenChange}>
         <PopoverTrigger asChild>
           <Button
+            onPointerEnter={preloadCalendar}
+            onFocus={preloadCalendar}
             type="button"
             variant={active ? "default" : "outline"}
             size="icon"
@@ -182,7 +184,7 @@ export function IssuesListDateRangePicker({
               ))}
             </div>
 
-            <Calendar
+            <LazyCalendar
               mode="range"
               numberOfMonths={isMobile ? 1 : 2}
               selected={toDateRange(draft)}
