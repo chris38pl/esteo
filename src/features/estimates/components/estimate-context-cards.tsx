@@ -34,7 +34,7 @@ export function EstimateContextCards({
   updatedByEmail,
   locale,
 }: EstimateContextCardsProps) {
-  const t = useTranslations("estimates");
+  const t = useTranslations("estimates.context");
   const dateLocale = locale === "pl" ? "pl-PL" : "en-US";
 
   const formatDate = (value: string | Date) =>
@@ -57,33 +57,33 @@ export function EstimateContextCards({
     {
       key: "request",
       icon: FileText,
-      heading: t("context.request"),
-      primary: requestNumber ?? t("context.empty"),
+      heading: t("request"),
+      primary: requestNumber ?? t("empty"),
       secondary: requestCreatedAt
-        ? t("context.createdOn", { date: formatDate(requestCreatedAt) })
-        : t("context.noDate"),
+        ? t("createdOn", { date: formatDate(requestCreatedAt) })
+        : t("noDate"),
     },
     {
       key: "investment",
       icon: Building2,
-      heading: t("context.investment"),
-      primary: investmentPropertyType ?? t("context.investmentFallback"),
-      secondary: [investmentStreet, investmentCity].filter(Boolean).join(", ") || t("context.noAddress"),
+      heading: t("investment"),
+      primary: investmentPropertyType ?? t("investmentFallback"),
+      secondary: [investmentStreet, investmentCity].filter(Boolean).join(", ") || t("noAddress"),
     },
     {
       key: "client",
       icon: User,
-      heading: t("context.client"),
-      primary: customerName ?? customerEmail ?? t("context.empty"),
-      secondary: customerName && customerEmail ? customerEmail : t("context.noEmail"),
+      heading: t("client"),
+      primary: customerName ?? customerEmail ?? t("empty"),
+      secondary: customerName && customerEmail ? customerEmail : t("noEmail"),
     },
     {
       key: "updated",
       icon: CalendarClock,
-      heading: t("context.lastUpdated"),
-      primary: updatedAt ? formatDateTime(updatedAt) : t("context.noDate"),
-      secondary: t("context.editedBy", {
-        user: updatedByEmail ?? t("context.system"),
+      heading: t("lastUpdated"),
+      primary: updatedAt ? formatDateTime(updatedAt) : t("noDate"),
+      secondary: t("editedBy", {
+        user: updatedByEmail ?? t("system"),
       }),
     },
   ];

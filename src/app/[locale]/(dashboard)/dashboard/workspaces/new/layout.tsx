@@ -1,3 +1,4 @@
+import { ClientMessages } from "@/components/i18n/client-messages";
 import { ClientRedirect } from "@/components/routing/client-redirect";
 import { checkNewWorkspaceAccess } from "@/server/workspaces/dashboard-route";
 import type { Locale } from "@/lib/locale";
@@ -19,5 +20,9 @@ export default async function NewWorkspaceLayout({
     return <ClientRedirect href={redirectTo} />;
   }
 
-  return children;
+  return (
+    <ClientMessages locale={resolvedLocale} scope="workspaceCreate">
+      {children}
+    </ClientMessages>
+  );
 }

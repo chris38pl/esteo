@@ -1,5 +1,6 @@
 import { setRequestLocale } from "next-intl/server";
 
+import { ClientMessages } from "@/components/i18n/client-messages";
 import { DashboardOverviewPanel } from "@/features/dashboard/components/dashboard-overview-panel";
 import { resolveDashboardGreetingName } from "@/features/dashboard/lib/resolve-dashboard-greeting-name";
 import { getDashboardKpiStats } from "@/features/dashboard/server/get-dashboard-kpi-stats";
@@ -36,11 +37,13 @@ export default async function WorkspaceDashboardPage({
   const kpiStats = await getDashboardKpiStats(resolved.workspace.id);
 
   return (
-    <DashboardOverviewPanel
-      greetingName={greetingName}
-      workspaceSlug={workspaceSlug}
-      locale={resolvedLocale}
-      kpiStats={kpiStats}
-    />
+    <ClientMessages locale={resolvedLocale} scope="workspaceOverview">
+      <DashboardOverviewPanel
+        greetingName={greetingName}
+        workspaceSlug={workspaceSlug}
+        locale={resolvedLocale}
+        kpiStats={kpiStats}
+      />
+    </ClientMessages>
   );
 }

@@ -1,3 +1,4 @@
+import { ClientMessages } from "@/components/i18n/client-messages";
 import { FaqTeaserSection } from "@/features/marketing/components/faq-section";
 import { FeaturesSection } from "@/features/marketing/components/features-section";
 import { FinalCtaSection } from "@/features/marketing/components/final-cta-section";
@@ -12,7 +13,7 @@ import type { Locale } from "@/lib/locale";
 
 export function HomeLandingPage({ locale }: { locale: Locale }) {
   return (
-    <>
+    <ClientMessages locale={locale} scope="marketingHome">
       <OrganizationJsonLd />
       <LandingViewTracker locale={locale} />
       <HeroSection locale={locale} />
@@ -23,6 +24,6 @@ export function HomeLandingPage({ locale }: { locale: Locale }) {
       <FaqTeaserSection locale={locale} />
       <SecurityTrustSection locale={locale} />
       <FinalCtaSection locale={locale} />
-    </>
+    </ClientMessages>
   );
 }
