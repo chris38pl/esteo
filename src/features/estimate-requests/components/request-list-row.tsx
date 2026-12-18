@@ -28,8 +28,6 @@ interface RequestListRowProps {
 const iconClassName =
   "flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/8 text-primary ring-1 ring-primary/10";
 
-const listContentMinHeightClass = "min-h-[4.25rem]";
-
 const cellClassName = "max-w-[12rem] truncate text-muted-foreground";
 
 const estimateCellClassName = "max-w-[11rem] min-w-0";
@@ -87,22 +85,9 @@ function ContactCell({
 
 const mobileInfoIconClassName = "size-3 shrink-0 text-muted-foreground/80";
 
-function MobileInfoRow({
-  icon,
-  children,
-  align = "left",
-}: {
-  icon: ReactNode;
-  children: ReactNode;
-  align?: "left" | "right";
-}) {
+function MobileInfoRow({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <p
-      className={cn(
-        "flex items-center gap-1.5 text-xs text-muted-foreground",
-        align === "right" ? "justify-end" : "min-w-0",
-      )}
-    >
+    <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
       {icon}
       <span className="truncate">{children}</span>
     </p>
@@ -139,26 +124,11 @@ export function RequestListRow({
     }).format(value);
 
   const archivedLabel = request.archivedAt ? (
-    <p className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
+    <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
       <Archive className="size-3 shrink-0" aria-hidden />
       {t("triage.archivedBadge")}
     </p>
   ) : null;
-
-  const listTitleCell = (
-    <div className="flex min-w-0 items-center gap-3">
-      <span className={iconClassName}>
-        <Inbox className="size-4" />
-      </span>
-      <div className={cn("flex min-w-0 flex-1 flex-col", listContentMinHeightClass)}>
-        <p className="line-clamp-2 font-semibold">{requestLabel}</p>
-        <p className="mt-0.5 truncate text-xs text-muted-foreground">{displayName}</p>
-        <p className="mt-0.5 truncate text-xs text-muted-foreground tabular-nums">
-          {formatDate(request.createdAt)}
-        </p>
-      </div>
-    </div>
-  );
 
   const titleCell = (
     <div className="flex min-w-0 items-center gap-3">
@@ -199,6 +169,7 @@ export function RequestListRow({
     const phone = request.customerPhone?.trim() || null;
     const street = request.streetAddress?.trim() || null;
     const cityLine = [request.city?.trim(), request.postalCode?.trim()].filter(Boolean).join(" ") || null;
+    const addressLine = [street, cityLine].filter(Boolean).join(", ") || null;
     const propertyType = request.propertyType?.trim() || null;
     const propertySummary = [propertyType, floorAreaLabel].filter(Boolean).join(" · ") || null;
     const estimateHref = request.estimateId
@@ -210,22 +181,19 @@ export function RequestListRow({
         <div className="flex items-start gap-2 p-4 pb-0">
           <Link
             href={detailHref}
-            className="min-w-0 flex-1 transition-colors hover:opacity-90"
+            className="flex min-w-0 flex-1 items-center gap-3 transition-colors hover:opacity-90"
           >
-            <div className="flex items-start justify-between gap-3">
-              {listTitleCell}
-              <div className="flex shrink-0 flex-col items-end gap-1">
-                <RequestStatusBadge
-                  status={request.progress}
-                  label={t(`progress.${request.progress}`)}
-                />
-                {archivedLabel}
-                {propertySummary ? (
-                  <p className="max-w-[10rem] truncate text-right text-xs text-muted-foreground">
-                    {propertySummary}
-                  </p>
-                ) : null}
-              </div>
+            <span className={iconClassName}>
+              <Inbox className="size-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-semibold">{requestLabel}</p>
+              <p className="mt-0.5 line-clamp-2 text-xs break-words text-muted-foreground">
+                {displayName}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                {formatDate(request.createdAt)}
+              </p>
             </div>
           </Link>
           <RequestListRowActions
@@ -249,34 +217,33 @@ export function RequestListRow({
           href={detailHref}
           className="block px-4 pb-4 pt-3 transition-colors hover:bg-muted/20 active:bg-muted/30"
         >
-          {email || phone || street || cityLine ? (
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0 flex-1 space-y-0.5">
-                {email ? (
-                  <MobileInfoRow icon={<Mail className={mobileInfoIconClassName} aria-hidden />}>
-                    {email}
-                  </MobileInfoRow>
-                ) : null}
-                {phone ? (
-                  <MobileInfoRow icon={<Phone className={mobileInfoIconClassName} aria-hidden />}>
-                    {phone}
-                  </MobileInfoRow>
-                ) : null}
-              </div>
-              {street || cityLine ? (
-                <div className="min-w-0 max-w-[48%] space-y-0.5">
-                  {street ? (
-                    <MobileInfoRow
-                      align="right"
-                      icon={<MapPin className={mobileInfoIconClassName} aria-hidden />}
-                    >
-                      {street}
-                    </MobileInfoRow>
-                  ) : null}
-                  {cityLine ? (
-                    <p className="truncate text-right text-xs text-muted-foreground">{cityLine}</p>
-                  ) : null}
-                </div>
+          {/* On its own line: the longest statuses leave no room for the number next to them. */}
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <RequestStatusBadge
+              status={request.progress}
+              label={t(`progress.${request.progress}`)}
+            />
+            {archivedLabel}
+            {propertySummary ? (
+              <p className="min-w-0 truncate text-xs text-muted-foreground">{propertySummary}</p>
+            ) : null}
+          </div>
+          {email || phone || addressLine ? (
+            <div className="mt-3 space-y-1">
+              {email ? (
+                <MobileInfoRow icon={<Mail className={mobileInfoIconClassName} aria-hidden />}>
+                  {email}
+                </MobileInfoRow>
+              ) : null}
+              {phone ? (
+                <MobileInfoRow icon={<Phone className={mobileInfoIconClassName} aria-hidden />}>
+                  {phone}
+                </MobileInfoRow>
+              ) : null}
+              {addressLine ? (
+                <MobileInfoRow icon={<MapPin className={mobileInfoIconClassName} aria-hidden />}>
+                  {addressLine}
+                </MobileInfoRow>
               ) : null}
             </div>
           ) : null}
@@ -318,7 +285,7 @@ export function RequestListRow({
       </td>
       <td className="px-4 py-3">
         <RequestStatusBadge status={request.progress} label={t(`progress.${request.progress}`)} />
-        {archivedLabel}
+        {archivedLabel ? <div className="mt-1">{archivedLabel}</div> : null}
       </td>
       <td className="hidden px-4 py-3 md:table-cell">
         <ContactCell email={request.customerEmail} phone={request.customerPhone} />
