@@ -943,6 +943,41 @@ export interface AutoSaveData {
   }>;
 }
 
+/** Thrown inside a save transaction when another save changed the version first. */
+class VersionChangedError extends Error {
+  constructor() {
+    super("The estimate version changed during the save.");
+  }
+}
+
+/**
+ * Last write of a save: bumps the version only if it still has the `updatedAt` the
+ * client started from. The check before the transaction catches most conflicts, but
+ * two saves arriving together can both pass it. This conditional UPDATE is the real
+ * check: a second save waits for the first one's row lock, then matches no row, and
+ * VersionChangedError rolls back everything it wrote. The caller reports a conflict.
+ * It runs after the section and item writes, so the lock order stays the same as
+ * before this check existed.
+ */
+async function updateVersionIfUnchanged(
+  tx: Prisma.TransactionClient,
+  input: { versionId: string; workspaceId: string; expectedUpdatedAt: Date },
+  data: Prisma.EstimateVersionUpdateManyMutationInput,
+): Promise<{ updatedAt: Date }> {
+  const rows = await tx.estimateVersion.updateManyAndReturn({
+    where: {
+      id: input.versionId,
+      workspaceId: input.workspaceId,
+      updatedAt: input.expectedUpdatedAt,
+    },
+    // Set explicitly: the conflict check depends on every save moving updatedAt.
+    data: { ...data, updatedAt: new Date() },
+    select: { updatedAt: true },
+  });
+  if (rows.length === 0) throw new VersionChangedError();
+  return rows[0];
+}
+
 export interface AutoSaveResult {
   conflict: boolean;
   updatedAt?: Date;
@@ -1005,7 +1040,7 @@ export async function autoSave(input: {
   };
 
   const updated = await prisma.$transaction(async (tx) => {
-    const updateData: Prisma.EstimateVersionUpdateInput = {};
+    const updateData: Prisma.EstimateVersionUpdateManyMutationInput = {};
     if (input.data.marginPercent !== undefined) {
       updateData.marginPercent = input.data.marginPercent;
     }
@@ -1022,21 +1057,27 @@ export async function autoSave(input: {
     }
 
     serverPerfStart("autoSaveAction.autoSaveVersion.autoSave.tx.versionUpdate");
-    const version = await tx.estimateVersion.update({
-      where: { id: input.versionId, workspaceId: input.workspaceId },
-      data: updateData,
-    });
-    serverPerfEnd("autoSaveAction.autoSaveVersion.autoSave.tx.versionUpdate");
+    let version: { updatedAt: Date };
+    try {
+      version = await updateVersionIfUnchanged(tx, input, updateData);
+    } finally {
+      serverPerfEnd("autoSaveAction.autoSaveVersion.autoSave.tx.versionUpdate");
+    }
 
     // After the version update, because the totals depend on the discount it stores.
+    // The sync leaves updatedAt alone, so the value returned here stays current.
     if (input.data.sections || input.data.discount !== undefined) {
       serverPerfStart("autoSaveAction.autoSaveVersion.autoSave.tx.syncTotals");
       await syncVersionTotals(input.versionId, input.workspaceId, tx);
       serverPerfEnd("autoSaveAction.autoSaveVersion.autoSave.tx.syncTotals");
     }
     return version;
-  }, ESTIMATE_WRITE_TRANSACTION);
+  }, ESTIMATE_WRITE_TRANSACTION).catch((error: unknown) => {
+    if (error instanceof VersionChangedError) return null;
+    throw error;
+  });
 
+  if (!updated) return { conflict: true };
   return { conflict: false, updatedAt: updated.updatedAt, before };
 }
 
@@ -1277,14 +1318,17 @@ export async function patchLineItem(input: {
     serverPerfEnd("patchLineItemAction.patchLineItem.tx.syncTotals");
 
     serverPerfStart("patchLineItemAction.patchLineItem.tx.versionUpdate");
-    const version = await tx.estimateVersion.update({
-      where: { id: input.versionId, workspaceId: input.workspaceId },
-      data: {},
-    });
-    serverPerfEnd("patchLineItemAction.patchLineItem.tx.versionUpdate");
-    return version;
-  }, ESTIMATE_WRITE_TRANSACTION);
+    try {
+      return await updateVersionIfUnchanged(tx, input, {});
+    } finally {
+      serverPerfEnd("patchLineItemAction.patchLineItem.tx.versionUpdate");
+    }
+  }, ESTIMATE_WRITE_TRANSACTION).catch((error: unknown) => {
+    if (error instanceof VersionChangedError) return null;
+    throw error;
+  });
 
+  if (!updated) return { conflict: true };
   return { conflict: false, updatedAt: updated.updatedAt };
 }
 
