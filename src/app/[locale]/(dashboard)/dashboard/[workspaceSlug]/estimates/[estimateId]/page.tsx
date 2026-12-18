@@ -6,6 +6,7 @@ import type { Locale } from "@/lib/locale";
 import { isLocale } from "@/lib/locale";
 import { isAvatarPreset } from "@/lib/avatars/user-avatar-presets";
 import { requireAuth } from "@/server/auth/require-auth";
+import { inaccessibleWorkspaceHref } from "@/server/workspaces/inaccessible-workspace";
 import { resolveWorkspaceBySlug } from "@/server/workspaces/active-workspace";
 import {
   getEstimateForEditor,
@@ -97,7 +98,7 @@ export default async function EstimateEditorPage({
   const resolved = await resolveWorkspaceBySlug(workspaceSlug, user.id);
 
   if (!resolved) {
-    redirect(`/${resolvedLocale}/dashboard`);
+    redirect(await inaccessibleWorkspaceHref(resolvedLocale, workspaceSlug, user.id));
   }
 
   const estimate = await getEstimateForEditor(estimateId, resolved.workspace.id);

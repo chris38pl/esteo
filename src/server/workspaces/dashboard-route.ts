@@ -3,6 +3,8 @@ import type { User } from "@prisma/client";
 
 import { hasPendingInboxItems } from "@/features/workspaces/server/inbox-state";
 import { countAccessibleWorkspaces } from "@/features/workspaces/server/accessible-workspaces";
+import { findLatestSuspendedMembership } from "@/features/workspaces/server/suspended-membership";
+import { dashboardSuspendedAccessHref } from "@/lib/dashboard-routes";
 import type { Locale } from "@/lib/locale";
 import { requireAuth } from "@/server/auth/require-auth";
 import {
@@ -49,6 +51,24 @@ function workspaceSettingsPath(locale: Locale, workspaceSlug: string): string {
 }
 
 /**
+ * Where a user with no workspace they can open lands. A suspended membership comes first:
+ * without it, a member whose only workspace locked them out would land on onboarding with no
+ * word about why. The suspended-access page links on to invitations or onboarding.
+ */
+export async function resolveNoWorkspaceLanding(
+  locale: Locale,
+  user: User,
+  hasPendingInbox: boolean,
+): Promise<string> {
+  const suspended = await findLatestSuspendedMembership(user.id);
+  if (suspended) {
+    return dashboardSuspendedAccessHref(locale, suspended.workspaceSlug);
+  }
+
+  return hasPendingInbox ? incomingInvitationsPath(locale) : onboardingPath(locale);
+}
+
+/**
  * Returns the URL to redirect to when the user has no accessible workspaces,
  * or null if they have at least one. Does NOT throw - safe to use in layouts
  * that render <ClientRedirect> instead of calling redirect().
@@ -57,7 +77,7 @@ async function resolveNoAccessUrl(locale: Locale, user: User): Promise<string | 
   const { accessibleCount, hasPendingInbox } = await getDashboardAccessState(user);
 
   if (accessibleCount === 0) {
-    return hasPendingInbox ? incomingInvitationsPath(locale) : onboardingPath(locale);
+    return resolveNoWorkspaceLanding(locale, user, hasPendingInbox);
   }
 
   return null;
@@ -100,7 +120,10 @@ export async function checkIncomingInvitationsAccess(locale: Locale): Promise<Ac
   if (!hasInbox) {
     return {
       user,
-      redirectTo: accessibleCount > 0 ? dashboardPath(locale) : onboardingPath(locale),
+      redirectTo:
+        accessibleCount > 0
+          ? dashboardPath(locale)
+          : await resolveNoWorkspaceLanding(locale, user, false),
     };
   }
 

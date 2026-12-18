@@ -6,12 +6,14 @@ import type { Locale } from "@/lib/locale";
 import { isLocale } from "@/lib/locale";
 import { requireAuth } from "@/server/auth/require-auth";
 import { resolveActiveWorkspace } from "@/server/workspaces/active-workspace";
+import { resolveNoWorkspaceLanding } from "@/server/workspaces/dashboard-route";
 import { ClientRedirect } from "@/components/routing/client-redirect";
 import { dashboardEstimatesHref } from "@/lib/dashboard-routes";
 
 /**
  * Bare /dashboard landing - immediately redirects to the appropriate destination:
  *  - User's last active workspace:  /dashboard/[slug]/estimates
+ *  - No workspaces, suspended membership: /dashboard/workspaces/suspended/[slug]
  *  - No workspaces, pending invites: /dashboard/invitations
  *  - No workspaces, no invites:      /dashboard/onboarding
  *
@@ -33,11 +35,7 @@ export default async function DashboardRootPage({
 
   if (accessible.length === 0) {
     const hasPending = await hasPendingInboxItems(user.email);
-    return (
-      <ClientRedirect
-        href={`/${resolvedLocale}/dashboard/${hasPending ? "invitations" : "onboarding"}`}
-      />
-    );
+    return <ClientRedirect href={await resolveNoWorkspaceLanding(resolvedLocale, user, hasPending)} />;
   }
 
   // Use last-active workspace (cookie / DB) as the landing target.

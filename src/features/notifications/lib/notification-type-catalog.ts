@@ -8,7 +8,7 @@ import type {
   NotificationScope,
   RecipientToken,
 } from "@/features/notifications/lib/notification-types";
-import { dashboardEstimatesHref } from "@/lib/dashboard-routes";
+import { dashboardEstimatesHref, dashboardSuspendedAccessHref } from "@/lib/dashboard-routes";
 import type { Locale } from "@/lib/locale";
 
 const issueStatusSchema = z.enum(["OPEN", "IN_PROGRESS", "ON_HOLD", "RESOLVED", "ARCHIVED"]);
@@ -31,6 +31,11 @@ const transferPayloadSchema = z.object({
 const billingWorkspacePayloadSchema = z.object({
   workspaceId: z.string(),
   workspaceName: z.string(),
+});
+
+/** Suspension or reactivation of one member. `changedAt` makes each event its own notification. */
+const memberAccessPayloadSchema = billingWorkspacePayloadSchema.extend({
+  changedAt: z.string(),
 });
 
 const subscriptionRenewalPayloadSchema = billingWorkspacePayloadSchema.extend({
@@ -77,6 +82,29 @@ export type NotificationTypeDefinition = {
 
 function workspaceBillingHref(ctx: EmitContext, path = "billing"): string {
   return `/${ctx.locale}/dashboard/${ctx.workspaceSlug}/${path}`;
+}
+
+/**
+ * Prefix shared by both suspension types for one member of one workspace, so reactivation can
+ * resolve whichever is open.
+ */
+export function memberSuspendedDedupeKeyPrefix(workspaceId: string, userId: string): string {
+  return `member:suspended:${workspaceId}:${userId}:`;
+}
+
+function memberSuspendedDedupeKey(ctx: EmitContext): string {
+  const userId = ctx.userIds?.[0];
+  if (!ctx.workspaceId || !userId) {
+    return "";
+  }
+  return `${memberSuspendedDedupeKeyPrefix(ctx.workspaceId, userId)}${String(ctx.payload.changedAt)}`;
+}
+
+/** A suspended member cannot open the workspace (billing included): show why instead. */
+function suspendedAccessHref(ctx: EmitContext): string {
+  return ctx.workspaceSlug
+    ? dashboardSuspendedAccessHref(ctx.locale as Locale, ctx.workspaceSlug)
+    : `/${ctx.locale}/dashboard`;
 }
 
 function invitationHref(ctx: EmitContext): string {
@@ -182,9 +210,9 @@ export const NOTIFICATION_TYPE_CATALOG = {
     scope: "user",
     category: "MEMBERSHIP",
     defaultRecipients: "explicit_user_ids",
-    metadataSchema: billingWorkspacePayloadSchema,
-    dedupeKey: (ctx) => `member:suspended:seat:${ctx.workspaceId}:${ctx.userIds?.[0]}`,
-    href: (ctx) => workspaceBillingHref(ctx, "billing/plans"),
+    metadataSchema: memberAccessPayloadSchema,
+    dedupeKey: memberSuspendedDedupeKey,
+    href: suspendedAccessHref,
   },
   member_suspended_unpaid: {
     state: "ACTION_REQUIRED",
@@ -192,9 +220,9 @@ export const NOTIFICATION_TYPE_CATALOG = {
     scope: "user",
     category: "MEMBERSHIP",
     defaultRecipients: "explicit_user_ids",
-    metadataSchema: billingWorkspacePayloadSchema,
-    dedupeKey: (ctx) => `member:suspended:unpaid:${ctx.workspaceId}:${ctx.userIds?.[0]}`,
-    href: (ctx) => workspaceBillingHref(ctx, "billing"),
+    metadataSchema: memberAccessPayloadSchema,
+    dedupeKey: memberSuspendedDedupeKey,
+    href: suspendedAccessHref,
   },
   member_reactivated: {
     state: "INFO",
@@ -202,8 +230,9 @@ export const NOTIFICATION_TYPE_CATALOG = {
     scope: "user",
     category: "MEMBERSHIP",
     defaultRecipients: "explicit_user_ids",
-    metadataSchema: billingWorkspacePayloadSchema,
-    dedupeKey: (ctx) => `member:reactivated:${ctx.workspaceId}:${ctx.userIds?.[0]}`,
+    metadataSchema: memberAccessPayloadSchema,
+    dedupeKey: (ctx) =>
+      `member:reactivated:${ctx.workspaceId}:${ctx.userIds?.[0]}:${String(ctx.payload.changedAt)}`,
     href: (ctx) =>
       ctx.workspaceSlug
         ? dashboardEstimatesHref(ctx.locale as Locale, ctx.workspaceSlug)

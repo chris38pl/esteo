@@ -5,6 +5,7 @@ import { dashboardEstimatesHref } from "@/lib/dashboard-routes";
 import { resolveRequestLocale } from "@/i18n/request-locale";
 import type { Locale } from "@/lib/locale";
 import { requireAuth } from "@/server/auth/require-auth";
+import { inaccessibleWorkspaceHref } from "@/server/workspaces/inaccessible-workspace";
 import { resolveWorkspaceBySlug } from "@/server/workspaces/active-workspace";
 import { requireRole } from "@/server/permissions/require-workspace";
 import { PermissionError } from "@/server/permissions/errors";
@@ -25,7 +26,7 @@ export default async function WorkspaceSettingsLayout({
   const resolved = await resolveWorkspaceBySlug(workspaceSlug, user.id);
 
   if (!resolved) {
-    redirect(`/${resolvedLocale}/dashboard`);
+    redirect(await inaccessibleWorkspaceHref(resolvedLocale, workspaceSlug, user.id));
   }
 
   try {

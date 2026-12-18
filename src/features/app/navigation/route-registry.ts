@@ -338,6 +338,14 @@ export const APP_ROUTE_REGISTRY: AppRouteEntry[] = [
     breadcrumbKey: "navbar.breadcrumbs.newWorkspace",
   },
   {
+    id: "dashboard.workspaces.suspended",
+    match: (ctx) => ctx.isDashboard && ctx.topLevelPage === "workspaces/suspended",
+    titleKey: "navbar.breadcrumbs.suspendedAccess",
+    titleFormat: "plain",
+    routeCategory: "navigation",
+    breadcrumbKey: "navbar.breadcrumbs.suspendedAccess",
+  },
+  {
     id: "dashboard.transfer",
     match: (ctx) => ctx.isDashboard && ctx.topLevelPage === "transfer",
     titleKey: "workspaces.transfer.modalTitle",

@@ -3,6 +3,7 @@ import type { PlatformRole, User, WorkspaceMember } from "@prisma/client";
 import { prisma } from "@/db/client";
 import { PermissionError } from "@/server/permissions/errors";
 import { hasMinimumRole } from "@/server/permissions/roles";
+import { createWorkspaceAccessSuspendedError } from "@/server/permissions/workspace-access-suspended-error";
 
 export type WorkspaceContext = {
   user: User;
@@ -120,8 +121,13 @@ export async function requireWorkspace(
 
   // Seat overage and unpaid workspaces suspend members (seat-overage.ts); the
   // row stays so they can be reactivated, but they lose access until then.
+  // Workspace pages send them to a page that says why (inaccessible-workspace.ts).
   if (membership.state !== "ACTIVE") {
-    throw new PermissionError("Your access to this workspace is suspended.");
+    throw await createWorkspaceAccessSuspendedError({
+      workspaceId,
+      workspaceLocale: workspace.defaultLocale,
+      reason: membership.suspendedReason,
+    });
   }
 
   return { user, membership };
