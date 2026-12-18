@@ -57,6 +57,7 @@ import type { EstimateActivityLogClient } from "@/features/estimates/lib/seriali
 import type { EstimateNoteClient } from "@/features/estimates/lib/serialize-estimate-notes";
 import type { PaymentInstallmentClient } from "@/features/estimates/lib/serialize-payment-installments";
 import { computePaymentSummary } from "@/features/estimates/lib/payment-installment-summary";
+import { isEstimateReceivable } from "@/features/payments/lib/receivable-estimate";
 import type { Currency } from "@/i18n/formatters";
 import { EstimateHistoryPanel } from "./estimate-history-panel";
 import { EstimateAttachmentsPanel } from "@/features/attachments/components/estimate-attachments-panel";
@@ -70,6 +71,7 @@ import { EstimateNotesPanel } from "./estimate-notes-panel";
 import { EstimatePaymentsPanel } from "./estimate-payments-panel";
 import { EstimateSummaryPanel } from "./summary/estimate-summary-panel";
 import { EstimateOverduePaymentsBanner } from "./estimate-overdue-payments-banner";
+import { EstimateConfirmDeleteDialog } from "./estimate-confirm-delete-dialog";
 import { EstimateEditorLayoutStyles } from "./estimate-editor-layout-styles";
 import { EstimateGeneratingSkeleton } from "./estimate-generating-skeleton";
 import { EstimateAiDraftRecoveryBanner } from "./estimate-ai-draft-recovery-banner";
@@ -661,14 +663,43 @@ export function EstimateEditor({
     triggerSave();
   };
 
-  const handleDeleteSection = async (sectionId: string) => {
+  // The target stays set while the dialog animates closed, so its text does not flash.
+  const [sectionPendingDelete, setSectionPendingDelete] = useState<SectionData | null>(null);
+  const [sectionDeleteOpen, setSectionDeleteOpen] = useState(false);
+
+  const deleteSectionNow = async (sectionId: string) => {
     if (isVersionReadOnly) return;
+    const index = sectionsRef.current.findIndex((s) => s.id === sectionId);
+    const removed = index >= 0 ? sectionsRef.current[index] : null;
     commitSections((prev) => prev.filter((s) => s.id !== sectionId));
-    await deleteSectionAction({
+    const result = await deleteSectionAction({
       sectionId,
       workspaceId: estimate.workspaceId,
       locale,
     });
+    if (!result.success && removed) {
+      // Put the section back where it was, so the screen matches what is saved.
+      commitSections((prev) => {
+        if (prev.some((s) => s.id === sectionId)) return prev;
+        const next = [...prev];
+        next.splice(Math.min(index, next.length), 0, removed);
+        return next;
+      });
+      appToast.error(t("editor.deleteSectionError"));
+    }
+  };
+
+  // An empty section goes at once; one with items asks first, because the delete is final.
+  const handleDeleteSection = async (sectionId: string) => {
+    if (isVersionReadOnly) return;
+    const section = sectionsRef.current.find((s) => s.id === sectionId);
+    if (!section) return;
+    if (section.items.length === 0) {
+      await deleteSectionNow(sectionId);
+      return;
+    }
+    setSectionPendingDelete(section);
+    setSectionDeleteOpen(true);
   };
 
   const handleAdvancedModeChange = useCallback(
@@ -955,6 +986,14 @@ export function EstimateEditor({
 
   const customerTotalGross = calculateEstimate(allItems, marginPercent).totalGross;
   const paymentSummary = computePaymentSummary(customerTotalGross, paymentInstallments);
+  // Same rule as the receivables list: no overdue alarm for a draft nobody has seen.
+  const overduePaymentsCount = isEstimateReceivable({
+    latestVersionId: estimate.latestVersionId,
+    versions: estimate.versions,
+    installments: paymentInstallments,
+  })
+    ? paymentSummary.overdueCount
+    : 0;
   const estimateCurrency: Currency = estimate.currency === "EUR" ? "EUR" : "PLN";
 
   const customerData = estimate.estimateRequest?.customerData as
@@ -1048,6 +1087,24 @@ export function EstimateEditor({
 
       {companyProfilePdfWarningDialog}
 
+      <EstimateConfirmDeleteDialog
+        open={sectionDeleteOpen}
+        onOpenChange={setSectionDeleteOpen}
+        title={
+          sectionPendingDelete?.title.trim()
+            ? t("confirmDelete.sectionTitleWithName", { name: sectionPendingDelete.title.trim() })
+            : t("confirmDelete.sectionTitle")
+        }
+        description={t("confirmDelete.sectionDescription", {
+          count: sectionPendingDelete?.items.length ?? 0,
+        })}
+        confirmLabel={t("confirmDelete.sectionConfirm")}
+        onConfirm={() => {
+          setSectionDeleteOpen(false);
+          if (sectionPendingDelete) void deleteSectionNow(sectionPendingDelete.id);
+        }}
+      />
+
       {!topPanelHidden ? (
         <div
           className={cn(
@@ -1109,7 +1166,7 @@ export function EstimateEditor({
         >
           <div className="min-w-0 space-y-4">
             <EstimateOverduePaymentsBanner
-              overdueCount={paymentSummary.overdueCount}
+              overdueCount={overduePaymentsCount}
               onOpenPayments={() => setActiveTab("payments")}
             />
             <div
@@ -1123,7 +1180,7 @@ export function EstimateEditor({
                 activeTab={activeTab}
                 onTabChange={setActiveTab}
                 attachmentsCount={attachmentsCount}
-                overduePaymentsCount={paymentSummary.overdueCount}
+                overduePaymentsCount={overduePaymentsCount}
                 topPanelHidden={topPanelHidden}
                 onToggleTopPanel={toggleTopPanel}
               />

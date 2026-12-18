@@ -174,7 +174,9 @@ export default async function EstimateEditorPage({
   const configurationSource = readConfigurationSource(estimate.aiMetadata);
   const sectionCount = serializedTree?.sections.length ?? 0;
   const requestStatus = estimate.estimateRequest?.status ?? "none";
-  const editorKey = `${activeVersionId ?? "none"}-${sectionCount}-${requestStatus}`;
+  // Remount only for a new version, an AI draft filling in (empty → filled) or a request status
+  // change. Adding or deleting a section must not remount: that would drop the open tab and state.
+  const editorKey = `${activeVersionId ?? "none"}-${sectionCount === 0 ? "empty" : "filled"}-${requestStatus}`;
 
   const rulesApplied = generationContext
     ? estimateAiRulesApplied(generationContext)

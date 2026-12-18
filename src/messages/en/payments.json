@@ -2,7 +2,7 @@
   "page": {
     "title": "Payments",
     "subtitle": "Browse all payments in one place.",
-    "empty": "No scheduled payments yet. Add a payment schedule in the Payments tab of an estimate."
+    "empty": "No receivables yet. Installments from an estimate's Payments tab show up here once you send the estimate to the client or record the first payment."
   },
   "list": {
     "searchPlaceholder": "Search payments, clients, estimates…",

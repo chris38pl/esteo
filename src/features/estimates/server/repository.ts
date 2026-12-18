@@ -1,3 +1,4 @@
+import { createId } from "@paralleldrive/cuid2";
 import { Prisma, type EstimateVersionStatus } from "@prisma/client";
 
 import { prisma } from "@/db/client";
@@ -68,6 +69,21 @@ export type RevisionSnapshot = {
   }>;
   marginPercent: number;
 };
+
+/**
+ * Limits for the interactive transactions that write estimate content (autosave,
+ * line item patch, version copy, revision restore, AI patch).
+ *
+ * Prisma's defaults are maxWait 2 s and timeout 5 s. When each database round trip
+ * cost about 95 ms, the row-by-row writes ran past 5 s and failed with P2028
+ * "Transaction not found". The writes are now a fixed handful of statements, so these
+ * limits only come into play when the database is slow: wait up to 5 s for a
+ * connection, and roll back after 15 s instead of holding the version's rows locked.
+ */
+export const ESTIMATE_WRITE_TRANSACTION = {
+  maxWait: 5_000,
+  timeout: 15_000,
+} satisfies { maxWait: number; timeout: number };
 
 // ---------------------------------------------------------------------------
 // Create
@@ -293,31 +309,22 @@ export async function createVersionCopy(input: {
       },
     });
 
-    for (const section of source.sections) {
-      const newSection = await tx.estimateSection.create({
-        data: {
-          workspaceId: input.workspaceId,
-          versionId: newVersion.id,
-          title: section.title,
-          sortOrder: section.sortOrder,
-        },
-      });
-
-      for (const item of section.lineItems) {
-        await tx.estimateLineItem.create({
-          data: {
-            workspaceId: input.workspaceId,
-            sectionId: newSection.id,
-            name: item.name,
-            unit: item.unit,
-            quantity: item.quantity,
-            unitPrice: item.unitPrice,
-            vatRate: item.vatRate,
-            sortOrder: item.sortOrder,
-          },
-        });
-      }
-    }
+    await insertSectionsWithItems(tx, {
+      workspaceId: input.workspaceId,
+      versionId: newVersion.id,
+      sections: source.sections.map((section) => ({
+        title: section.title,
+        sortOrder: section.sortOrder,
+        items: section.lineItems.map((item) => ({
+          name: item.name,
+          unit: item.unit,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          vatRate: item.vatRate,
+          sortOrder: item.sortOrder,
+        })),
+      })),
+    });
 
     await tx.estimate.update({
       where: { id: source.estimateId },
@@ -327,7 +334,59 @@ export async function createVersionCopy(input: {
     await syncVersionTotals(newVersion.id, input.workspaceId, tx);
 
     return { versionId: newVersion.id };
-  });
+  }, ESTIMATE_WRITE_TRANSACTION);
+}
+
+type SectionToInsert = {
+  title: string;
+  sortOrder: number;
+  items: Array<{
+    name: string;
+    unit: string | null;
+    quantity: Prisma.Decimal | number;
+    unitPrice: Prisma.Decimal | number;
+    vatRate: Prisma.Decimal | number;
+    sortOrder: number;
+  }>;
+};
+
+/**
+ * Inserts sections and their line items with two statements, whatever the size of the
+ * estimate. Section ids are made here so the items can point at them without reading
+ * the sections back.
+ */
+async function insertSectionsWithItems(
+  tx: Prisma.TransactionClient,
+  input: { workspaceId: string; versionId: string; sections: SectionToInsert[] },
+): Promise<void> {
+  if (input.sections.length === 0) {
+    return;
+  }
+
+  const sectionRows = input.sections.map((section) => ({
+    id: createId(),
+    workspaceId: input.workspaceId,
+    versionId: input.versionId,
+    title: section.title,
+    sortOrder: section.sortOrder,
+  }));
+  await tx.estimateSection.createMany({ data: sectionRows });
+
+  const itemRows = input.sections.flatMap((section, index) =>
+    section.items.map((item) => ({
+      workspaceId: input.workspaceId,
+      sectionId: sectionRows[index].id,
+      name: item.name,
+      unit: item.unit,
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+      vatRate: item.vatRate,
+      sortOrder: item.sortOrder,
+    })),
+  );
+  if (itemRows.length > 0) {
+    await tx.estimateLineItem.createMany({ data: itemRows });
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -814,30 +873,11 @@ export async function restoreRevision(
       data: { deletedAt: new Date() },
     });
 
-    for (const section of snapshot.sections) {
-      const newSection = await tx.estimateSection.create({
-        data: {
-          workspaceId: revision.workspaceId,
-          versionId,
-          title: section.title,
-          sortOrder: section.sortOrder,
-        },
-      });
-      for (const item of section.items) {
-        await tx.estimateLineItem.create({
-          data: {
-            workspaceId: revision.workspaceId,
-            sectionId: newSection.id,
-            name: item.name,
-            unit: item.unit,
-            quantity: item.quantity,
-            unitPrice: item.unitPrice,
-            vatRate: item.vatRate,
-            sortOrder: item.sortOrder,
-          },
-        });
-      }
-    }
+    await insertSectionsWithItems(tx, {
+      workspaceId: revision.workspaceId,
+      versionId,
+      sections: snapshot.sections,
+    });
 
     await tx.estimateVersion.update({
       where: { id: versionId },
@@ -845,7 +885,7 @@ export async function restoreRevision(
     });
 
     await syncVersionTotals(versionId, workspaceId, tx);
-  });
+  }, ESTIMATE_WRITE_TRANSACTION);
 }
 
 // ---------------------------------------------------------------------------
@@ -870,9 +910,53 @@ export interface AutoSaveData {
   }>;
 }
 
+/** Thrown inside a save transaction when another save changed the version first. */
+class VersionChangedError extends Error {
+  constructor() {
+    super("The estimate version changed during the save.");
+  }
+}
+
+/**
+ * Last write of a save: bumps the version only if it still has the `updatedAt` the
+ * client started from. The check before the transaction catches most conflicts, but
+ * two saves arriving together can both pass it. This conditional UPDATE is the real
+ * check: a second save waits for the first one's row lock, then matches no row, and
+ * VersionChangedError rolls back everything it wrote. The caller reports a conflict.
+ * It runs after the section and item writes, so the lock order stays the same as
+ * before this check existed.
+ */
+async function updateVersionIfUnchanged(
+  tx: Prisma.TransactionClient,
+  input: { versionId: string; workspaceId: string; expectedUpdatedAt: Date },
+  data: Prisma.EstimateVersionUpdateManyMutationInput,
+): Promise<{ updatedAt: Date }> {
+  const rows = await tx.estimateVersion.updateManyAndReturn({
+    where: {
+      id: input.versionId,
+      workspaceId: input.workspaceId,
+      updatedAt: input.expectedUpdatedAt,
+    },
+    // Set explicitly: the conflict check depends on every save moving updatedAt.
+    data: { ...data, updatedAt: new Date() },
+    select: { updatedAt: true },
+  });
+  if (rows.length === 0) throw new VersionChangedError();
+  return rows[0];
+}
+
 export interface AutoSaveResult {
   conflict: boolean;
   updatedAt?: Date;
+}
+
+export interface AutoSaveVersionResult extends AutoSaveResult {
+  /** The version as it was before this save; absent when the version was not found. */
+  before?: {
+    marginPercent: Prisma.Decimal;
+    estimateId: string;
+    versionNumber: number;
+  };
 }
 
 export async function autoSave(input: {
@@ -880,11 +964,20 @@ export async function autoSave(input: {
   workspaceId: string;
   data: AutoSaveData;
   expectedUpdatedAt: Date;
-}): Promise<AutoSaveResult> {
+}): Promise<AutoSaveVersionResult> {
   serverPerfStart("autoSaveAction.autoSaveVersion.autoSave.conflictCheck");
+  // Also returns what the service needs to log a margin change, so a save reads the
+  // version once instead of twice.
   const current = await prisma.estimateVersion.findFirst({
     where: { id: input.versionId, workspaceId: input.workspaceId },
-    select: { status: true, archivedAt: true, updatedAt: true },
+    select: {
+      status: true,
+      archivedAt: true,
+      updatedAt: true,
+      marginPercent: true,
+      estimateId: true,
+      versionNumber: true,
+    },
   });
 
   if (!current) {
@@ -903,74 +996,23 @@ export async function autoSave(input: {
   }
   serverPerfEnd("autoSaveAction.autoSaveVersion.autoSave.conflictCheck");
 
+  const before = {
+    marginPercent: current.marginPercent,
+    estimateId: current.estimateId,
+    versionNumber: current.versionNumber,
+  };
+
   const updated = await prisma.$transaction(async (tx) => {
-    const updateData: Prisma.EstimateVersionUpdateInput = {};
+    const updateData: Prisma.EstimateVersionUpdateManyMutationInput = {};
     if (input.data.marginPercent !== undefined) {
       updateData.marginPercent = input.data.marginPercent;
     }
 
     if (input.data.sections) {
       serverPerfStart("autoSaveAction.autoSaveVersion.autoSave.tx.updates");
-      await Promise.all(
-        input.data.sections.map(async (section) => {
-          if (!isPersistedEntityId(section.id)) {
-            console.warn("[estimate autosave] server skipped section without persisted id", {
-              kind: "section",
-              id: section.id,
-              title: section.title,
-            });
-            return;
-          }
-
-          await tx.estimateSection.updateMany({
-            where: {
-              id: section.id,
-              versionId: input.versionId,
-              workspaceId: input.workspaceId,
-              deletedAt: null,
-            },
-            data: {
-              title: section.title,
-              sortOrder: section.sortOrder,
-            },
-          });
-
-          await Promise.all(
-            section.items.map(async (item) => {
-              if (!isPersistedEntityId(item.id)) {
-                console.warn("[estimate autosave] server skipped line item without persisted id", {
-                  kind: "lineItem",
-                  id: item.id,
-                  sectionId: section.id,
-                  name: item.name,
-                });
-                return;
-              }
-
-              await tx.estimateLineItem.updateMany({
-                where: {
-                  id: item.id,
-                  workspaceId: input.workspaceId,
-                  deletedAt: null,
-                  section: {
-                    versionId: input.versionId,
-                    workspaceId: input.workspaceId,
-                    deletedAt: null,
-                  },
-                },
-                data: {
-                  name: item.name,
-                  unit: item.unit ?? null,
-                  quantity: item.quantity,
-                  unitPrice: item.unitPrice,
-                  vatRate: item.vatRate,
-                  sortOrder: item.sortOrder,
-                },
-              });
-            }),
-          );
-        }),
-      );
+      const rows = collectPersistedAutoSaveRows(input.data.sections);
+      await updateChangedSections(tx, input.versionId, input.workspaceId, rows.sections);
+      await updateChangedLineItems(tx, input.versionId, input.workspaceId, rows.items);
       serverPerfEnd("autoSaveAction.autoSaveVersion.autoSave.tx.updates");
 
       serverPerfStart("autoSaveAction.autoSaveVersion.autoSave.tx.syncTotals");
@@ -979,15 +1021,182 @@ export async function autoSave(input: {
     }
 
     serverPerfStart("autoSaveAction.autoSaveVersion.autoSave.tx.versionUpdate");
-    const version = await tx.estimateVersion.update({
-      where: { id: input.versionId, workspaceId: input.workspaceId },
-      data: updateData,
-    });
-    serverPerfEnd("autoSaveAction.autoSaveVersion.autoSave.tx.versionUpdate");
-    return version;
+    try {
+      return await updateVersionIfUnchanged(tx, input, updateData);
+    } finally {
+      serverPerfEnd("autoSaveAction.autoSaveVersion.autoSave.tx.versionUpdate");
+    }
+  }, ESTIMATE_WRITE_TRANSACTION).catch((error: unknown) => {
+    if (error instanceof VersionChangedError) return null;
+    throw error;
   });
 
-  return { conflict: false, updatedAt: updated.updatedAt };
+  if (!updated) return { conflict: true };
+  return { conflict: false, updatedAt: updated.updatedAt, before };
+}
+
+type AutoSaveSectionRow = { id: string; title: string; sortOrder: number };
+type AutoSaveLineItemRow = {
+  id: string;
+  name: string;
+  unit: string | null;
+  quantity: number;
+  unitPrice: number;
+  vatRate: number;
+  sortOrder: number;
+};
+
+/**
+ * Flattens the autosave payload into the rows to write. Rows the client has not saved
+ * yet (temp- ids) are skipped with a warning, as before. If an id appears twice, the
+ * later row wins, which is what the old one-update-per-row loop did.
+ */
+function collectPersistedAutoSaveRows(sections: NonNullable<AutoSaveData["sections"]>): {
+  sections: AutoSaveSectionRow[];
+  items: AutoSaveLineItemRow[];
+} {
+  const sectionRows = new Map<string, AutoSaveSectionRow>();
+  const itemRows = new Map<string, AutoSaveLineItemRow>();
+
+  for (const section of sections) {
+    if (!isPersistedEntityId(section.id)) {
+      console.warn("[estimate autosave] server skipped section without persisted id", {
+        kind: "section",
+        id: section.id,
+        title: section.title,
+      });
+      continue;
+    }
+
+    sectionRows.delete(section.id);
+    sectionRows.set(section.id, {
+      id: section.id,
+      title: section.title,
+      sortOrder: section.sortOrder,
+    });
+
+    for (const item of section.items) {
+      if (!isPersistedEntityId(item.id)) {
+        console.warn("[estimate autosave] server skipped line item without persisted id", {
+          kind: "lineItem",
+          id: item.id,
+          sectionId: section.id,
+          name: item.name,
+        });
+        continue;
+      }
+
+      for (const value of [item.quantity, item.unitPrice, item.vatRate]) {
+        // JSON would turn NaN and Infinity into null; refuse them as Prisma did.
+        if (typeof value === "number" && !Number.isFinite(value)) {
+          throw new Error("Line item numbers must be finite.");
+        }
+      }
+
+      itemRows.delete(item.id);
+      itemRows.set(item.id, {
+        id: item.id,
+        name: item.name,
+        unit: item.unit ?? null,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        vatRate: item.vatRate,
+        sortOrder: item.sortOrder,
+      });
+    }
+  }
+
+  return { sections: [...sectionRows.values()], items: [...itemRows.values()] };
+}
+
+/**
+ * One UPDATE for all sections of the payload. The database compares each row with
+ * what is stored and writes only the ones that changed. Scoped to the version and
+ * workspace, and live sections only, like the per-row updateMany it replaces. A field
+ * missing from the payload keeps its stored value, as Prisma does with undefined.
+ */
+async function updateChangedSections(
+  tx: Prisma.TransactionClient,
+  versionId: string,
+  workspaceId: string,
+  rows: AutoSaveSectionRow[],
+): Promise<void> {
+  if (rows.length === 0) {
+    return;
+  }
+
+  await tx.$executeRaw`
+    UPDATE "EstimateSection" AS s
+    SET "title" = COALESCE(v."title", s."title"),
+        "sortOrder" = COALESCE(v."sortOrder", s."sortOrder"),
+        "updatedAt" = (NOW() AT TIME ZONE 'UTC')
+    FROM jsonb_to_recordset(${JSON.stringify(rows)}::text::jsonb)
+      AS v("id" text, "title" text, "sortOrder" integer)
+    WHERE s."id" = v."id"
+      AND s."versionId" = ${versionId}
+      AND s."workspaceId" = ${workspaceId}
+      AND s."deletedAt" IS NULL
+      AND (s."title", s."sortOrder") IS DISTINCT FROM (
+        COALESCE(v."title", s."title"),
+        COALESCE(v."sortOrder", s."sortOrder")
+      )
+  `;
+}
+
+/**
+ * One UPDATE for all line items of the payload, writing only the rows that changed.
+ * Numbers travel as JSON text and become numeric in the database, so they are stored
+ * with the same digits Prisma wrote. Scoped like the per-row updateMany it replaces:
+ * live item, same workspace, in a live section of this version. A field missing from
+ * the payload keeps its stored value; a missing unit becomes null, as before.
+ */
+async function updateChangedLineItems(
+  tx: Prisma.TransactionClient,
+  versionId: string,
+  workspaceId: string,
+  rows: AutoSaveLineItemRow[],
+): Promise<void> {
+  if (rows.length === 0) {
+    return;
+  }
+
+  await tx.$executeRaw`
+    UPDATE "EstimateLineItem" AS li
+    SET "name" = COALESCE(v."name", li."name"),
+        "unit" = v."unit",
+        "quantity" = COALESCE(v."quantity", li."quantity"),
+        "unitPrice" = COALESCE(v."unitPrice", li."unitPrice"),
+        "vatRate" = COALESCE(v."vatRate", li."vatRate"),
+        "sortOrder" = COALESCE(v."sortOrder", li."sortOrder"),
+        "updatedAt" = (NOW() AT TIME ZONE 'UTC')
+    FROM jsonb_to_recordset(${JSON.stringify(rows)}::text::jsonb)
+      AS v(
+        "id" text,
+        "name" text,
+        "unit" text,
+        "quantity" numeric,
+        "unitPrice" numeric,
+        "vatRate" numeric,
+        "sortOrder" integer
+      ),
+      "EstimateSection" AS s
+    WHERE li."id" = v."id"
+      AND li."workspaceId" = ${workspaceId}
+      AND li."deletedAt" IS NULL
+      AND s."id" = li."sectionId"
+      AND s."versionId" = ${versionId}
+      AND s."workspaceId" = ${workspaceId}
+      AND s."deletedAt" IS NULL
+      AND (li."name", li."unit", li."quantity", li."unitPrice", li."vatRate", li."sortOrder")
+        IS DISTINCT FROM (
+          COALESCE(v."name", li."name"),
+          v."unit",
+          COALESCE(v."quantity", li."quantity"),
+          COALESCE(v."unitPrice", li."unitPrice"),
+          COALESCE(v."vatRate", li."vatRate"),
+          COALESCE(v."sortOrder", li."sortOrder")
+        )
+  `;
 }
 
 export interface PatchLineItemData {
@@ -1060,14 +1269,17 @@ export async function patchLineItem(input: {
     serverPerfEnd("patchLineItemAction.patchLineItem.tx.syncTotals");
 
     serverPerfStart("patchLineItemAction.patchLineItem.tx.versionUpdate");
-    const version = await tx.estimateVersion.update({
-      where: { id: input.versionId, workspaceId: input.workspaceId },
-      data: {},
-    });
-    serverPerfEnd("patchLineItemAction.patchLineItem.tx.versionUpdate");
-    return version;
+    try {
+      return await updateVersionIfUnchanged(tx, input, {});
+    } finally {
+      serverPerfEnd("patchLineItemAction.patchLineItem.tx.versionUpdate");
+    }
+  }, ESTIMATE_WRITE_TRANSACTION).catch((error: unknown) => {
+    if (error instanceof VersionChangedError) return null;
+    throw error;
   });
 
+  if (!updated) return { conflict: true };
   return { conflict: false, updatedAt: updated.updatedAt };
 }
 

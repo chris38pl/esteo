@@ -2,7 +2,7 @@
   "page": {
     "title": "Płatności",
     "subtitle": "Przeglądaj wszystkie płatności w jednym miejscu.",
-    "empty": "Brak zaplanowanych płatności. Dodaj harmonogram w zakładce Płatności w wycenie."
+    "empty": "Brak należności. Raty z zakładki Płatności w wycenie pojawią się tutaj, gdy wyślesz wycenę klientowi albo zarejestrujesz pierwszą wpłatę."
   },
   "list": {
     "searchPlaceholder": "Szukaj płatności, klienta, wyceny…",

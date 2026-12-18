@@ -14,6 +14,7 @@ import {
 } from "@/features/estimates/lib/payment-installment-status";
 import type { PaymentInstallmentClient } from "@/features/estimates/lib/serialize-payment-installments";
 import { serializePaymentInstallment } from "@/features/estimates/lib/serialize-payment-installments";
+import { receivableEstimateWhere } from "@/features/payments/server/receivable-estimates";
 import type { Locale } from "@/lib/locale";
 
 export type PaymentListPageItem = {
@@ -40,10 +41,7 @@ export async function loadPaymentsForListPage(
 ): Promise<PaymentListPageItem[]> {
   const rows = await prisma.paymentInstallment.findMany({
     where: {
-      estimate: {
-        workspaceId,
-        deletedAt: null,
-      },
+      estimate: receivableEstimateWhere(workspaceId),
     },
     include: {
       estimate: {

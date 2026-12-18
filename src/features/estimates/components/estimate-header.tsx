@@ -29,7 +29,10 @@ import { EstimateRulesIndicator } from "./estimate-rules-indicator";
 import { EstimateHeaderPinMenuItem } from "./estimate-header-pin-menu-item";
 import { EstimateHeaderRenameMenuItem } from "./estimate-header-rename-menu-item";
 import { EstimateRenameDialog } from "./estimate-rename-dialog";
-import { EstimateHeaderVersionMenuItems } from "./estimate-header-version-menu-items";
+import {
+  EstimateHeaderVersionMenuItems,
+  EstimateVersionDeleteDialog,
+} from "./estimate-header-version-menu-items";
 import { EstimateHeaderRetryAiMenuItem } from "./estimate-header-retry-ai-menu-item";
 import { EstimateHeaderPdfExportMenuItem } from "./estimate-header-pdf-export-menu-item";
 import type { EstimatePdfBeforeExportResult } from "@/features/estimates/hooks/use-estimate-pdf-output";
@@ -136,6 +139,9 @@ function EstimateHeaderMoreMenu({
   trigger,
 }: EstimateHeaderMoreMenuProps) {
   const t = useTranslations("estimates");
+  const [deleteVersionOpen, setDeleteVersionOpen] = useState(false);
+  const activeVersionNumber =
+    versions.find((version) => version.id === activeVersionId)?.versionNumber ?? null;
 
   const workflowActionProps = {
     estimateId,
@@ -152,6 +158,7 @@ function EstimateHeaderMoreMenu({
   };
 
   return (
+    <>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
       <DropdownMenuContent align="end">
@@ -172,6 +179,7 @@ function EstimateHeaderMoreMenu({
           workspaceId={workspaceId}
           workspaceSlug={workspaceSlug}
           locale={locale}
+          onRequestDelete={() => setDeleteVersionOpen(true)}
         />
         {canManualRetryAiDraft ? (
           <EstimateHeaderRetryAiMenuItem
@@ -198,6 +206,17 @@ function EstimateHeaderMoreMenu({
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    <EstimateVersionDeleteDialog
+      open={deleteVersionOpen}
+      onOpenChange={setDeleteVersionOpen}
+      estimateId={estimateId}
+      activeVersionId={activeVersionId}
+      versionNumber={activeVersionNumber}
+      workspaceId={workspaceId}
+      workspaceSlug={workspaceSlug}
+      locale={locale}
+    />
+    </>
   );
 }
 

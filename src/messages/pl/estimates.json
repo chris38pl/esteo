@@ -312,6 +312,8 @@
       "markUnpaid": "Oznacz jako nieopłacone",
       "dragHandle": "Przeciągnij, aby zmienić kolejność",
       "noDueDate": "Brak terminu",
+      "actionError": "Nie udało się zapisać zmiany w płatnościach. Spróbuj ponownie.",
+      "scheduleMismatch": "Transze sumują się do {scheduled}, a wycena jest warta {total} (różnica {difference}). Popraw kwoty albo wygeneruj harmonogram od nowa.",
       "deleteConfirm": "Usunąć tę transzę?",
       "deleteDialog": {
         "title": "Usunąć transzę?",
@@ -560,6 +562,7 @@
     "addingItem": "Dodawanie pozycji…",
     "addSectionError": "Nie udało się dodać sekcji. Spróbuj ponownie.",
     "addItemError": "Nie udało się dodać pozycji. Spróbuj ponownie.",
+    "deleteSectionError": "Nie udało się usunąć sekcji. Spróbuj ponownie.",
     "sectionCount": "{count, plural, one {# sekcja} few {# sekcje} many {# sekcji} other {# sekcji}}",
     "itemCount": "{count, plural, one {# pozycja} few {# pozycje} many {# pozycji} other {# pozycji}}",
     "collapseSection": "Zwiń sekcję",
@@ -569,7 +572,7 @@
     "archivedBanner": "Ta wersja jest zarchiwizowana i nie można jej edytować.",
     "readOnlyBanner": "Wysłano do klienta - nie można już edytować. Utwórz nową wersję, jeśli coś zmieniasz.",
     "sendInProgressBanner": "Trwa wysyłka wyceny… Edycja pozycji jest tymczasowo zablokowana.",
-    "conflictBanner": "Inny użytkownik zapisał tę wycenę. Odśwież, aby kontynuować edycję.",
+    "conflictBanner": "Ta wersja została zmieniona w innym miejscu (w innej karcie albo przez innego użytkownika), więc Twoich ostatnich zmian nie zapisaliśmy, żeby niczego nie nadpisać. Odśwież, aby wczytać aktualną wersję.",
     "reload": "Odśwież",
     "columns": {
       "no": "Lp.",
@@ -648,6 +651,7 @@
       "archiveVersion": "Archiwizuj",
       "unarchiveVersion": "Przywróć z archiwum",
       "deleteVersion": "Usuń wersję",
+      "versionActionError": "Nie udało się zmienić wersji. Spróbuj ponownie.",
       "morePlaceholder": "Dodatkowe akcje",
       "send": "Wyślij",
       "resend": "Wyślij ponownie",
@@ -722,7 +726,18 @@
     "rejected": "Wycena oznaczona jako odrzucona",
     "reopened": "Wycena ponownie otwarta do statusu Wysłana"
   },
+  "confirmDelete": {
+    "cancel": "Anuluj",
+    "deleting": "Usuwanie…",
+    "versionTitle": "Usunąć wersję {number}?",
+    "versionDescription": "Wersja zostanie trwale usunięta razem ze wszystkimi sekcjami i pozycjami. Tej operacji nie można cofnąć.",
+    "sectionTitle": "Usunąć sekcję?",
+    "sectionTitleWithName": "Usunąć sekcję „{name}”?",
+    "sectionDescription": "{count, plural, one {Usuniesz ją razem z # pozycją.} few {Usuniesz ją razem z # pozycjami.} many {Usuniesz ją razem z # pozycjami.} other {Usuniesz ją razem z # pozycjami.}} W edytorze nie da się tego cofnąć.",
+    "sectionConfirm": "Usuń sekcję"
+  },
   "autosave": {
+    "pending": "Niezapisane zmiany",
     "saving": "Zapisywanie…",
     "saved": "Zapisano",
     "error": "Błąd zapisu",
@@ -898,7 +913,7 @@
     "userIdShort": "Użytkownik {id}",
     "created": "Utworzono",
     "createdOn": "z {date}",
-    "lastUpdated": "Zaaktualizowano",
+    "lastUpdated": "Zaktualizowano",
     "editedBy": "przez {user}",
     "investmentFallback": "Typ inwestycji",
     "empty": "-",

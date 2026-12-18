@@ -45,38 +45,34 @@ export async function syncVersionTotals(
 ): Promise<{ totalNet: number; totalGross: number }> {
   const client = tx ?? prisma;
 
-  const version = await client.estimateVersion.findFirst({
-    where: { id: versionId, workspaceId },
-    include: {
-      sections: {
-        where: { deletedAt: null },
-        include: {
-          lineItems: {
-            where: { deletedAt: null },
-          },
-        },
+  // Live items in live sections of this version, in one query. Reading the version
+  // with its sections and items took three, one per level.
+  const lineItems = await client.estimateLineItem.findMany({
+    where: {
+      deletedAt: null,
+      section: {
+        versionId,
+        deletedAt: null,
+        version: { workspaceId },
       },
     },
+    select: { quantity: true, unitPrice: true, vatRate: true },
   });
 
-  if (!version) {
-    return { totalNet: 0, totalGross: 0 };
-  }
-
-  const items = version.sections.flatMap((section) =>
-    section.lineItems.map((lineItem) => ({
-      quantity: Number(lineItem.quantity),
-      unitPrice: Number(lineItem.unitPrice),
-      vatRate: Number(lineItem.vatRate),
-    })),
-  );
+  const items = lineItems.map((lineItem) => ({
+    quantity: Number(lineItem.quantity),
+    unitPrice: Number(lineItem.unitPrice),
+    vatRate: Number(lineItem.vatRate),
+  }));
 
   const { totalNet, totalGross } = calculateEstimate(items, 0);
 
+  // The workspace condition keeps the old rule: a version outside the workspace is
+  // never written (it used to return early when the version was not found).
   await client.$executeRaw`
     UPDATE "EstimateVersion"
     SET "totalNet" = ${totalNet}, "totalGross" = ${totalGross}
-    WHERE "id" = ${versionId}
+    WHERE "id" = ${versionId} AND "workspaceId" = ${workspaceId}
   `;
 
   return { totalNet, totalGross };
