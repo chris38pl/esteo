@@ -25,7 +25,8 @@
       "workspace_not_found": "Ta przestrzeń nie istnieje albo nie masz już do niej dostępu.",
       "not_member": "Nie należysz do tej przestrzeni.",
       "view_only": "W tej przestrzeni masz tylko podgląd. O uprawnienia do edycji poproś właściciela przestrzeni.",
-      "insufficient_role": "Nie masz uprawnień do tej czynności w tej przestrzeni."
+      "insufficient_role": "Nie masz uprawnień do tej czynności w tej przestrzeni.",
+      "access_suspended": "Twój dostęp do tej przestrzeni jest zawieszony. Skontaktuj się z jej właścicielem."
     }
   },
   "databaseUnavailable": {

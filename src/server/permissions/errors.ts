@@ -8,7 +8,9 @@ export type PermissionErrorCode =
   /** A VIEWER tried something that needs MEMBER or higher. */
   | "view_only"
   /** Any other role that is below the required one. */
-  | "insufficient_role";
+  | "insufficient_role"
+  /** The membership is suspended (seat overage, unpaid plan). */
+  | "access_suspended";
 
 export class PermissionError extends Error {
   readonly code?: PermissionErrorCode;

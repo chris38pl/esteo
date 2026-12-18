@@ -17,12 +17,11 @@ const ACCESS_SUSPENDED_MESSAGES = {
  * return `error.message` to the UI, so the message is already translated.
  */
 export class WorkspaceAccessSuspendedError extends PermissionError {
-  readonly code = "WORKSPACE_ACCESS_SUSPENDED";
   readonly workspaceId: string;
   readonly reason: WorkspaceMemberSuspendedReason | null;
 
   constructor(message: string, workspaceId: string, reason: WorkspaceMemberSuspendedReason | null) {
-    super(message);
+    super(message, "access_suspended");
     this.name = "WorkspaceAccessSuspendedError";
     this.workspaceId = workspaceId;
     this.reason = reason;
