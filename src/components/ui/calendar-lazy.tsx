@@ -1,18 +1,63 @@
 "use client";
 
-import dynamic from "next/dynamic";
+import { lazy, Suspense, useState, type ComponentProps } from "react";
 
-const loadCalendar = () => import("./calendar").then((mod) => mod.Calendar);
+import type { Calendar } from "./calendar";
+
+const loadCalendar = () => import("./calendar").then((mod) => ({ default: mod.Calendar }));
+
+const CalendarOnDemand = lazy(loadCalendar);
 
 /** Starts downloading the calendar early, e.g. when the pointer reaches the button that opens it. */
 export function preloadCalendar() {
   void loadCalendar();
 }
 
+/** Week rows the calendar draws for a month (weeks start on Sunday, as in `Calendar`). */
+function countWeekRows(year: number, monthIndex: number): number {
+  const firstWeekday = new Date(year, monthIndex, 1).getDay();
+  const days = new Date(year, monthIndex + 1, 0).getDate();
+  return Math.ceil((firstWeekday + days) / 7);
+}
+
+/** Empty box the size of the calendar that is loading, so the popover does not resize. */
+function CalendarPlaceholder({ month, numberOfMonths }: { month?: Date; numberOfMonths: number }) {
+  const [today] = useState(() => new Date());
+  const start = month ?? today;
+  const weekRows = Math.max(
+    ...Array.from({ length: numberOfMonths }, (_, index) =>
+      countWeekRows(start.getFullYear(), start.getMonth() + index),
+    ),
+  );
+
+  return (
+    <div
+      aria-hidden
+      style={{
+        // Padding, month name, gap and weekday names, then 2.5rem per week row.
+        minHeight: `${5.7 + weekRows * 2.5}rem`,
+        // Seven 2rem days per month, 1rem between months, padding.
+        minWidth: `${numberOfMonths * 15 + 0.5}rem`,
+      }}
+    />
+  );
+}
+
 /**
  * `Calendar` (react-day-picker and date-fns) loaded the first time it renders. Use it where the
  * calendar only shows inside a popover, so its code is not part of the page's first load.
  */
-export const LazyCalendar = dynamic(loadCalendar, {
-  loading: () => <div aria-hidden className="min-h-[17rem] min-w-[15.5rem]" />,
-});
+export function LazyCalendar(props: ComponentProps<typeof Calendar>) {
+  return (
+    <Suspense
+      fallback={
+        <CalendarPlaceholder
+          month={props.month ?? props.defaultMonth}
+          numberOfMonths={props.numberOfMonths ?? 1}
+        />
+      }
+    >
+      <CalendarOnDemand {...props} />
+    </Suspense>
+  );
+}
