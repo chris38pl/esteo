@@ -578,6 +578,7 @@
       "no": "Lp.",
       "name": "Nazwa pozycji",
       "unit": "Jednostka",
+      "unitShort": "J.m.",
       "qty": "Ilość",
       "baseUnitPrice": "Cena bazowa",
       "unitPrice": "Cena jedn. (netto)",

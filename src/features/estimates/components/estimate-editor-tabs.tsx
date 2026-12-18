@@ -51,30 +51,25 @@ const TAB_IDS: EstimateEditorTabId[] = [
   "notes",
 ];
 
-const MOBILE_PINNED_TAB_IDS = ["items", "summary"] as const;
-const MOBILE_DEFAULT_THIRD_TAB: EstimateEditorTabId = "attachments";
-const MOBILE_OVERFLOW_TAB_IDS: EstimateEditorTabId[] = [
-  "documents",
-  "history",
-  "payments",
-  "notes",
-];
+const MOBILE_PINNED_TAB_IDS: EstimateEditorTabId[] = ["items", "summary"];
 
-function getMobileVisibleTabIds(activeTab: EstimateEditorTabId): EstimateEditorTabId[] {
-  const third = MOBILE_OVERFLOW_TAB_IDS.includes(activeTab)
-    ? activeTab
-    : MOBILE_DEFAULT_THIRD_TAB;
+/** Phones show three tabs. Overdue payments take the third slot so they are never hidden. */
+function getMobileDefaultThirdTab(overduePaymentsCount: number): EstimateEditorTabId {
+  return overduePaymentsCount > 0 ? "payments" : "attachments";
+}
+
+function getMobileVisibleTabIds(
+  activeTab: EstimateEditorTabId,
+  overduePaymentsCount: number,
+): EstimateEditorTabId[] {
+  const third = MOBILE_PINNED_TAB_IDS.includes(activeTab)
+    ? getMobileDefaultThirdTab(overduePaymentsCount)
+    : activeTab;
   return [...MOBILE_PINNED_TAB_IDS, third];
 }
 
-function getMobileOverflowMenuTabIds(activeTab: EstimateEditorTabId): EstimateEditorTabId[] {
-  if (MOBILE_OVERFLOW_TAB_IDS.includes(activeTab)) {
-    return [
-      MOBILE_DEFAULT_THIRD_TAB,
-      ...MOBILE_OVERFLOW_TAB_IDS.filter((id) => id !== activeTab),
-    ];
-  }
-  return MOBILE_OVERFLOW_TAB_IDS;
+function getMobileOverflowMenuTabIds(visibleTabIds: EstimateEditorTabId[]): EstimateEditorTabId[] {
+  return TAB_IDS.filter((id) => !visibleTabIds.includes(id));
 }
 
 function TabButton({
@@ -120,8 +115,8 @@ export function EstimateEditorTabs({
 }: EstimateEditorTabsProps) {
   const t = useTranslations("estimates");
   const tTopPanel = useTranslations("estimates.editor.topPanel");
-  const mobileVisibleTabIds = getMobileVisibleTabIds(activeTab);
-  const mobileOverflowMenuTabIds = getMobileOverflowMenuTabIds(activeTab);
+  const mobileVisibleTabIds = getMobileVisibleTabIds(activeTab, overduePaymentsCount);
+  const mobileOverflowMenuTabIds = getMobileOverflowMenuTabIds(mobileVisibleTabIds);
 
   function tabLabel(tabId: EstimateEditorTabId): string {
     if (tabId === "attachments") {

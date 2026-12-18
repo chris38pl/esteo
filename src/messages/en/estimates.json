@@ -578,6 +578,7 @@
       "no": "#",
       "name": "Item name",
       "unit": "Unit",
+      "unitShort": "Unit",
       "qty": "Qty",
       "baseUnitPrice": "Base unit price",
       "unitPrice": "Unit price (net)",

@@ -1,6 +1,52 @@
 /** Borderless table cell inputs (line items + section titles). */
 export const estimateFlatInputClassName =
-  "h-8 min-w-0 rounded-none border-0! bg-transparent! px-1 text-sm shadow-none! hover:bg-transparent focus-visible:border-0! focus-visible:ring-0! dark:border-0! dark:bg-transparent! dark:shadow-none! dark:hover:bg-transparent dark:focus-visible:border-0! dark:focus-visible:ring-0!";
+  "h-8 min-w-0 rounded-none border-0! bg-transparent! px-1 text-sm shadow-none! hover:bg-transparent focus-visible:border-0! focus-visible:ring-1! focus-visible:ring-inset focus-visible:ring-primary/45! dark:border-0! dark:bg-transparent! dark:shadow-none! dark:hover:bg-transparent dark:focus-visible:border-0! dark:focus-visible:ring-primary/55!";
+
+/**
+ * Column widths of the estimate items table. The table follows its own width
+ * (container `items`), not the window, because the sidebar and the AI panel take
+ * part of the window. Below the full width it hides the net value column (the
+ * section rows and the summary still show net totals) and tightens the others,
+ * so every column and the row menu stay on screen.
+ */
+export const estimateItemsColumnClassNames = {
+  basic: {
+    table: "min-w-[42rem] @min-[56rem]/items:min-w-[55rem]",
+    position: "w-11 @min-[56rem]/items:w-14",
+    name: "min-w-[10rem] @min-[56rem]/items:min-w-[12rem]",
+    unit: "w-16 @min-[56rem]/items:w-20",
+    unitShortLabel: "no-underline @min-[56rem]/items:hidden",
+    unitFullLabel: "hidden @min-[56rem]/items:inline",
+    quantity: "w-[4.5rem] @min-[56rem]/items:w-20",
+    price: "w-24 @min-[56rem]/items:w-28",
+    net: "hidden w-28 @min-[56rem]/items:table-cell",
+    vat: "w-14 @min-[56rem]/items:w-16",
+    gross: "w-[6.5rem] @min-[56rem]/items:w-28",
+  },
+  advanced: {
+    table: "min-w-[48rem] @min-[64rem]/items:min-w-[62.5rem]",
+    position: "w-11 @min-[64rem]/items:w-14",
+    name: "min-w-[10rem] @min-[64rem]/items:min-w-[12rem]",
+    unit: "w-16 @min-[64rem]/items:w-20",
+    unitShortLabel: "no-underline @min-[64rem]/items:hidden",
+    unitFullLabel: "hidden @min-[64rem]/items:inline",
+    quantity: "w-[4.5rem] @min-[64rem]/items:w-20",
+    price: "w-24 @min-[64rem]/items:w-28",
+    net: "hidden w-28 @min-[64rem]/items:table-cell",
+    vat: "w-14 @min-[64rem]/items:w-16",
+    gross: "w-[6.5rem] @min-[64rem]/items:w-28",
+  },
+} as const;
+
+export type EstimateItemsColumnClassNames =
+  (typeof estimateItemsColumnClassNames)[keyof typeof estimateItemsColumnClassNames];
+
+/**
+ * Row menu button: shown on hover with a mouse, but always visible on touch
+ * screens and whenever the row has keyboard focus, so it can be found at all.
+ */
+export const estimateRowMenuButtonClassName =
+  "size-8 rounded-md opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100!";
 
 /**
  * Section header row - slightly lighter than line items.

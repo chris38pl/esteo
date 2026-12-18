@@ -14,8 +14,7 @@
       "totalGross": "Wartość brutto",
       "received": "Otrzymano",
       "remaining": "Do zapłaty",
-      "overdue": "Po terminie",
-      "count": "Liczba płatności"
+      "overdue": "Po terminie"
     },
     "statusTabs": {
       "label": "Filtruj według statusu",
@@ -36,7 +35,6 @@
       "payment": "Płatność",
       "client": "Klient",
       "estimate": "Wycena",
-      "dueDate": "Termin",
       "grossValue": "Wartość brutto",
       "received": "Otrzymano",
       "remaining": "Pozostało",

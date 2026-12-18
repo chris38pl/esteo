@@ -259,42 +259,8 @@ export function RequestDetailPanel({
         />
       </div>
 
-      <div className="grid min-w-0 gap-6 lg:grid-cols-2 lg:items-start">
-        <DetailCard icon={User} title={t("detail.customerSection")}>
-          <DetailRow label={t("detail.name")}>
-            {request.customerData?.fullName ?? "-"}
-          </DetailRow>
-          <DetailRow label={t("detail.email")}>
-            {request.customerData?.email ? (
-              <a
-                href={`mailto:${request.customerData.email}`}
-                className="text-primary hover:underline"
-              >
-                {request.customerData.email}
-              </a>
-            ) : (
-              "-"
-            )}
-          </DetailRow>
-          <DetailRow label={t("detail.phone")}>
-            {request.customerData?.phone ?? "-"}
-          </DetailRow>
-        </DetailCard>
-
-        <DetailCard icon={MapPin} title={t("detail.addressSection")}>
-          <DetailRow label={t("detail.streetAddress")}>
-            {request.address?.streetAddress ?? "-"}
-          </DetailRow>
-          <DetailRow label={t("detail.city")}>{request.address?.city ?? "-"}</DetailRow>
-          <DetailRow label={t("detail.postalCode")}>
-            {request.address?.postalCode ?? "-"}
-          </DetailRow>
-          <DetailRow label={t("detail.voivodeship")}>
-            {formatVoivodeship(request.address?.voivodeship, locale)}
-          </DetailRow>
-        </DetailCard>
-      </div>
-
+      {/* What the customer asks for comes first: the contact and address cards repeat
+          the context cards above, so on a phone they would push the description far down. */}
       <div className="grid min-w-0 gap-6 lg:grid-cols-2 lg:items-start">
         <DetailCard icon={FileText} title={t("detail.projectSection")}>
           <ProjectDescriptionBlock description={request.projectDescription} />
@@ -352,6 +318,42 @@ export function RequestDetailPanel({
             )}
           </DetailCard>
         </div>
+      </div>
+
+      <div className="grid min-w-0 gap-6 lg:grid-cols-2 lg:items-start">
+        <DetailCard icon={User} title={t("detail.customerSection")}>
+          <DetailRow label={t("detail.name")}>
+            {request.customerData?.fullName ?? "-"}
+          </DetailRow>
+          <DetailRow label={t("detail.email")}>
+            {request.customerData?.email ? (
+              <a
+                href={`mailto:${request.customerData.email}`}
+                className="text-primary hover:underline"
+              >
+                {request.customerData.email}
+              </a>
+            ) : (
+              "-"
+            )}
+          </DetailRow>
+          <DetailRow label={t("detail.phone")}>
+            {request.customerData?.phone ?? "-"}
+          </DetailRow>
+        </DetailCard>
+
+        <DetailCard icon={MapPin} title={t("detail.addressSection")}>
+          <DetailRow label={t("detail.streetAddress")}>
+            {request.address?.streetAddress ?? "-"}
+          </DetailRow>
+          <DetailRow label={t("detail.city")}>{request.address?.city ?? "-"}</DetailRow>
+          <DetailRow label={t("detail.postalCode")}>
+            {request.address?.postalCode ?? "-"}
+          </DetailRow>
+          <DetailRow label={t("detail.voivodeship")}>
+            {formatVoivodeship(request.address?.voivodeship, locale)}
+          </DetailRow>
+        </DetailCard>
       </div>
     </div>
   );

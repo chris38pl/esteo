@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Send } from "lucide-react";
+import { Bot, Send, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { EstimateVersionStatus } from "@prisma/client";
 
@@ -21,6 +21,12 @@ interface EstimateMobileStickyBarProps {
   isSending: boolean;
   sendSheetOpen?: boolean;
   onSendClick: () => void;
+  /**
+   * Opens the AI assistant. On phones it sits here instead of a floating button,
+   * which covered the amounts on the right of the cards.
+   */
+  onAiToggle?: () => void;
+  aiOpen?: boolean;
 }
 
 function formatCurrency(value: number, currency: string, locale: string): string {
@@ -40,6 +46,8 @@ export function EstimateMobileStickyBar({
   isSending,
   sendSheetOpen = false,
   onSendClick,
+  onAiToggle,
+  aiOpen = false,
 }: EstimateMobileStickyBarProps) {
   const t = useTranslations("estimates");
   const [mounted, setMounted] = useState(false);
@@ -69,18 +77,34 @@ export function EstimateMobileStickyBar({
           {formatCurrency(calc.totalGross, currency, locale)}
         </p>
       </div>
-      {canSend ? (
-        <Button
-          type="button"
-          size="sm"
-          className={cn(estimatePrimaryButtonClassName, "shrink-0")}
-          disabled={isSending}
-          onClick={onSendClick}
-        >
-          {t("header.actions.sendEstimate")}
-          <Send className="size-4" />
-        </Button>
-      ) : null}
+      <div className="flex shrink-0 items-center gap-2">
+        {onAiToggle ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="size-10 rounded-full text-primary"
+            aria-label={aiOpen ? t("editor.closeAi") : t("editor.aiAssistant")}
+            aria-expanded={aiOpen}
+            aria-controls={aiOpen ? "estimate-ai-floating-dialog" : undefined}
+            onClick={onAiToggle}
+          >
+            {aiOpen ? <X className="size-5" /> : <Bot className="size-5" />}
+          </Button>
+        ) : null}
+        {canSend ? (
+          <Button
+            type="button"
+            size="sm"
+            className={cn(estimatePrimaryButtonClassName, "shrink-0")}
+            disabled={isSending}
+            onClick={onSendClick}
+          >
+            {t("header.actions.sendEstimate")}
+            <Send className="size-4" />
+          </Button>
+        ) : null}
+      </div>
     </div>
   );
 

@@ -14,8 +14,7 @@
       "totalGross": "Gross value",
       "received": "Received",
       "remaining": "To pay",
-      "overdue": "Overdue",
-      "count": "Payment count"
+      "overdue": "Overdue"
     },
     "statusTabs": {
       "label": "Filter by status",
@@ -36,7 +35,6 @@
       "payment": "Payment",
       "client": "Client",
       "estimate": "Estimate",
-      "dueDate": "Due date",
       "grossValue": "Gross value",
       "received": "Received",
       "remaining": "Remaining",

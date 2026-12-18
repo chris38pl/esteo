@@ -62,12 +62,13 @@ interface EstimateMobilePositionSheetProps {
 const editRowClassName =
   "estimate-mobile-position-row flex gap-3 py-2.5 pl-[22px] pr-[22px]";
 
+// 16px text: iOS Safari zooms the page into any field with smaller text when it is focused.
 const fieldInputClassName =
-  "estimate-mobile-position-field m-0 h-auto min-h-0 appearance-none border-none bg-transparent p-0 text-sm font-medium text-foreground shadow-none outline-none ring-0";
+  "estimate-mobile-position-field m-0 h-auto min-h-0 appearance-none border-none bg-transparent p-0 text-base font-medium text-foreground shadow-none outline-none ring-0";
 
 // Right-aligned values put the caret on the field's right edge, where p-0 clipped it.
 // pr-1 leaves room for the caret and -mr-1 keeps the digits where they were.
-const fieldValueClassName = "-mr-1 w-20 pr-1 text-right tabular-nums";
+const fieldValueClassName = "-mr-1 w-24 pr-1 text-right tabular-nums";
 
 function EditRowIcon({ icon: Icon }: { icon: React.ElementType }) {
   return (
@@ -266,7 +267,7 @@ export function EstimateMobilePositionSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="fullscreen"
-        className="z-[80] gap-0 bg-card/95 p-0 shadow-none"
+        className="z-[80] gap-0 bg-card p-0 shadow-none"
         overlayClassName="z-[80]"
         showCloseButton={false}
       >
@@ -369,7 +370,7 @@ export function EstimateMobilePositionSheet({
             editable={!advancedMode}
           >
             {advancedMode ? (
-              <span className="text-sm font-medium tabular-nums text-foreground">
+              <span className="text-base font-medium tabular-nums text-foreground">
                 {formatEstimateCurrency(effectiveDraft.unitPrice, currency, locale)}
               </span>
             ) : (

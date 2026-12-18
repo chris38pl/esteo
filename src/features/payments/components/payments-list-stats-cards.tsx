@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Banknote, CircleDollarSign, Clock, Receipt } from "lucide-react";
+import { AlertCircle, Banknote, CircleDollarSign, Clock } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
@@ -44,25 +44,42 @@ function StatCard({
 }) {
   const [primary, ...rest] = values;
 
+  // The amount size follows the card's own width, so a narrow card shows a
+  // smaller figure instead of cutting it off.
   return (
-    <div className={cn("surface-card flex min-w-0 items-center gap-4 p-5", className)}>
+    <div
+      className={cn(
+        "surface-card @container/stat flex min-w-0 items-center gap-4 p-3 @min-[15rem]/stat:p-5",
+        className,
+      )}
+    >
       <span
         className={cn(
-          "flex size-11 shrink-0 items-center justify-center rounded-xl ring-1",
+          "hidden size-11 shrink-0 items-center justify-center rounded-xl ring-1 @min-[15rem]/stat:flex",
           iconClassName,
         )}
       >
         <Icon className="size-5" strokeWidth={2} />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm text-muted-foreground">{label}</p>
-        <p className="mt-0.5 truncate text-2xl font-semibold tracking-tight tabular-nums text-foreground">
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground @min-[15rem]/stat:text-sm">
+          <Icon
+            className={cn("size-3.5 shrink-0 @min-[15rem]/stat:hidden", iconClassName, "bg-transparent ring-0")}
+            aria-hidden
+          />
+          <span className="truncate">{label}</span>
+        </p>
+        <p
+          className="mt-0.5 truncate text-lg font-semibold tracking-tight tabular-nums text-foreground @min-[13rem]/stat:text-xl @min-[18rem]/stat:text-2xl"
+          title={primary}
+        >
           {primary}
         </p>
         {rest.map((value) => (
           <p
             key={value}
-            className="truncate text-base font-semibold tracking-tight tabular-nums text-foreground"
+            className="truncate text-sm font-semibold tracking-tight tabular-nums text-foreground @min-[18rem]/stat:text-base"
+            title={value}
           >
             + {value}
           </p>
@@ -114,43 +131,39 @@ export function PaymentsListStatsCards({ payments, locale }: PaymentsListStatsCa
       totalPaid: format((totals) => totals.totalPaid),
       totalRemaining: format((totals) => totals.totalRemaining),
       overdueAmount: format((totals) => totals.overdueAmount),
-      count: [String(payments.length)],
     };
   }, [payments, locale]);
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
-      <StatCard
-        icon={CircleDollarSign}
-        label={t("list.stats.totalGross")}
-        values={stats.totalGross}
-        iconClassName="bg-blue-500/10 text-blue-600 ring-blue-500/15 dark:text-blue-400"
-      />
-      <StatCard
-        icon={Banknote}
-        label={t("list.stats.received")}
-        values={stats.totalPaid}
-        iconClassName="bg-emerald-500/10 text-emerald-600 ring-emerald-500/15 dark:text-emerald-400"
-      />
-      <StatCard
-        icon={Clock}
-        label={t("list.stats.remaining")}
-        values={stats.totalRemaining}
-        iconClassName="bg-amber-500/10 text-amber-600 ring-amber-500/15 dark:text-amber-400"
-      />
-      <StatCard
-        icon={AlertCircle}
-        label={t("list.stats.overdue")}
-        values={stats.overdueAmount}
-        iconClassName="bg-red-500/10 text-red-600 ring-red-500/15 dark:text-red-400"
-      />
-      <StatCard
-        icon={Receipt}
-        label={t("list.stats.count")}
-        values={stats.count}
-        iconClassName="bg-violet-500/10 text-violet-600 ring-violet-500/15 dark:text-violet-400"
-        className="sm:col-span-2 lg:col-span-1"
-      />
+    // Columns follow the width of the page area, not the window (the sidebar takes part of it).
+    // The number of payments is on the "All" tab, so it needs no card.
+    <div className="@container/stats">
+      <div className="grid grid-cols-2 gap-3 @min-[56rem]/stats:grid-cols-4 @min-[56rem]/stats:gap-4">
+        <StatCard
+          icon={CircleDollarSign}
+          label={t("list.stats.totalGross")}
+          values={stats.totalGross}
+          iconClassName="bg-blue-500/10 text-blue-600 ring-blue-500/15 dark:text-blue-400"
+        />
+        <StatCard
+          icon={Banknote}
+          label={t("list.stats.received")}
+          values={stats.totalPaid}
+          iconClassName="bg-emerald-500/10 text-emerald-600 ring-emerald-500/15 dark:text-emerald-400"
+        />
+        <StatCard
+          icon={Clock}
+          label={t("list.stats.remaining")}
+          values={stats.totalRemaining}
+          iconClassName="bg-amber-500/10 text-amber-600 ring-amber-500/15 dark:text-amber-400"
+        />
+        <StatCard
+          icon={AlertCircle}
+          label={t("list.stats.overdue")}
+          values={stats.overdueAmount}
+          iconClassName="bg-red-500/10 text-red-600 ring-red-500/15 dark:text-red-400"
+        />
+      </div>
     </div>
   );
 }

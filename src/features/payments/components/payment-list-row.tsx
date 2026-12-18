@@ -25,6 +25,9 @@ interface PaymentListRowProps {
   layout?: "table" | "list";
 }
 
+/** A table cell grows with its text, so long names need a cap before they can truncate. */
+const textCellClassName = "max-w-[9rem] truncate @min-[56rem]/payments:max-w-[13rem]";
+
 const iconClassName =
   "flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/8 text-primary ring-1 ring-primary/10";
 
@@ -194,33 +197,38 @@ export function PaymentListRow({
 
   return (
     <tr className="border-b border-border/60 transition-colors last:border-0 hover:bg-muted/30">
-      <td className="px-4 py-3">{titleCell(true)}</td>
+      {/* The due date is the title's second line, so it needs no column of its own. */}
+      <td className="min-w-[11rem] px-3 py-3">{titleCell(true)}</td>
 
-      <td className="hidden px-4 py-3 md:table-cell">
-        <p className="truncate font-medium">{customerName}</p>
-        <p className="mt-0.5 truncate text-xs text-muted-foreground">{customerSubline}</p>
+      <td className="px-3 py-3">
+        <p className={cn(textCellClassName, "font-medium")} title={customerName}>
+          {customerName}
+        </p>
+        <p className={cn(textCellClassName, "mt-0.5 text-xs text-muted-foreground")}>
+          {customerSubline}
+        </p>
       </td>
 
-      <td className="hidden px-4 py-3 lg:table-cell">
-        <p className="truncate font-medium">{estimateTitle}</p>
-        <p className="mt-0.5 truncate text-xs text-muted-foreground">{estimateSubline}</p>
+      <td className="hidden px-3 py-3 @min-[72rem]/payments:table-cell">
+        <p className={cn(textCellClassName, "font-medium")} title={estimateTitle}>
+          {estimateTitle}
+        </p>
+        <p className={cn(textCellClassName, "mt-0.5 text-xs text-muted-foreground")}>
+          {estimateSubline}
+        </p>
       </td>
 
-      <td className="hidden px-4 py-3 xl:table-cell">
-        <p className="truncate font-medium tabular-nums">{formatDate(item.installment.dueDate)}</p>
-      </td>
+      <td className="px-3 py-3 text-right">{amountCell(item.installment.amount, true)}</td>
 
-      <td className="px-4 py-3 text-right">{amountCell(item.installment.amount, true)}</td>
-
-      <td className="hidden px-4 py-3 text-right sm:table-cell">
+      <td className="hidden px-3 py-3 text-right @min-[64rem]/payments:table-cell">
         {amountCell(item.installment.paidAmount)}
       </td>
 
-      <td className="hidden px-4 py-3 text-right lg:table-cell">
+      <td className="hidden px-3 py-3 text-right @min-[50rem]/payments:table-cell">
         {amountCell(item.remainingAmount)}
       </td>
 
-      <td className="px-4 py-3">{statusCell}</td>
+      <td className="px-3 py-3">{statusCell}</td>
 
       <td className="px-2 py-3">{actionsMenu}</td>
     </tr>

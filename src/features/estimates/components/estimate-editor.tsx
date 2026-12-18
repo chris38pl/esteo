@@ -263,7 +263,7 @@ export function EstimateEditor({
 
   useEffect(() => {
     const mq = window.matchMedia(
-      mediaQueryMin(ESTIMATE_LAYOUT_CONFIG.breakpoints.aiSideLayout),
+      mediaQueryMin(ESTIMATE_LAYOUT_CONFIG.breakpoints.aiAutoOpen),
     );
     if (mq.matches) {
       setShowAiPanel(true);
@@ -1072,43 +1072,45 @@ export function EstimateEditor({
       />
 
       {!topPanelHidden ? (
-        <div
-          className={cn(
-            "estimate-top-band",
-            isGenerating && "estimate-top-band--stacked",
-            !isGenerating &&
-              (advancedMode ? "estimate-top-band--advanced" : "estimate-top-band--basic"),
-          )}
-        >
-          <div className="estimate-top-band-card min-w-0">
-            <EstimateContextCards
-              requestNumber={estimate.estimateRequest?.requestNumber}
-              customerName={customerData?.fullName}
-              customerEmail={customerData?.email}
-              investmentPropertyType={investmentPropertyType}
-              investmentStreet={addressData?.streetAddress}
-              investmentCity={addressData?.city}
-              requestCreatedAt={estimate.estimateRequest?.createdAt ?? estimate.createdAt}
-              updatedAt={activeVersion?.updatedAt ?? null}
-              updatedByEmail={updatedByEmail}
-              locale={locale}
-            />
-          </div>
-
-          {!isGenerating ? (
+        <div className="estimate-top-band-container">
+          <div
+            className={cn(
+              "estimate-top-band",
+              isGenerating && "estimate-top-band--stacked",
+              !isGenerating &&
+                (advancedMode ? "estimate-top-band--advanced" : "estimate-top-band--basic"),
+            )}
+          >
             <div className="estimate-top-band-card min-w-0">
-              <EstimateRightRail
-                className="h-full w-full min-w-0"
-                items={allItems}
-                marginPercent={marginPercent}
-                onMarginChange={handleMarginChange}
-                onMarginBlur={handleMarginBlur}
-                readOnly={isVersionReadOnly}
-                currency={estimate.currency}
-                advancedMode={advancedMode}
+              <EstimateContextCards
+                requestNumber={estimate.estimateRequest?.requestNumber}
+                customerName={customerData?.fullName}
+                customerEmail={customerData?.email}
+                investmentPropertyType={investmentPropertyType}
+                investmentStreet={addressData?.streetAddress}
+                investmentCity={addressData?.city}
+                requestCreatedAt={estimate.estimateRequest?.createdAt ?? estimate.createdAt}
+                updatedAt={activeVersion?.updatedAt ?? null}
+                updatedByEmail={updatedByEmail}
+                locale={locale}
               />
             </div>
-          ) : null}
+
+            {!isGenerating ? (
+              <div className="estimate-top-band-card min-w-0">
+                <EstimateRightRail
+                  className="h-full w-full min-w-0"
+                  items={allItems}
+                  marginPercent={marginPercent}
+                  onMarginChange={handleMarginChange}
+                  onMarginBlur={handleMarginBlur}
+                  readOnly={isVersionReadOnly}
+                  currency={estimate.currency}
+                  advancedMode={advancedMode}
+                />
+              </div>
+            ) : null}
+          </div>
         </div>
       ) : null}
 
@@ -1310,6 +1312,12 @@ export function EstimateEditor({
           isSending={isSending}
           sendSheetOpen={sendDialogOpen}
           onSendClick={() => openEstimateSendDialogDeferred(openSendDialog, "send")}
+          onAiToggle={
+            activeVersionId && !isAiSideLayout && isItemsTab
+              ? () => setShowAiPanel((open) => !open)
+              : undefined
+          }
+          aiOpen={showAiPanel}
         />
       ) : null}
 

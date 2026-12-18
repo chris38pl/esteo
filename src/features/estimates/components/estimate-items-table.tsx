@@ -12,6 +12,7 @@ import {
 import { cn } from "@/lib/utils";
 import { EstimateSectionRow } from "./estimate-section-row";
 import { EstimateLineItemRow, type LineItemData } from "./estimate-line-item-row";
+import { estimateItemsColumnClassNames } from "./estimate-table-input-styles";
 
 export interface SectionData {
   id: string;
@@ -145,35 +146,44 @@ export function EstimateItemsTable({
     );
   }
 
+  const cols = estimateItemsColumnClassNames[advancedMode ? "advanced" : "basic"];
+
   return (
-    <div className="min-w-0">
+    // `@container/items`: the columns follow this table's own width (see estimateItemsColumnClassNames).
+    <div className="@container/items min-w-0">
       <div className="overflow-x-auto">
-        <table
-          className={cn(
-            "w-full border-collapse text-sm",
-            advancedMode ? "min-w-[1000px]" : "min-w-[880px]",
-          )}
-        >
+        <table className={cn("w-full border-collapse text-sm", cols.table)}>
           <thead>
             <tr className="border-b border-border/60 text-xs font-medium text-muted-foreground">
               <th className="w-9 px-2 py-3" aria-hidden />
-              <th className="w-14 px-2 py-3 text-left">{t("editor.columns.no")}</th>
-              <th className="min-w-[12rem] px-2 py-3 text-left">
+              <th className={cn(cols.position, "px-2 py-3 text-left")}>
+                {t("editor.columns.no")}
+              </th>
+              <th className={cn(cols.name, "px-2 py-3 text-left")}>
                 {t("editor.columns.name")}
               </th>
-              <th className="w-20 px-2 py-3 text-left">{t("editor.columns.unit")}</th>
-              <th className="w-20 px-2 py-3 text-right tabular-nums">
+              <th className={cn(cols.unit, "px-2 py-3 text-left")}>
+                <abbr title={t("editor.columns.unit")} className={cols.unitShortLabel}>
+                  {t("editor.columns.unitShort")}
+                </abbr>
+                <span className={cols.unitFullLabel}>{t("editor.columns.unit")}</span>
+              </th>
+              <th className={cn(cols.quantity, "px-2 py-3 text-right tabular-nums")}>
                 {t("editor.columns.qty")}
               </th>
               {advancedMode ? (
-                <th className="w-28 px-2 py-3 text-right">
+                <th className={cn(cols.price, "px-2 py-3 text-right")}>
                   {t("editor.columns.baseUnitPrice")}
                 </th>
               ) : null}
-              <th className="w-28 px-2 py-3 text-right">{t("editor.columns.unitPrice")}</th>
-              <th className="w-28 px-2 py-3 text-right">{t("editor.columns.net")}</th>
-              <th className="w-16 px-2 py-3 text-right">{t("editor.columns.vat")}</th>
-              <th className="w-28 px-2 py-3 text-right">{t("editor.columns.gross")}</th>
+              <th className={cn(cols.price, "px-2 py-3 text-right")}>
+                {t("editor.columns.unitPrice")}
+              </th>
+              <th className={cn(cols.net, "px-2 py-3 text-right")}>{t("editor.columns.net")}</th>
+              <th className={cn(cols.vat, "px-2 py-3 text-right")}>{t("editor.columns.vat")}</th>
+              <th className={cn(cols.gross, "px-2 py-3 text-right")}>
+                {t("editor.columns.gross")}
+              </th>
               <th className="w-10 px-2 py-3" aria-hidden />
             </tr>
           </thead>
@@ -333,6 +343,7 @@ function SectionRows({
             ? ESTIMATE_TABLE_TITLE_COLSPAN.advanced
             : ESTIMATE_TABLE_TITLE_COLSPAN.basic
         }
+        advancedMode={advancedMode}
         readOnly={readOnly}
       />
       {expanded

@@ -4,6 +4,12 @@
  * `EstimateEditorLayoutStyles` in estimate-editor.tsx.
  */
 
+/* Container for the band's own-width rules in `getEstimateEditorResponsiveCss()`. */
+.estimate-top-band-container {
+  container: estimate-top-band / inline-size;
+  min-width: 0;
+}
+
 .estimate-top-band {
   display: grid;
   grid-template-columns: 1fr;

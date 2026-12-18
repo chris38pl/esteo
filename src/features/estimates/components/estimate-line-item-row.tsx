@@ -17,8 +17,10 @@ import { cn } from "@/lib/utils";
 import { calculateLineItem } from "@/features/estimates/lib/calculate-estimate";
 import { roundEstimateDecimal } from "@/features/estimates/lib/estimate-decimals";
 import {
+  estimateItemsColumnClassNames,
   estimateLineItemFlatInputClassName,
   estimateLineItemRowClassName,
+  estimateRowMenuButtonClassName,
 } from "./estimate-table-input-styles";
 
 export interface LineItemData {
@@ -104,6 +106,7 @@ export function EstimateLineItemRow({
   };
 
   const cellClass = "px-2 py-1.5 align-middle";
+  const cols = estimateItemsColumnClassNames[advancedMode ? "advanced" : "basic"];
 
   return (
     <tr
@@ -139,7 +142,8 @@ export function EstimateLineItemRow({
       <td
         className={cn(
           cellClass,
-          "w-14 text-xs font-medium tabular-nums text-muted-foreground",
+          cols.position,
+          "text-xs font-medium tabular-nums text-muted-foreground",
         )}
       >
         {positionLabel}
@@ -155,7 +159,7 @@ export function EstimateLineItemRow({
           placeholder={t("editor.itemNamePlaceholder")}
         />
       </td>
-      <td className={cn(cellClass, "w-20")}>
+      <td className={cn(cellClass, cols.unit)}>
         <EstimateHighlightedInput
           value={local.unit ?? ""}
           searchQuery={searchQuery}
@@ -166,7 +170,7 @@ export function EstimateLineItemRow({
           placeholder={t("editor.unitPlaceholder")}
         />
       </td>
-      <td className={cn(cellClass, "w-20")}>
+      <td className={cn(cellClass, cols.quantity)}>
         <DecimalInput
           min={0}
           value={local.quantity}
@@ -183,7 +187,7 @@ export function EstimateLineItemRow({
         />
       </td>
       {advancedMode ? (
-        <td className={cn(cellClass, "w-28")}>
+        <td className={cn(cellClass, cols.price)}>
           <DecimalInput
             min={0}
             value={local.baseUnitPrice}
@@ -200,7 +204,7 @@ export function EstimateLineItemRow({
           />
         </td>
       ) : null}
-      <td className={cn(cellClass, "w-28")}>
+      <td className={cn(cellClass, cols.price)}>
         {advancedMode ? (
           <span className="block px-1 text-right text-sm tabular-nums text-muted-foreground">
             {formatCurrency(local.unitPrice)}
@@ -222,10 +226,10 @@ export function EstimateLineItemRow({
           />
         )}
       </td>
-      <td className={cn(cellClass, "w-28 text-right text-sm tabular-nums")}>
+      <td className={cn(cellClass, cols.net, "text-right text-sm tabular-nums")}>
         {formatCurrency(calc.netValue)}
       </td>
-      <td className={cn(cellClass, "w-16")}>
+      <td className={cn(cellClass, cols.vat)}>
         <PercentInput
           value={local.vatRate}
           onValueChange={(value) => {
@@ -239,7 +243,7 @@ export function EstimateLineItemRow({
           className={cn(estimateLineItemFlatInputClassName, "text-right")}
         />
       </td>
-      <td className={cn(cellClass, "w-28 text-right text-sm font-medium tabular-nums")}>
+      <td className={cn(cellClass, cols.gross, "text-right text-sm font-medium tabular-nums")}>
         {formatCurrency(calc.grossValue)}
       </td>
       <td className={cn(cellClass, "w-10")}>
@@ -249,7 +253,8 @@ export function EstimateLineItemRow({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                className="size-8 rounded-md opacity-0 transition-opacity group-hover:opacity-100"
+                className={estimateRowMenuButtonClassName}
+                aria-label={t("editor.mobile.positionActions")}
               >
                 <MoreHorizontal className="size-4" />
               </Button>

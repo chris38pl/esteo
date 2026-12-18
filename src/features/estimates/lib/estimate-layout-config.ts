@@ -21,12 +21,23 @@ const estimateLayoutBreakpoints = {
   contextFourCol: 1800,
   /** Context cards | summary/profitability rail side-by-side */
   topBandSplit: 1200,
+  /**
+   * Basic mode only, measured on the band itself (container query), not the window:
+   * the summary is narrow, so it sits beside the context cards from this band width
+   * instead of taking a row of its own above the items.
+   */
+  topBandBasicSplitContainer: 704,
   /** Editor page max width */
   editorMaxWidth: 1760,
   /** `--estimate-side-column-width` → wideRem */
   sideColumnWide: 1400,
   /** AI side column vs floating FAB; grid only when `useEstimateAiSideLayout()` */
   aiSideLayout: 1400,
+  /**
+   * The side AI panel opens by itself only from this width. Between `aiSideLayout`
+   * and this it would take 20rem from the items table, so it waits to be opened.
+   */
+  aiAutoOpen: 1680,
 } as const;
 
 const estimateLayoutSideColumn = {
@@ -254,6 +265,14 @@ export function getEstimateEditorResponsiveCss(): string {
     justify-self: stretch;
   }
 }
+@container estimate-top-band (min-width: ${breakpoints.topBandBasicSplitContainer}px) {
+  .estimate-top-band:not(.estimate-top-band--stacked).estimate-top-band--basic {
+    grid-template-columns: minmax(0, 1fr) var(--estimate-side-column-width);
+  }
+  .estimate-top-band--basic .estimate-side-rail {
+    justify-self: end;
+  }
+}
 @media ${mediaQueryMin(breakpoints.contextTwoCol)} {
   .estimate-context-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -434,11 +453,12 @@ export function getEstimateEditorResponsiveCss(): string {
     max-width: none;
     width: 100%;
   }
+  /* Phones open the AI from the sticky bar (EstimateMobileStickyBar), so no floating button. */
   [data-estimate-ai-floating] button.fixed.bottom-4 {
-    bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px) + 0.75rem);
+    display: none;
   }
   [data-estimate-ai-floating] .estimate-ai-floating-panel {
-    bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));
+    bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
   }
   /* Keyboard open: sticky bar and FAB are hidden, the panel sits right above the keyboard. */
   [data-keyboard-open] [data-estimate-ai-floating] .estimate-ai-floating-panel {
