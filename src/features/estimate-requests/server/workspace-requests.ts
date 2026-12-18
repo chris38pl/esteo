@@ -14,6 +14,10 @@ import {
 import { getIndustryFieldsForDocument } from "@/features/industry-fields/server/get-fields-for-workspace";
 import { readTypedFieldValue } from "@/features/industry-fields/server/map-field-value";
 import { listDocumentFieldValues } from "@/features/industry-fields/server/repository";
+import {
+  deriveRequestProgress,
+  type RequestProgress,
+} from "@/features/estimate-requests/lib/request-progress";
 import type { Locale } from "@/lib/locale";
 
 const listSelect = {
@@ -31,6 +35,8 @@ const listSelect = {
     select: {
       id: true,
       title: true,
+      deletedAt: true,
+      latestVersion: { select: { status: true } },
     },
   },
 } as const;
@@ -39,6 +45,8 @@ export type WorkspaceRequestListItem = {
   id: string;
   requestNumber: string | null;
   status: EstimateRequestStatus;
+  /** What the contractor sees: derived from the request and its estimate. */
+  progress: RequestProgress;
   customerFullName: string | null;
   customerEmail: string | null;
   customerPhone: string | null;
@@ -72,6 +80,7 @@ export type WorkspaceRequestDetail = {
   id: string;
   requestNumber: string | null;
   status: EstimateRequestStatus;
+  progress: RequestProgress;
   projectDescription: string;
   attachmentCount: number;
   attachments: WorkspaceRequestAttachment[];
@@ -106,6 +115,7 @@ function mapListRow(
     id: row.id,
     requestNumber: row.requestNumber,
     status: row.status,
+    progress: deriveRequestProgress(row),
     customerFullName: customerData?.fullName ?? null,
     customerEmail: customerData?.email ?? null,
     customerPhone: customerData?.phone ?? null,
@@ -251,7 +261,12 @@ export async function getWorkspaceEstimateRequestDetail(input: {
       createdAt: true,
       updatedAt: true,
       estimate: {
-        select: { id: true, title: true },
+        select: {
+          id: true,
+          title: true,
+          deletedAt: true,
+          latestVersion: { select: { status: true } },
+        },
       },
     },
   });
@@ -290,6 +305,7 @@ export async function getWorkspaceEstimateRequestDetail(input: {
     id: row.id,
     requestNumber: row.requestNumber,
     status: row.status,
+    progress: deriveRequestProgress(row),
     projectDescription: row.projectDescription,
     attachmentCount: parseRequestAttachmentCount(row.attachments),
     attachments: attachmentRecords
@@ -307,7 +323,7 @@ export async function getWorkspaceEstimateRequestDetail(input: {
     address: parseRequestAddress(row.address),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
-    estimate: row.estimate,
+    estimate: row.estimate ? { id: row.estimate.id, title: row.estimate.title } : null,
     industryFields,
   };
 }

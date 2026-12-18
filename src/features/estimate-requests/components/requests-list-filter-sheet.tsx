@@ -226,7 +226,7 @@ export function RequestsListFilterSheet({
                     <option value="">{t("list.filter.valuePlaceholder.status")}</option>
                     {REQUEST_LIST_STATUS_VALUES.map((status) => (
                       <option key={status} value={status}>
-                        {t(`status.${status}`)}
+                        {t(`progress.${status}`)}
                       </option>
                     ))}
                   </select>

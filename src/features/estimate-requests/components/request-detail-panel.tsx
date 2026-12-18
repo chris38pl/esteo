@@ -222,8 +222,8 @@ export function RequestDetailPanel({
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-semibold tracking-tight text-foreground">{headerTitle}</h1>
             <RequestStatusBadge
-              status={request.status}
-              label={t(`status.${request.status}`)}
+              status={request.progress}
+              label={t(`progress.${request.progress}`)}
               className="px-2.5 py-1 text-xs"
             />
           </div>

@@ -164,5 +164,14 @@
     "attachmentOpen": "Otwórz {name}",
     "attachmentsError": "Nie udało się wczytać plików. Odśwież stronę.",
     "failedUploads": "{count, plural, one {# plik od klienta nie zapisał się} few {# pliki od klienta nie zapisały się} many {# plików od klienta nie zapisało się} other {# pliku od klienta nie zapisało się}}. Poproś klienta o ponowne przesłanie."
+  },
+  "progress": {
+    "NEW": "Nowe",
+    "GENERATING": "Generowanie wyceny",
+    "DRAFT": "Wycena w przygotowaniu",
+    "SENT": "Wycena wysłana",
+    "ACCEPTED": "Zaakceptowane",
+    "REJECTED": "Odrzucone",
+    "FAILED": "Błąd generowania"
   }
 }

@@ -1,3 +1,4 @@
+import { REQUEST_PROGRESS_VALUES } from "@/features/estimate-requests/lib/request-progress";
 import type { WorkspaceRequestListItem } from "@/features/estimate-requests/server/workspace-requests";
 
 export type RequestListFilterField =
@@ -84,7 +85,8 @@ export const REQUEST_LIST_FILTER_FIELDS: RequestListFilterField[] = [
   "attachmentCount",
 ];
 
-export const REQUEST_LIST_STATUS_VALUES = ["PENDING", "PROCESSING", "COMPLETED", "FAILED"] as const;
+/** The status filter works on the derived progress, the same status the list shows. */
+export const REQUEST_LIST_STATUS_VALUES = REQUEST_PROGRESS_VALUES;
 
 export function isTextRequestListFilterField(field: RequestListFilterField): boolean {
   return TEXT_FIELDS.has(field);
@@ -123,7 +125,7 @@ function getFieldValues(
     case "requestNumber":
       return { text: request.requestNumber ?? "" };
     case "status":
-      return { text: request.status };
+      return { text: request.progress };
     case "customerName":
       return { text: request.customerFullName ?? "" };
     case "customerEmail":

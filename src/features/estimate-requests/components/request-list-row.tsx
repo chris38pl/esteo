@@ -207,8 +207,8 @@ export function RequestListRow({
               {listTitleCell}
               <div className="flex shrink-0 flex-col items-end gap-1">
                 <RequestStatusBadge
-                  status={request.status}
-                  label={t(`status.${request.status}`)}
+                  status={request.progress}
+                  label={t(`progress.${request.progress}`)}
                 />
                 {propertySummary ? (
                   <p className="max-w-[10rem] truncate text-right text-xs text-muted-foreground">
@@ -304,7 +304,7 @@ export function RequestListRow({
         )}
       </td>
       <td className="px-4 py-3">
-        <RequestStatusBadge status={request.status} label={t(`status.${request.status}`)} />
+        <RequestStatusBadge status={request.progress} label={t(`progress.${request.progress}`)} />
       </td>
       <td className="hidden px-4 py-3 md:table-cell">
         <ContactCell email={request.customerEmail} phone={request.customerPhone} />
