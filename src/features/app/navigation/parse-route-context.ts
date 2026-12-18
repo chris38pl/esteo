@@ -187,11 +187,13 @@ export function parseRouteContext(
     const topLevelPage =
       head === "workspaces" && afterDashboard[1] === "new"
         ? "workspaces/new"
-        : head === "invitations" && afterDashboard[1]
-          ? "invitations/detail"
-          : head === "transfer" && afterDashboard[1]
-            ? "transfer"
-            : head;
+        : head === "workspaces" && afterDashboard[1] === "suspended"
+          ? "workspaces/suspended"
+          : head === "invitations" && afterDashboard[1]
+            ? "invitations/detail"
+            : head === "transfer" && afterDashboard[1]
+              ? "transfer"
+              : head;
 
     return {
       ...base,

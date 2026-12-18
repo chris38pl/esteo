@@ -8,6 +8,7 @@ import { dashboardBillingHref } from "@/lib/dashboard-routes";
 import type { Locale } from "@/lib/locale";
 import { isLocale } from "@/lib/locale";
 import { requireAuth } from "@/server/auth/require-auth";
+import { inaccessibleWorkspaceHref } from "@/server/workspaces/inaccessible-workspace";
 import {
   deriveEstimateProcessingGate,
   getWorkspaceEntitlements,
@@ -28,7 +29,7 @@ export default async function WorkspaceRequestsPage({
   const resolved = await resolveWorkspaceBySlug(workspaceSlug, user.id);
 
   if (!resolved) {
-    redirect(`/${resolvedLocale}/dashboard`);
+    redirect(await inaccessibleWorkspaceHref(resolvedLocale, workspaceSlug, user.id));
   }
 
   const [requests, entitlements, generationConfiguration] = await Promise.all([
