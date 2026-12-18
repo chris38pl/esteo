@@ -42,6 +42,8 @@ export function MarketingHeader({ locale }: { locale: Locale }) {
       {/*
         From md up the row is a 1fr | auto | 1fr grid: the nav stays put while the right column
         switches from "sign in" to "go to app" + avatar once Clerk knows the session.
+        The right column fills the rest of the row (flex-1, self-stretch), so its own box does not
+        move either when its content changes size.
       */}
       <div
         className={cn(
@@ -79,7 +81,7 @@ export function MarketingHeader({ locale }: { locale: Locale }) {
           ))}
         </nav>
 
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex flex-1 items-center justify-end gap-2 self-stretch">
           <MarketingHeaderAuth locale={locale} />
 
           <MarketingMobileNav locale={locale} navigation={navigation} />
