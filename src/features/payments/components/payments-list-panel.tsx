@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { PaginationControls } from "@/components/shared/pagination-controls";
@@ -26,6 +25,8 @@ import {
   buildPaymentsCsv,
   paymentsCsvFileName,
 } from "@/features/payments/lib/payments-csv";
+import type { PaymentInstallmentClient } from "@/features/estimates/lib/serialize-payment-installments";
+import { applyInstallmentUpdates } from "@/features/payments/lib/apply-installment-updates";
 import type { PaymentListPageItem } from "@/features/payments/server/list-payments-page-data";
 import { sendPaymentReminderAction } from "@/features/payments/server/payment-reminder-actions";
 import { formatCurrency } from "@/i18n/formatters";
@@ -69,13 +70,24 @@ function toCurrency(code: string) {
 }
 
 export function PaymentsListPanel({
-  payments,
+  payments: serverPayments,
   workspaceSlug,
   locale,
 }: PaymentsListPanelProps) {
   const t = useTranslations("payments");
   const tRecord = useTranslations("payments.list.recordPayment");
-  const router = useRouter();
+  // Installments changed here are shown from the action's result instead of
+  // reloading every payment of the workspace after each click.
+  const [installmentUpdates, setInstallmentUpdates] = useState<
+    ReadonlyMap<string, PaymentInstallmentClient>
+  >(() => new Map());
+  const payments = useMemo(
+    () => applyInstallmentUpdates(serverPayments, installmentUpdates),
+    [serverPayments, installmentUpdates],
+  );
+  const showUpdatedInstallment = useCallback((installment: PaymentInstallmentClient) => {
+    setInstallmentUpdates((current) => new Map(current).set(installment.id, installment));
+  }, []);
   const [recordTarget, setRecordTarget] = useState<PaymentListPageItem | null>(null);
   const [pendingInstallmentId, setPendingInstallmentId] = useState<string | null>(null);
   const [reminderTarget, setReminderTarget] = useState<PaymentListPageItem | null>(null);
@@ -163,7 +175,7 @@ export function PaymentsListPanel({
         return;
       }
 
-      router.refresh();
+      showUpdatedInstallment(result.data.installment);
       appToast.success(t("list.toast.markedPaid", { name: item.installment.name }), {
         // Long enough to reach the undo button after a mis-click.
         duration: 10_000,
@@ -175,13 +187,13 @@ export function PaymentsListPanel({
               appToast.error(t("list.toast.actionError"));
               return;
             }
-            router.refresh();
+            showUpdatedInstallment(undo.data.installment);
             appToast.info(t("list.toast.undone"));
           },
         },
       });
     },
-    [actionContext, router, t],
+    [actionContext, showUpdatedInstallment, t],
   );
 
   const handleRecordSubmit = useCallback(
@@ -206,7 +218,7 @@ export function PaymentsListPanel({
         return false;
       }
 
-      router.refresh();
+      showUpdatedInstallment(result.data.installment);
       appToast.success(
         t("list.toast.paymentRecorded", {
           amount: formatCurrency(paymentAmount, locale, toCurrency(recordTarget.estimate.currency)),
@@ -214,7 +226,7 @@ export function PaymentsListPanel({
       );
       return true;
     },
-    [actionContext, locale, recordTarget, router, t],
+    [actionContext, locale, recordTarget, showUpdatedInstallment, t],
   );
 
   const handleSendReminder = async () => {

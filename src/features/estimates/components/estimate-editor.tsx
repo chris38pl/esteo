@@ -34,7 +34,6 @@ import type { LineItemData } from "./estimate-line-item-row";
 import type { SectionData } from "./estimate-items-table";
 import { EstimateHeader } from "./estimate-header";
 import { EstimatePdfPreviewDialog } from "./estimate-pdf-preview-dialog";
-import { EstimatePdfDocumentsSection } from "./estimate-pdf-documents-section";
 import { EstimateMobileStickyBar } from "./estimate-mobile-sticky-bar";
 import {
   EstimateSendDialog,
@@ -63,17 +62,20 @@ import type { PaymentInstallmentClient } from "@/features/estimates/lib/serializ
 import { computePaymentSummary } from "@/features/estimates/lib/payment-installment-summary";
 import { isEstimateReceivable } from "@/features/payments/lib/receivable-estimate";
 import type { Currency } from "@/i18n/formatters";
-import { EstimateHistoryPanel } from "./estimate-history-panel";
-import { EstimateAttachmentsPanel } from "@/features/attachments/components/estimate-attachments-panel";
 import type {
   EstimateAttachmentClient,
   WorkspaceStorageSummaryClient,
 } from "@/features/attachments/lib/serialize-attachments";
 import type { EstimatePdfClient } from "@/features/estimates/lib/serialize-estimate-pdfs";
 import type { WorkspaceCompanyProfileClient } from "@/features/workspaces/lib/company-profile-for-export";
-import { EstimateNotesPanel } from "./estimate-notes-panel";
-import { EstimatePaymentsPanel } from "./estimate-payments-panel";
-import { EstimateSummaryPanel } from "./summary/estimate-summary-panel";
+import {
+  EstimateAttachmentsPanel,
+  EstimateHistoryPanel,
+  EstimateNotesPanel,
+  EstimatePaymentsPanel,
+  EstimatePdfDocumentsSection,
+  EstimateSummaryPanel,
+} from "./estimate-editor-lazy-tabs";
 import { EstimateOverduePaymentsBanner } from "./estimate-overdue-payments-banner";
 import { EstimateConfirmDeleteDialog } from "./estimate-confirm-delete-dialog";
 import { EstimateEditorLayoutStyles } from "./estimate-editor-layout-styles";
@@ -281,6 +283,24 @@ export function EstimateEditor({
       setActiveTab("attachments");
     }
   }, [searchParams]);
+
+  // History and the summary show activity loaded with the page. Payment changes
+  // mark it stale, and it is reloaded once one of those tabs opens, instead of
+  // reloading the whole page after every change.
+  const activityStaleRef = useRef(false);
+  const markActivityStale = useCallback(() => {
+    activityStaleRef.current = true;
+  }, []);
+  const openTab = useCallback(
+    (tab: EstimateEditorTabId) => {
+      setActiveTab(tab);
+      if ((tab === "history" || tab === "summary") && activityStaleRef.current) {
+        activityStaleRef.current = false;
+        router.refresh();
+      }
+    },
+    [router],
+  );
 
   const isItemsTab = activeTab === "items";
   const isWideTabShell = activeTab === "items" || activeTab === "summary";
@@ -1263,7 +1283,7 @@ export function EstimateEditor({
               <div className="min-w-0 overflow-clip rounded-2xl border bg-card/95 shadow-sm">
               <EstimateEditorTabs
                 activeTab={activeTab}
-                onTabChange={setActiveTab}
+                onTabChange={openTab}
                 attachmentsCount={attachmentsCount}
                 overduePaymentsCount={overduePaymentsCount}
                 topPanelHidden={topPanelHidden}
@@ -1293,6 +1313,7 @@ export function EstimateEditor({
                   customerTotalGross={customerTotalGross}
                   installments={paymentInstallments}
                   onInstallmentsChange={setPaymentInstallments}
+                  onActivityLogged={markActivityStale}
                 />
               ) : activeTab === "attachments" ? (
                 <EstimateAttachmentsPanel
@@ -1325,7 +1346,7 @@ export function EstimateEditor({
                   installments={paymentInstallments}
                   attachments={initialAttachments}
                   workspaceIndustry={workspaceIndustry}
-                  onOpenTab={setActiveTab}
+                  onOpenTab={openTab}
                   onExportPdf={handleDownloadPdf}
                 />
               ) : activeTab === "items" ? (

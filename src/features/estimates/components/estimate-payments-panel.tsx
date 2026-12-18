@@ -2,7 +2,6 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { AlertTriangle } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { appToast } from "@/components/ui/app-toast";
@@ -56,6 +55,8 @@ interface EstimatePaymentsPanelProps {
   customerTotalGross: number;
   installments: PaymentInstallmentClient[];
   onInstallmentsChange: (installments: PaymentInstallmentClient[]) => void;
+  /** Called after each change the estimate history records. */
+  onActivityLogged: () => void;
 }
 
 function SummaryMetric({
@@ -91,14 +92,12 @@ export function EstimatePaymentsPanel({
   customerTotalGross,
   installments,
   onInstallmentsChange,
+  onActivityLogged,
 }: EstimatePaymentsPanelProps) {
-  const router = useRouter();
   const t = useTranslations("estimates.editor.payments");
   const tRecord = useTranslations("estimates.editor.payments.recordPayment");
 
-  const refreshHistory = useCallback(() => {
-    router.refresh();
-  }, [router]);
+  const refreshHistory = onActivityLogged;
 
   const notifyActionError = useCallback(() => {
     appToast.error(t("actionError"));
