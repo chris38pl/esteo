@@ -805,11 +805,10 @@ export function EstimateEditor({
       commitSections((prev) => applyItemPatch(prev, itemId, data));
       devTimeEnd("persist.commit");
 
-      const payload = buildAutosavePayload();
       const patchedItem = sectionsRef.current
         .flatMap((s) => s.items)
         .find((li) => li.id === itemId);
-      if (!patchedItem || !payload.sections) {
+      if (!patchedItem) {
         throw new Error("Line item not found.");
       }
 
@@ -825,7 +824,6 @@ export function EstimateEditor({
           unitPrice: patchedItem.unitPrice,
           vatRate: patchedItem.vatRate,
         },
-        sections: payload.sections,
         expectedUpdatedAt: versionUpdatedAt,
         locale,
       });
@@ -850,7 +848,6 @@ export function EstimateEditor({
     [
       activeVersionId,
       applyItemPatch,
-      buildAutosavePayload,
       commitSections,
       estimate.workspaceId,
       isVersionReadOnly,

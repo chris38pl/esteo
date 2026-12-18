@@ -311,7 +311,6 @@ export async function patchLineItemAction(input: {
   workspaceId: string;
   itemId: string;
   data: PatchLineItemData;
-  sections: NonNullable<AutoSaveData["sections"]>;
   expectedUpdatedAt: string;
   locale?: Locale;
 }): Promise<ActionResult<{ updatedAt: string; conflict: boolean }>> {
@@ -331,7 +330,6 @@ export async function patchLineItemAction(input: {
       workspaceId: input.workspaceId,
       itemId: input.itemId,
       data: input.data,
-      sections: input.sections,
       expectedUpdatedAt: new Date(input.expectedUpdatedAt),
     });
     serverPerfEnd("patchLineItemAction.patchLineItem");

@@ -118,6 +118,12 @@ export async function requireWorkspace(
     throw new PermissionError("You are not a member of this workspace.");
   }
 
+  // Seat overage and unpaid workspaces suspend members (seat-overage.ts); the
+  // row stays so they can be reactivated, but they lose access until then.
+  if (membership.state !== "ACTIVE") {
+    throw new PermissionError("Your access to this workspace is suspended.");
+  }
+
   return { user, membership };
 }
 

@@ -5,37 +5,34 @@ import { calculateEstimate } from "@/features/estimates/lib/calculate-estimate";
 
 type TxClient = Prisma.TransactionClient;
 
-type AutosaveSectionsPayload = Array<{
-  items: Array<{
-    quantity: number;
-    unitPrice: number;
-    vatRate: number;
-  }>;
-}>;
-
-export async function syncVersionTotalsFromPayload(
-  sections: AutosaveSectionsPayload,
+/**
+ * Recomputes the version totals from its saved line items in one statement,
+ * the same sums as calculateEstimate(items, 0). Autosave calls it inside its
+ * transaction, after the item updates, so the totals never come from numbers
+ * the client sent. One round trip, like the payload-based version it replaces.
+ */
+export async function syncVersionTotalsInDb(
   versionId: string,
+  workspaceId: string,
   tx?: TxClient,
-): Promise<{ totalNet: number; totalGross: number }> {
-  const items = sections.flatMap((section) =>
-    section.items.map((lineItem) => ({
-      quantity: lineItem.quantity,
-      unitPrice: lineItem.unitPrice,
-      vatRate: lineItem.vatRate,
-    })),
-  );
-
-  const { totalNet, totalGross } = calculateEstimate(items, 0);
+): Promise<void> {
   const client = tx ?? prisma;
 
   await client.$executeRaw`
-    UPDATE "EstimateVersion"
-    SET "totalNet" = ${totalNet}, "totalGross" = ${totalGross}
-    WHERE "id" = ${versionId}
+    UPDATE "EstimateVersion" AS v
+    SET "totalNet" = totals.net, "totalGross" = totals.gross
+    FROM (
+      SELECT
+        COALESCE(SUM(li."quantity" * li."unitPrice"), 0) AS net,
+        COALESCE(SUM(li."quantity" * li."unitPrice" * (1 + li."vatRate")), 0) AS gross
+      FROM "EstimateLineItem" AS li
+      JOIN "EstimateSection" AS s ON s."id" = li."sectionId"
+      WHERE s."versionId" = ${versionId}
+        AND s."deletedAt" IS NULL
+        AND li."deletedAt" IS NULL
+    ) AS totals
+    WHERE v."id" = ${versionId} AND v."workspaceId" = ${workspaceId}
   `;
-
-  return { totalNet, totalGross };
 }
 
 export async function syncVersionTotals(

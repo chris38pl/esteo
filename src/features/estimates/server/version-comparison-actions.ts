@@ -12,6 +12,7 @@ import {
 } from "@/features/estimates/lib/serialize-estimate";
 import { requireAuth } from "@/server/auth/require-auth";
 import { PermissionError } from "@/server/permissions/errors";
+import { requireWorkspace } from "@/server/permissions/require-workspace";
 import { getEstimateForEditor, getVersionWithTree } from "./repository";
 
 type ActionResult<T> = { success: true; data: T } | { success: false; error: string };
@@ -32,7 +33,8 @@ export async function getVersionComparisonSummaryAction(input: {
   locale?: "pl" | "en";
 }): Promise<ActionResult<VersionComparisonSummary>> {
   try {
-    await requireAuth(input.locale ?? "pl");
+    const user = await requireAuth(input.locale ?? "pl");
+    await requireWorkspace(user, input.workspaceId);
 
     const estimate = await getEstimateForEditor(input.estimateId, input.workspaceId);
     if (!estimate) {
