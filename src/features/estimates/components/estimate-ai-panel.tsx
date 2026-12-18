@@ -27,6 +27,7 @@ import {
 import type { EstimateAssistantController } from "@/features/estimates/hooks/use-estimate-assistant";
 import type { AssistantMessageClient } from "@/features/estimates/lib/assistant/assistant-types";
 import { useSpeechRecognition } from "@/features/issues/hooks/use-speech-recognition";
+import { useVirtualKeyboardOpen } from "@/lib/virtual-keyboard";
 import { cn } from "@/lib/utils";
 
 import { EstimateAiProposalCard } from "./estimate-ai-proposal-card";
@@ -35,7 +36,16 @@ export interface EstimateAiPanelProps {
   assistant: EstimateAssistantController;
   className?: string;
   onClose?: () => void;
+  /**
+   * - `docked`: side column on wide screens.
+   * - `floating`: FAB popup; below Tailwind `sm` it is a full-screen chat
+   *   (header / scrolling messages / composer pinned above the keyboard).
+   */
+  variant?: "docked" | "floating";
 }
+
+/** Scroll distance from the bottom that still counts as "following the conversation". */
+const STICK_TO_BOTTOM_PX = 48;
 
 const SUGGESTION_KEYS = ["complete", "cheaper", "margin", "explain"] as const;
 
@@ -56,42 +66,49 @@ function isOpLabelKey(value: string | null): value is (typeof OP_LABEL_KEYS)[num
 function FeedbackButtons({
   message,
   onRate,
+  large,
 }: {
   message: AssistantMessageClient;
   onRate: (value: 1 | -1) => void;
+  large: boolean;
 }) {
   const t = useTranslations("estimates.ai");
+  const buttonClass = cn(
+    "rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground",
+    large && "max-sm:p-2",
+  );
+  const iconClass = cn("size-3", large && "max-sm:size-4");
   return (
     <div className="mt-1 flex gap-0.5 self-start">
       <button
         type="button"
-        className={cn(
-          "rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground",
-          message.feedback === 1 && "text-primary",
-        )}
+        className={cn(buttonClass, message.feedback === 1 && "text-primary")}
         aria-label={t("feedback.up")}
         aria-pressed={message.feedback === 1}
         onClick={() => onRate(1)}
       >
-        <ThumbsUp className="size-3" />
+        <ThumbsUp className={iconClass} />
       </button>
       <button
         type="button"
-        className={cn(
-          "rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground",
-          message.feedback === -1 && "text-destructive",
-        )}
+        className={cn(buttonClass, message.feedback === -1 && "text-destructive")}
         aria-label={t("feedback.down")}
         aria-pressed={message.feedback === -1}
         onClick={() => onRate(-1)}
       >
-        <ThumbsDown className="size-3" />
+        <ThumbsDown className={iconClass} />
       </button>
     </div>
   );
 }
 
-export function EstimateAiPanel({ assistant, className, onClose }: EstimateAiPanelProps) {
+export function EstimateAiPanel({
+  assistant,
+  className,
+  onClose,
+  variant = "docked",
+}: EstimateAiPanelProps) {
+  const floating = variant === "floating";
   const t = useTranslations("estimates");
   const {
     messages,
@@ -114,14 +131,29 @@ export function EstimateAiPanel({ assistant, className, onClose }: EstimateAiPan
     locale,
   } = assistant;
   const { isListening, isSupported, toggleListening, stopListening } = useSpeechRecognition(locale);
+  const keyboardOpen = useVirtualKeyboardOpen();
 
   const scrollBodyRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const followBottomRef = useRef(true);
 
   useEffect(() => {
     const body = scrollBodyRef.current;
-    if (body) body.scrollTop = body.scrollHeight;
+    if (!body) return;
+    body.scrollTop = body.scrollHeight;
+    followBottomRef.current = true;
   }, [messages.length, streaming?.step, streaming?.operations.length]);
+
+  // The keyboard (or a rotation) shrinks the list: keep the latest message in view.
+  useEffect(() => {
+    const body = scrollBodyRef.current;
+    if (!body || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (followBottomRef.current) body.scrollTop = body.scrollHeight;
+    });
+    observer.observe(body);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (focusToken > 0) inputRef.current?.focus();
@@ -136,6 +168,8 @@ export function EstimateAiPanel({ assistant, className, onClose }: EstimateAiPan
   const handleSend = (text = draft) => {
     if (readOnly || !text.trim() || streaming) return;
     stopListening();
+    // On a phone the proposal needs the screen; the keyboard comes back on the next tap.
+    if (keyboardOpen) inputRef.current?.blur();
     void assistant.send(text);
   };
 
@@ -155,7 +189,11 @@ export function EstimateAiPanel({ assistant, className, onClose }: EstimateAiPan
 
   return (
     <aside
-      className={cn("estimate-ai-panel rounded-2xl border bg-card/95 p-4 shadow-sm", className)}
+      className={cn(
+        "estimate-ai-panel rounded-2xl border bg-card/95 p-4 shadow-sm",
+        floating && "max-sm:rounded-none max-sm:border-0 max-sm:bg-background max-sm:p-0 max-sm:shadow-none",
+        className,
+      )}
       onKeyDown={(event) => {
         if (
           event.key === "Enter" &&
@@ -169,14 +207,24 @@ export function EstimateAiPanel({ assistant, className, onClose }: EstimateAiPan
         }
       }}
     >
-      <div className="mb-3 flex shrink-0 items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+      <div
+        className={cn(
+          "mb-3 flex shrink-0 items-center justify-between gap-3",
+          floating &&
+            "max-sm:mb-0 max-sm:border-b max-sm:px-4 max-sm:pb-2.5 max-sm:pt-[max(0.625rem,env(safe-area-inset-top))]",
+        )}
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <Bot className="size-4" />
           </span>
-          <div>
-            <p className="text-sm font-semibold">{t("editor.aiAssistant")}</p>
-            <p className="text-xs text-muted-foreground">{t("ai.panelHint")}</p>
+          <div className="min-w-0">
+            <p className={cn("text-sm font-semibold", floating && "max-sm:text-base")}>
+              {t("editor.aiAssistant")}
+            </p>
+            <p className={cn("text-xs text-muted-foreground", floating && "max-sm:keyboard-open:hidden")}>
+              {t("ai.panelHint")}
+            </p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
@@ -204,31 +252,51 @@ export function EstimateAiPanel({ assistant, className, onClose }: EstimateAiPan
               type="button"
               variant="ghost"
               size="icon"
-              className="size-8 shrink-0"
+              className={cn("size-8 shrink-0", floating && "max-sm:size-11")}
               onClick={onClose}
               aria-label={t("editor.closeAi")}
             >
-              <X className="size-4" />
+              <X className={cn("size-4", floating && "max-sm:size-5")} />
             </Button>
           ) : null}
         </div>
       </div>
 
-      <div ref={scrollBodyRef} className="estimate-ai-scroll-body mb-3 flex flex-col gap-3">
+      <div
+        ref={scrollBodyRef}
+        className={cn(
+          "estimate-ai-scroll-body mb-3 flex flex-col gap-3 overscroll-contain",
+          floating && "max-sm:mb-0 max-sm:px-3 max-sm:py-3",
+        )}
+        onScroll={(event) => {
+          const body = event.currentTarget;
+          followBottomRef.current =
+            body.scrollHeight - body.scrollTop - body.clientHeight <= STICK_TO_BOTTOM_PX;
+        }}
+      >
         <div
-          className="estimate-ai-messages flex flex-col gap-2 rounded-xl border bg-muted/20 p-3"
+          className={cn(
+            "estimate-ai-messages flex flex-col gap-2 rounded-xl border bg-muted/20 p-3",
+            floating &&
+              "max-sm:gap-3 max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:text-sm",
+          )}
           aria-live="polite"
         >
           {messages.length === 0 && !streaming ? (
             <div className="flex flex-col gap-2">
-              <p className="text-xs leading-relaxed text-muted-foreground">{t("ai.emptyHint")}</p>
+              <p className={cn("text-xs leading-relaxed text-muted-foreground", floating && "max-sm:text-sm")}>
+                {t("ai.emptyHint")}
+              </p>
               {!readOnly && !isAtLimit ? (
-                <div className="flex flex-wrap gap-1.5">
+                <div className={cn("flex flex-wrap gap-1.5", floating && "max-sm:gap-2")}>
                   {SUGGESTION_KEYS.map((key) => (
                     <button
                       key={key}
                       type="button"
-                      className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1 text-[11px] text-foreground shadow-xs transition-colors hover:border-primary/50 hover:bg-primary/5"
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1 text-[11px] text-foreground shadow-xs transition-colors hover:border-primary/50 hover:bg-primary/5",
+                        floating && "max-sm:px-3 max-sm:py-2 max-sm:text-sm",
+                      )}
                       onClick={() => handleSend(t(`ai.suggestions.${key}`))}
                     >
                       <Sparkles className="size-3 text-primary" />
@@ -245,7 +313,10 @@ export function EstimateAiPanel({ assistant, className, onClose }: EstimateAiPan
               return (
                 <div
                   key={message.id}
-                  className="max-w-[85%] self-end break-words rounded-xl bg-primary px-3 py-2 text-xs text-primary-foreground shadow-sm"
+                  className={cn(
+                    "max-w-[85%] self-end break-words rounded-xl bg-primary px-3 py-2 text-xs text-primary-foreground shadow-sm",
+                    floating && "max-sm:text-sm",
+                  )}
                 >
                   {message.content}
                 </div>
@@ -272,14 +343,23 @@ export function EstimateAiPanel({ assistant, className, onClose }: EstimateAiPan
                     onRefine={handleRefine}
                     onRetry={retryText ? () => handleSend(retryText) : undefined}
                   />
-                  <FeedbackButtons message={message} onRate={(value) => void assistant.rate(message.id, value)} />
+                  <FeedbackButtons
+                    message={message}
+                    large={floating}
+                    onRate={(value) => void assistant.rate(message.id, value)}
+                  />
                 </div>
               );
             }
 
             return (
               <div key={message.id} className="flex max-w-[90%] flex-col self-start">
-                <div className="whitespace-pre-line break-words rounded-xl bg-background px-3 py-2 text-xs shadow-sm">
+                <div
+                  className={cn(
+                    "whitespace-pre-line break-words rounded-xl bg-background px-3 py-2 text-xs shadow-sm",
+                    floating && "max-sm:border max-sm:text-sm",
+                  )}
+                >
                   {message.content}
                   {message.responseType === null && message.proposalStatus === "superseded" ? (
                     <Badge variant="outline" className="ml-1 px-1 py-0 text-[10px]">
@@ -294,7 +374,10 @@ export function EstimateAiPanel({ assistant, className, onClose }: EstimateAiPan
                         key={option}
                         type="button"
                         disabled={inputDisabled || index !== messages.length - 1}
-                        className="rounded-full border bg-background px-2.5 py-1 text-[11px] shadow-xs transition-colors hover:border-primary/50 hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-50"
+                        className={cn(
+                          "rounded-full border bg-background px-2.5 py-1 text-[11px] shadow-xs transition-colors hover:border-primary/50 hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-50",
+                          floating && "max-sm:px-3 max-sm:py-2 max-sm:text-sm",
+                        )}
                         onClick={() => handleSend(option)}
                       >
                         {option}
@@ -303,14 +386,23 @@ export function EstimateAiPanel({ assistant, className, onClose }: EstimateAiPan
                   </div>
                 ) : null}
                 {message.responseType ? (
-                  <FeedbackButtons message={message} onRate={(value) => void assistant.rate(message.id, value)} />
+                  <FeedbackButtons
+                    message={message}
+                    large={floating}
+                    onRate={(value) => void assistant.rate(message.id, value)}
+                  />
                 ) : null}
               </div>
             );
           })}
 
           {streaming ? (
-            <div className="flex max-w-[90%] flex-col gap-1.5 self-start rounded-xl bg-background px-3 py-2 text-xs shadow-sm">
+            <div
+              className={cn(
+                "flex max-w-[90%] flex-col gap-1.5 self-start rounded-xl bg-background px-3 py-2 text-xs shadow-sm",
+                floating && "max-sm:border max-sm:text-sm",
+              )}
+            >
               <span className="flex items-center gap-2 text-muted-foreground">
                 <Loader2 className="size-3 animate-spin" />
                 {t(`ai.steps.${streaming.step}`)}
@@ -337,100 +429,121 @@ export function EstimateAiPanel({ assistant, className, onClose }: EstimateAiPan
         </div>
       </div>
 
-      {error ? (
-        <p className="mb-2 shrink-0 text-xs text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
-
-      <div className="flex shrink-0 gap-2">
-        <textarea
-          ref={inputRef}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
-              event.preventDefault();
-              handleSend();
-            }
-          }}
-          placeholder={pending ? t("ai.placeholderRefine") : t("ai.placeholder")}
-          disabled={inputDisabled}
-          rows={2}
-          maxLength={2000}
-          className={cn(
-            "min-w-0 flex-1 resize-none rounded-xl border border-input bg-background px-3 py-2 text-xs shadow-xs ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
-            isListening && "ring-2 ring-primary/40",
-          )}
-        />
-
-        {isSupported ? (
-          <Button
-            type="button"
-            size="icon-sm"
-            variant={isListening ? "destructive" : "outline"}
-            onClick={() => toggleListening(appendTranscript)}
-            disabled={inputDisabled}
-            className="self-end rounded-lg"
-            aria-label={isListening ? t("ai.stopRecording") : t("ai.recordPrompt")}
-          >
-            {isListening ? <MicOff className="size-3" /> : <Mic className="size-3" />}
-          </Button>
+      <div
+        className={cn(
+          "flex shrink-0 flex-col",
+          floating &&
+            "max-sm:border-t max-sm:bg-background max-sm:px-3 max-sm:pt-2 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))]",
+        )}
+      >
+        {error ? (
+          <p className={cn("mb-2 text-xs text-destructive", floating && "max-sm:text-sm")} role="alert">
+            {error}
+          </p>
         ) : null}
 
-        {streaming ? (
-          <Button
-            size="icon-sm"
-            variant="outline"
-            onClick={assistant.stop}
-            className="self-end rounded-lg"
-            aria-label={t("ai.stop")}
-          >
-            <Square className="size-3" />
-          </Button>
-        ) : (
-          <Button
-            size="icon-sm"
-            onClick={() => handleSend()}
-            disabled={inputDisabled || !draft.trim()}
-            className="self-end rounded-lg"
-            aria-label={t("ai.send")}
-          >
-            <Send className="size-3" />
-          </Button>
-        )}
-      </div>
+        <div className="flex gap-2">
+          <textarea
+            ref={inputRef}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
+                event.preventDefault();
+                handleSend();
+              }
+            }}
+            placeholder={pending ? t("ai.placeholderRefine") : t("ai.placeholder")}
+            disabled={inputDisabled}
+            rows={2}
+            maxLength={2000}
+            enterKeyHint="send"
+            className={cn(
+              "min-w-0 flex-1 resize-none rounded-xl border border-input bg-background px-3 py-2 text-xs shadow-xs ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+              // 16px: iOS zooms the page into smaller fields on focus.
+              floating && "max-sm:text-base max-sm:leading-snug",
+              isListening && "ring-2 ring-primary/40",
+            )}
+          />
 
-      <div className="mt-2 flex shrink-0 items-center justify-between gap-2">
-        {isAtLimit ? <p className="text-xs text-muted-foreground">{t("ai.limitReached")}</p> : null}
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="ml-auto gap-1.5 rounded-lg text-xs"
-                onClick={() => void assistant.undo()}
-                disabled={readOnly || isUndoing || isBusy || undoStepsLeft === 0}
-              >
-                <RotateCcw className="size-3" />
-                {t("ai.undo")}
-                {maxUndoSteps === 1 ? (
-                  <Badge variant="outline" className="text-xs">
-                    {t("ai.upgradeForMore")}
-                  </Badge>
-                ) : null}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              {undoStepsLeft === 0
-                ? t("ai.noUndoAvailable")
-                : maxUndoSteps === 1
-                  ? t("ai.undoTooltipFree")
-                  : t("ai.undoTooltipPaid", { steps: undoStepsLeft })}
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+          {isSupported ? (
+            <Button
+              type="button"
+              size="icon-sm"
+              variant={isListening ? "destructive" : "outline"}
+              onClick={() => toggleListening(appendTranscript)}
+              disabled={inputDisabled}
+              className={cn("self-end rounded-lg", floating && "max-sm:size-11 max-sm:rounded-xl")}
+              aria-label={isListening ? t("ai.stopRecording") : t("ai.recordPrompt")}
+            >
+              {isListening ? (
+                <MicOff className={cn("size-3", floating && "max-sm:size-5")} />
+              ) : (
+                <Mic className={cn("size-3", floating && "max-sm:size-5")} />
+              )}
+            </Button>
+          ) : null}
+
+          {streaming ? (
+            <Button
+              size="icon-sm"
+              variant="outline"
+              onClick={assistant.stop}
+              className={cn("self-end rounded-lg", floating && "max-sm:size-11 max-sm:rounded-xl")}
+              aria-label={t("ai.stop")}
+            >
+              <Square className={cn("size-3", floating && "max-sm:size-4")} />
+            </Button>
+          ) : (
+            <Button
+              size="icon-sm"
+              onClick={() => handleSend()}
+              disabled={inputDisabled || !draft.trim()}
+              className={cn("self-end rounded-lg", floating && "max-sm:size-11 max-sm:rounded-xl")}
+              aria-label={t("ai.send")}
+            >
+              <Send className={cn("size-3", floating && "max-sm:size-5")} />
+            </Button>
+          )}
+        </div>
+
+        <div
+          className={cn(
+            "mt-2 flex items-center justify-between gap-2",
+            // While typing on a phone every line of height goes to the conversation.
+            floating && "max-sm:mt-1 max-sm:keyboard-open:hidden",
+          )}
+        >
+          {isAtLimit ? <p className="text-xs text-muted-foreground">{t("ai.limitReached")}</p> : null}
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className={cn("ml-auto gap-1.5 rounded-lg text-xs", floating && "max-sm:h-10 max-sm:text-sm")}
+                  onClick={() => void assistant.undo()}
+                  disabled={readOnly || isUndoing || isBusy || undoStepsLeft === 0}
+                >
+                  <RotateCcw className={cn("size-3", floating && "max-sm:size-4")} />
+                  {t("ai.undo")}
+                  {maxUndoSteps === 1 ? (
+                    <Badge variant="outline" className="text-xs">
+                      {t("ai.upgradeForMore")}
+                    </Badge>
+                  ) : null}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                {undoStepsLeft === 0
+                  ? t("ai.noUndoAvailable")
+                  : maxUndoSteps === 1
+                    ? t("ai.undoTooltipFree")
+                    : t("ai.undoTooltipPaid", { steps: undoStepsLeft })}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
       </div>
     </aside>
   );

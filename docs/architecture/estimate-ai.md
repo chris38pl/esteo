@@ -155,6 +155,8 @@ applyAssistantProposalAction(messageId, operationIndexes)
   status APPLIED / PARTIALLY_APPLIED; usage counts only proposals (patch turns)
 ```
 
+**Where the panel lives:** a docked side column on wide screens (`EstimateAiPanel variant="docked"`), a card above the AI button on tablets, and a full-screen chat on phones (below Tailwind `sm`, `EstimateAiFloating`). On phones the panel ends at the on-screen keyboard (`dvh` + `--keyboard-inset`, see `src/lib/virtual-keyboard.ts`), the composer is pinned at the bottom with 16px text (no iOS zoom), sending a message closes the keyboard so the proposal has room, and opening the panel pushes a same-URL history entry so Android "back" closes it instead of leaving the estimate.
+
 ### Response types
 
 | Type | When | UI |
