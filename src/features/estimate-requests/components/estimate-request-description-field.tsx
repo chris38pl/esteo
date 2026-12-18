@@ -50,7 +50,7 @@ export function EstimateRequestDescriptionField({
   onProjectChange,
   disabled,
 }: Props) {
-  const tIssues = useTranslations("issues");
+  const tIssues = useTranslations("issues.form");
   const { isListening, isSupported, toggleListening, stopListening } = useSpeechRecognition(locale);
   const pendingTranscriptRef = useRef("");
   const isApplyingRef = useRef(false);
@@ -119,7 +119,7 @@ export function EstimateRequestDescriptionField({
             disabled={disabled || isApplyingRef.current}
             onClick={handleMicClick}
             aria-label={
-              isListening ? tIssues("form.stopRecording") : tIssues("form.recordDescription")
+              isListening ? tIssues("stopRecording") : tIssues("recordDescription")
             }
             className={cn(
               "inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground/60 transition-colors",

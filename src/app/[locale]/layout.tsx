@@ -1,10 +1,11 @@
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { NextIntlClientProvider } from "next-intl";
-import { getMessages, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 
 import { ClerkLocaleProvider } from "@/components/clerk-locale-provider";
 import { DocumentLang } from "@/components/document-lang";
+import { getClientMessages } from "@/components/i18n/client-messages";
 import { isLocale, type Locale } from "@/lib/locale";
 
 export default async function LocaleLayout({
@@ -23,7 +24,8 @@ export default async function LocaleLayout({
   const locale: Locale = localeParam;
 
   setRequestLocale(locale);
-  const messages = await getMessages({ locale });
+  // Only shared messages go to every page; layouts below add what their client components use.
+  const messages = getClientMessages(locale, ["root"]);
 
   return (
     <ClerkLocaleProvider locale={locale}>

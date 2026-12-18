@@ -7,7 +7,7 @@ import { createAppMetadata } from "@/features/app/metadata/create-app-metadata";
 import { resolvePageTitle } from "@/features/app/metadata/resolve-page-title";
 import { resolveRequestLocale } from "@/i18n/request-locale";
 import type { Locale } from "@/lib/locale";
-import { DashboardShell } from "@/components/layout/app-sidebar/dashboard-shell";
+import { DashboardShell } from "@/components/layout/app-sidebar/dashboard-shell-with-messages";
 import { WorkspaceProvider } from "@/components/layout/app-sidebar/workspace-context";
 import { getBillingSidebarState } from "@/features/billing/server/get-billing-sidebar-state";
 import {

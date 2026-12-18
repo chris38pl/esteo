@@ -321,7 +321,7 @@ export function EstimateRequestFormHeroCard({
   onCopyFormLink,
   onFormLinkShared,
 }: EstimateRequestFormHeroCardProps) {
-  const t = useTranslations("estimates");
+  const t = useTranslations("estimates.list.hero.form");
   const [copied, setCopied] = useState(false);
   const [canNativeShare, setCanNativeShare] = useState(false);
 
@@ -342,7 +342,7 @@ export function EstimateRequestFormHeroCard({
       whatsapp: `https://wa.me/?text=${encoded}`,
       messenger: `https://www.facebook.com/dialog/send?link=${encoded}&redirect_uri=${encoded}`,
       x: `https://twitter.com/intent/tweet?url=${encoded}`,
-      email: `mailto:?subject=${encodeURIComponent(t("list.hero.form.shareEmailSubject"))}&body=${encoded}`,
+      email: `mailto:?subject=${encodeURIComponent(t("shareEmailSubject"))}&body=${encoded}`,
     };
   }, [publicUrl, t]);
 
@@ -359,7 +359,7 @@ export function EstimateRequestFormHeroCard({
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      window.prompt(t("list.hero.form.copyFallback"), publicUrl);
+      window.prompt(t("copyFallback"), publicUrl);
     }
   }, [onCopyFormLink, publicUrl, t]);
 
@@ -370,7 +370,7 @@ export function EstimateRequestFormHeroCard({
     try {
       await navigator.share({
         url: publicUrl,
-        title: t("list.hero.form.shareEmailSubject"),
+        title: t("shareEmailSubject"),
       });
       onFormLinkShared?.();
     } catch {
@@ -415,10 +415,10 @@ export function EstimateRequestFormHeroCard({
             )}
           >
             <HeroCardCopy
-              eyebrow={t("list.hero.form.eyebrow")}
-              title={t("list.hero.form.title")}
-              descriptionLine1={t("list.hero.form.descriptionLine1")}
-              descriptionLine2={t("list.hero.form.descriptionLine2")}
+              eyebrow={t("eyebrow")}
+              title={t("title")}
+              descriptionLine1={t("descriptionLine1")}
+              descriptionLine2={t("descriptionLine2")}
               eyebrowClassName="text-emerald-700 dark:text-emerald-500"
             />
           </div>
@@ -437,18 +437,18 @@ export function EstimateRequestFormHeroCard({
                     )}
                   >
                     <Link href={publicPath} target="_blank" rel="noopener noreferrer">
-                      {t("list.hero.form.cta")}
+                      {t("cta")}
                       <ExternalLink className="size-4" />
                     </Link>
                   </Button>
 
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <span className="text-xs text-muted-foreground">
-                      {t("list.hero.form.shareLabel")}
+                      {t("shareLabel")}
                     </span>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <ShareIconButton
-                        label={copied ? t("list.hero.form.copied") : t("list.hero.form.copyLink")}
+                        label={copied ? t("copied") : t("copyLink")}
                         onClick={() => void handleCopyLink()}
                       >
                         <Link2 className="size-4" />
@@ -474,7 +474,7 @@ export function EstimateRequestFormHeroCard({
                         <DropdownMenuTrigger asChild>
                           <button
                             type="button"
-                            aria-label={t("list.hero.form.shareMore")}
+                            aria-label={t("shareMore")}
                             className={cn(
                               "inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border/70 bg-background/80 text-muted-foreground shadow-xs",
                               "transition-colors hover:bg-accent hover:text-foreground",
@@ -487,13 +487,13 @@ export function EstimateRequestFormHeroCard({
                           <DropdownMenuItem asChild>
                             <a href={shareUrls.email} onClick={() => onFormLinkShared?.()}>
                               <Mail className="size-4" />
-                              {t("list.hero.form.shareEmail")}
+                              {t("shareEmail")}
                             </a>
                           </DropdownMenuItem>
                           {canNativeShare ? (
                             <DropdownMenuItem onClick={() => void handleNativeShare()}>
                               <Share2 className="size-4" />
-                              {t("list.hero.form.shareNative")}
+                              {t("shareNative")}
                             </DropdownMenuItem>
                           ) : null}
                         </DropdownMenuContent>

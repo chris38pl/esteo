@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 
+import { ClientMessages } from "@/components/i18n/client-messages";
 import { dashboardEstimatesHref } from "@/lib/dashboard-routes";
 import { resolveRequestLocale } from "@/i18n/request-locale";
 import type { Locale } from "@/lib/locale";
@@ -37,5 +38,9 @@ export default async function WorkspaceSettingsLayout({
     throw error;
   }
 
-  return <>{children}</>;
+  return (
+    <ClientMessages locale={resolvedLocale} scope="workspaceSettings">
+      {children}
+    </ClientMessages>
+  );
 }

@@ -17,7 +17,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "i18n": "npm run i18n:check && node --experimental-strip-types scripts/check-hardcoded-ui.ts",
-    "i18n:check": "node --experimental-strip-types scripts/check-i18n-keys.ts",
+    "i18n:check": "node --experimental-strip-types scripts/check-i18n-keys.ts && node --experimental-strip-types scripts/check-client-messages.ts",
     "check:mobile-overlays": "node scripts/check-mobile-overlays.mjs",
     "prisma:validate": "prisma validate",
     "prisma:generate": "prisma generate",
