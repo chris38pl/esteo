@@ -3,7 +3,7 @@ import { Prisma, type EstimateVersionStatus } from "@prisma/client";
 import { prisma } from "@/db/client";
 import { isPersistedEntityId } from "@/features/estimates/lib/persisted-entity-id";
 import { serverPerfEnd, serverPerfStart } from "@/features/estimates/lib/server-perf";
-import { syncVersionTotals, syncVersionTotalsFromPayload } from "@/features/estimates/lib/sync-version-totals";
+import { syncVersionTotals, syncVersionTotalsInDb } from "@/features/estimates/lib/sync-version-totals";
 import { isEstimateVersionContentEditable } from "@/features/estimates/lib/version-mutability";
 import { ACTIVE_SEND_TRANSPORT_STATUSES } from "@/features/estimates/lib/estimate-send-constants";
 import { PermissionError } from "@/server/permissions/errors";
@@ -974,7 +974,7 @@ export async function autoSave(input: {
       serverPerfEnd("autoSaveAction.autoSaveVersion.autoSave.tx.updates");
 
       serverPerfStart("autoSaveAction.autoSaveVersion.autoSave.tx.syncTotals");
-      await syncVersionTotalsFromPayload(input.data.sections, input.versionId, tx);
+      await syncVersionTotalsInDb(input.versionId, input.workspaceId, tx);
       serverPerfEnd("autoSaveAction.autoSaveVersion.autoSave.tx.syncTotals");
     }
 
@@ -1003,7 +1003,6 @@ export async function patchLineItem(input: {
   workspaceId: string;
   itemId: string;
   data: PatchLineItemData;
-  sections: NonNullable<AutoSaveData["sections"]>;
   expectedUpdatedAt: Date;
 }): Promise<AutoSaveResult> {
   if (!isPersistedEntityId(input.itemId)) {
@@ -1056,7 +1055,7 @@ export async function patchLineItem(input: {
     serverPerfEnd("patchLineItemAction.patchLineItem.tx.update");
 
     serverPerfStart("patchLineItemAction.patchLineItem.tx.syncTotals");
-    await syncVersionTotalsFromPayload(input.sections, input.versionId, tx);
+    await syncVersionTotalsInDb(input.versionId, input.workspaceId, tx);
     serverPerfEnd("patchLineItemAction.patchLineItem.tx.syncTotals");
 
     serverPerfStart("patchLineItemAction.patchLineItem.tx.versionUpdate");
