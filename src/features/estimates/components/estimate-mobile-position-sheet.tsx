@@ -470,11 +470,13 @@ export function EstimateMobilePositionSheet({
                 {isDeleteInProgress ? t("editor.mobile.removing") : t("editor.mobile.remove")}
               </Button>
             </div>
+            {/* Hidden while typing, like Duplicate/Delete: with the keyboard open it took the
+                space of a field. */}
             {askAboutItem && effectiveDraft ? (
               <Button
                 type="button"
                 variant="ghost"
-                className="w-full gap-2"
+                className="w-full gap-2 keyboard-open:hidden"
                 onClick={async () => {
                   if (isBusy) return;
                   await onPersistItem(effectiveDraft.id, draftPayload());
