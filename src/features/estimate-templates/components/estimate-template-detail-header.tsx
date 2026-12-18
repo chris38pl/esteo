@@ -15,12 +15,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { EstimateTemplateMetadataDialog } from "@/features/estimate-templates/components/estimate-template-metadata-dialog";
+import { TemplateDeleteDialog } from "@/features/estimate-templates/components/template-delete-dialog";
 import type { TemplateAutoSaveStatus } from "@/features/estimate-templates/hooks/use-template-autosave";
 import { templateDefaultBadgeColors } from "@/features/estimate-templates/lib/template-ui-styles";
-import {
-  deleteEstimateTemplateAction,
-  setDefaultEstimateTemplateAction,
-} from "@/features/workspace-configuration/server/actions";
+import { setDefaultEstimateTemplateAction } from "@/features/workspace-configuration/server/actions";
 import { formatDate } from "@/i18n/formatters";
 import type { Locale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
@@ -121,6 +119,7 @@ export function EstimateTemplateDetailHeader({
   const tWorkspace = useTranslations("workspaces.configuration.templates.workspace");
   const router = useRouter();
   const [metadataOpen, setMetadataOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const statusLabel =
     pendingAiSave && autosaveStatus === "idle"
@@ -245,18 +244,7 @@ export function EstimateTemplateDetailHeader({
           <DropdownMenuItem
             variant="destructive"
             className="gap-2"
-            onClick={async () => {
-              const result = await deleteEstimateTemplateAction(
-                { workspaceId, workspaceSlug, templateId },
-                locale,
-              );
-              if (!result.success) {
-                appToast.error(result.error);
-                return;
-              }
-              appToast.success(tToast("deleted"));
-              router.push(`/${locale}/dashboard/${workspaceSlug}/configuration?tab=templates`);
-            }}
+            onClick={() => setDeleteDialogOpen(true)}
           >
             <Trash2 className="size-4" />
             {t("delete")}
@@ -348,6 +336,19 @@ export function EstimateTemplateDetailHeader({
         </div>
       </div>
 
+      <TemplateDeleteDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        templateId={templateId}
+        templateName={name}
+        isDefault={isDefault}
+        workspaceId={workspaceId}
+        workspaceSlug={workspaceSlug}
+        locale={locale}
+        onDeleted={() =>
+          router.push(`/${locale}/dashboard/${workspaceSlug}/configuration?tab=templates`)
+        }
+      />
       <EstimateTemplateMetadataDialog
         open={metadataOpen}
         onOpenChange={setMetadataOpen}

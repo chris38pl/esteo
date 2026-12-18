@@ -47,13 +47,11 @@ import {
 } from "@/features/estimate-templates/components/generate-template-ai-dialog";
 import { ImportTemplateFromEstimateDialog } from "@/features/estimate-templates/components/import-template-from-estimate-dialog";
 import { TemplateActionCard } from "@/features/estimate-templates/components/template-action-card";
+import { TemplateDeleteDialog } from "@/features/estimate-templates/components/template-delete-dialog";
 import { TEMPLATE_AI_OPEN_QUERY_PARAM } from "@/features/estimate-templates/lib/template-ai-storage";
 import { useEstimateMobileLayout } from "@/features/estimates/hooks/use-estimate-mobile-layout";
 import { countTemplateItems } from "@/features/estimate-templates/lib/template-display";
-import {
-  deleteEstimateTemplateAction,
-  setDefaultEstimateTemplateAction,
-} from "@/features/workspace-configuration/server/actions";
+import { setDefaultEstimateTemplateAction } from "@/features/workspace-configuration/server/actions";
 import type {
   ConfigurationAccess,
   SerializedTemplate,
@@ -465,6 +463,8 @@ export function EstimateTemplatesListTab({
   const [view, setView] = useState<TemplateView>("grid");
   const [aiDialogOpen, setAiDialogOpen] = useState(false);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const [templateToDelete, setTemplateToDelete] = useState<SerializedTemplate | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const canEdit = access.canEditPremiumConfiguration;
 
   useEffect(() => {
@@ -503,16 +503,9 @@ export function EstimateTemplatesListTab({
     });
   }
 
-  function handleDelete(templateId: string) {
-    startTransition(async () => {
-      const result = await deleteEstimateTemplateAction(
-        { workspaceId, workspaceSlug, templateId },
-        locale,
-      );
-      if (!result.success) appToast.error(result.error);
-      else appToast.success(tToast("deleted"));
-      router.refresh();
-    });
+  function handleDelete(template: SerializedTemplate) {
+    setTemplateToDelete(template);
+    setDeleteDialogOpen(true);
   }
 
   function handleClearDefault(templateId: string) {
@@ -642,7 +635,7 @@ export function EstimateTemplatesListTab({
                   isPending={isPending}
                   onSetDefault={() => handleSetDefault(template.id)}
                   onClearDefault={() => handleClearDefault(template.id)}
-                  onDelete={() => handleDelete(template.id)}
+                  onDelete={() => handleDelete(template)}
                 />
               ))}
               <CreateTemplateCard href={newTemplateHref} disabled={!canEdit} />
@@ -664,7 +657,7 @@ export function EstimateTemplatesListTab({
                   isPending={isPending}
                   onSetDefault={() => handleSetDefault(template.id)}
                   onClearDefault={() => handleClearDefault(template.id)}
-                  onDelete={() => handleDelete(template.id)}
+                  onDelete={() => handleDelete(template)}
                 />
               ))}
               {canEdit ? (
@@ -719,6 +712,17 @@ export function EstimateTemplatesListTab({
         </section>
       ) : null}
 
+      <TemplateDeleteDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        templateId={templateToDelete?.id ?? null}
+        templateName={templateToDelete?.name ?? ""}
+        isDefault={templateToDelete != null && templateToDelete.id === defaultTemplateId}
+        workspaceId={workspaceId}
+        workspaceSlug={workspaceSlug}
+        locale={locale}
+        onDeleted={() => router.refresh()}
+      />
       <GenerateTemplateAiDialog
         open={aiDialogOpen}
         onOpenChange={setAiDialogOpen}

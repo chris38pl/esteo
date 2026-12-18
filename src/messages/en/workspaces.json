@@ -344,6 +344,13 @@
         "save": "Save",
         "saving": "Saving…"
       },
+      "deleteDialog": {
+        "title": "Delete template?",
+        "titleWithName": "Delete template “{name}”?",
+        "description": "Existing estimates will not change, but the template cannot be restored in the app.",
+        "descriptionDefault": "This is your default template. New estimates will no longer follow it. Existing estimates will not change, but the template cannot be restored in the app.",
+        "confirm": "Delete template"
+      },
       "toast": {
         "defaultSet": "Default template updated",
         "defaultCleared": "Default template cleared",

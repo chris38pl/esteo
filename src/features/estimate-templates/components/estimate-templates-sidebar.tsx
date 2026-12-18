@@ -23,10 +23,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ImportTemplateFromEstimateDialog } from "@/features/estimate-templates/components/import-template-from-estimate-dialog";
-import {
-  deleteEstimateTemplateAction,
-  setDefaultEstimateTemplateAction,
-} from "@/features/workspace-configuration/server/actions";
+import { TemplateDeleteDialog } from "@/features/estimate-templates/components/template-delete-dialog";
+import { setDefaultEstimateTemplateAction } from "@/features/workspace-configuration/server/actions";
 import type {
   ConfigurationAccess,
   SerializedTemplateListItem,
@@ -87,6 +85,7 @@ function SidebarTemplateItem({
   const tWorkspace = useTranslations("workspaces.configuration.templates.workspace");
   const router = useRouter();
   const [, startTransition] = useTransition();
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const isActive = template.id === activeTemplateId;
   const isDefault = template.id === defaultTemplateId;
   const href = `/${locale}/dashboard/${workspaceSlug}/configuration/templates/${template.id}`;
@@ -175,33 +174,28 @@ function SidebarTemplateItem({
                 {t("setDefault")}
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem
-              variant="destructive"
-              onClick={() =>
-                startTransition(async () => {
-                  const result = await deleteEstimateTemplateAction(
-                    { workspaceId, workspaceSlug, templateId: template.id },
-                    locale,
-                  );
-                  if (!result.success) {
-                    appToast.error(result.error);
-                    return;
-                  }
-                  appToast.success(tToast("deleted"));
-                  if (isActive) {
-                    router.push(
-                      `/${locale}/dashboard/${workspaceSlug}/configuration?tab=templates`,
-                    );
-                    return;
-                  }
-                  router.refresh();
-                })
-              }
-            >
+            <DropdownMenuItem variant="destructive" onClick={() => setDeleteDialogOpen(true)}>
               {t("delete")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        <TemplateDeleteDialog
+          open={deleteDialogOpen}
+          onOpenChange={setDeleteDialogOpen}
+          templateId={template.id}
+          templateName={template.name}
+          isDefault={isDefault}
+          workspaceId={workspaceId}
+          workspaceSlug={workspaceSlug}
+          locale={locale}
+          onDeleted={() => {
+            if (isActive) {
+              router.push(`/${locale}/dashboard/${workspaceSlug}/configuration?tab=templates`);
+              return;
+            }
+            router.refresh();
+          }}
+        />
       </div>
     </div>
   );

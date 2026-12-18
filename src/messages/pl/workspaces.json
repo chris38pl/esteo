@@ -344,6 +344,13 @@
         "save": "Zapisz",
         "saving": "Zapisywanie…"
       },
+      "deleteDialog": {
+        "title": "Usunąć szablon?",
+        "titleWithName": "Usunąć szablon „{name}”?",
+        "description": "Istniejące wyceny się nie zmienią, ale szablonu nie da się przywrócić w aplikacji.",
+        "descriptionDefault": "To Twój domyślny szablon. Nowe wyceny nie będą już układane według niego. Istniejące wyceny się nie zmienią, ale szablonu nie da się przywrócić w aplikacji.",
+        "confirm": "Usuń szablon"
+      },
       "toast": {
         "defaultSet": "Domyślny szablon zaktualizowany",
         "defaultCleared": "Domyślny szablon wyczyszczony",

@@ -60,6 +60,7 @@ export const CLIENT_MESSAGE_SCOPES = {
   workspaceOverview: ["dashboard.overview"],
   billing: ["billing.workspace"],
   configuration: [
+    "estimates.confirmDelete",
     "estimates.editor.addItem",
     "estimates.editor.addingItem",
     "estimates.editor.collapseSection",
